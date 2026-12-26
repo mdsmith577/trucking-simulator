@@ -60,6 +60,8 @@ Work in this order, one or two chats per step. Mark items done here as they ship
    - Part 2, views: done, shipped December 26, 2026. See Built. Dragging right looks right. It works outside and in the cab, not in the overhead view. The cab's mirrors are for looks only for now. The mph badge hides in the cab because the dashboard shows it.
 3. **Home screen.** Done, shipped December 26, 2026. New landing page; better save and exit; three active games per person.
 4. **Trailers and free driving.** Next. Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
+   - Part 1, trailers: done, shipped December 26, 2026. See Built.
+   - Part 2, free driving: next, in its own chat. Choose the next pickup at any depot, free drive with no load, tap the map for directions to any point. Already there from part 1: with no load, any depot you stop at opens its board, and `guideFree` in `main.js` leads to a parked trailer or the closest depot.
 5. **Clock and jobs.** Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
 6. **Money and needs.** Gas stops; food stops; sleep and eating improve driving; repair shop; rent for the headquarters; realistic income and costs.
 7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features.
@@ -69,7 +71,7 @@ Work in this order, one or two chats per step. Mark items done here as they ship
 
 Earlier ideas not yet placed in a step:
 - More towns, with different scenery between them: mountains, pine forest, coast, desert, snow, big bridges, one larger city.
-- Relay loads (one drops a trailer, the other finishes), split orders, weekly contracts, convoys, oversize loads with an escort.
+- Split orders, weekly contracts, convoys, oversize loads with an escort.
 - Truck purchases and upgrades, driver licenses, company tiers, phone notifications.
 
 Roadmap decisions:
