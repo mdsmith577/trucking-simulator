@@ -4,7 +4,7 @@
 import { CORNERS, EDGES, TOWN, deck, nearestRoad, distance, route as findRoute } from './roads.js';
 import * as Scene from './scenery.js';
 export { deck, nearestRoad, EDGES, TOWN };
-export const WHEELBASE = 5, TRAILER = 9.5, TRAILER_REAR = 12, DOCK_Z = 62;
+export const WHEELBASE = 5, TRAILER = 9.5, TRAILER_REAR = 12, DOCK_Z = 62, CAB_TOP = 42.5;
 const JACKKNIFE = 1.3;
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -54,36 +54,76 @@ const cabAt = (t, along, side) => ({
   x: t.x + Math.sin(t.h) * along + Math.cos(t.h) * side,
   z: t.z + Math.cos(t.h) * along - Math.sin(t.h) * side,
 });
-const POINTS = t => [
-  cabAt(t, 6.2, 1.2), cabAt(t, 6.2, -1.2), cabAt(t, 2.5, 1.2), cabAt(t, 2.5, -1.2),
+// t.solo: the cab alone. bare: a parked trailer with no cab. Neither: the two together, as in every old save.
+const cabPoints = t => t.bare ? [] : [cabAt(t, 6.2, 1.2), cabAt(t, 6.2, -1.2), cabAt(t, 2.5, 1.2), cabAt(t, 2.5, -1.2), ...(t.solo ? [cabAt(t, -1.3, 0.5), cabAt(t, -1.3, -0.5)] : [])];
+const trailerPoints = t => t.solo ? [] : [
   trailerAt(t, 1, 1.25), trailerAt(t, 1, -1.25), trailerAt(t, -4, 1.25), trailerAt(t, -4, -1.25),
-  trailerAt(t, -8, 1.25), trailerAt(t, -8, -1.25), trailerAt(t, -TRAILER_REAR, 1.25), trailerAt(t, -TRAILER_REAR, -1.25), trailerAt(t, -TRAILER_REAR, 0),
+  trailerAt(t, -8, 1.25), trailerAt(t, -8, -1.25), trailerAt(t, -TRAILER_REAR, 1.25), trailerAt(t, -TRAILER_REAR, -1.25), trailerAt(t, -TRAILER_REAR, 0), ...(t.bare ? [trailerAt(t, -5.5)] : []), // the middle, for two in exactly the same place
 ];
 export function hits(t) {
   scenery();
-  const up = [deck(t.x, t.z, t.h) > 1, deck(t.x, t.z, t.th) > 1], pts = POINTS(t);
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i];
+  for (const [pts, up] of [[cabPoints(t), deck(t.x, t.z, t.h) > 1], [trailerPoints(t), deck(t.x, t.z, t.th) > 1]]) for (const p of pts) {
     if (p.x < -3620 || p.x > 770 || p.z < -1880 || p.z > 2930) return 'edge';
     const s = inYard(p.x, p.z);
     if (s) { const q = toLocal(s, p.x, p.z); for (const b of BOXES) if (q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]) return 'building'; }
-    const hit = Scene.solidAt(p.x, p.z, up[i < 4 ? 0 : 1]); if (hit) return hit;
+    const hit = Scene.solidAt(p.x, p.z, up); if (hit) return hit;
     if (Scene.treeAt(p.x, p.z)) return 'tree';
   }
   return null;
 }
 
+const points = t => [...cabPoints(t), ...trailerPoints(t)];
 // Do two trucks overlap? Used so teammates can bump each other.
 const inside = (t, p) => {
   const dx = p.x - t.x, dz = p.z - t.z;
   const part = (h, a, b) => { const f = dx * Math.sin(h) + dz * Math.cos(h), s = dx * Math.cos(h) - dz * Math.sin(h); return Math.abs(s) < 1.2 && f > a && f < b; };
-  return part(t.h, 1.5, 6.2) || part(t.th, -TRAILER_REAR, 1);
+  return (!t.bare && part(t.h, t.solo ? -1.3 : 1.5, 6.2)) || (!t.solo && part(t.th, -TRAILER_REAR, 1));
 };
-export const overlap = (a, b) => Math.abs(deck(a.x, a.z, a.h) - deck(b.x, b.z, b.h)) < 3 && Math.hypot(a.x - b.x, a.z - b.z) < 30 && (POINTS(a).some(p => inside(b, p)) || POINTS(b).some(p => inside(a, p)));
+export const overlap = (a, b) => Math.abs(deck(a.x, a.z, a.h) - deck(b.x, b.z, b.h)) < 3 && Math.hypot(a.x - b.x, a.z - b.z) < 30 && (points(a).some(p => inside(b, p)) || points(b).some(p => inside(a, p)));
+
+/* ---------- parked trailers ---------- */
+// A parked trailer is { id, x, z, h, job }: x and z are its hitch pin, h the way its nose points. job is the load on it, or null when it is empty.
+export const asParked = r => ({ x: r.x, z: r.z, h: r.h, th: r.h, bare: true });
+// Where the cab's hitch plate is, seen from a parked trailer. gap: how far in front of the pin.
+export function hitchState(t, r) {
+  const dx = t.x - r.x, dz = t.z - r.z, gap = dx * Math.sin(r.h) + dz * Math.cos(r.h), side = dx * Math.cos(r.h) - dz * Math.sin(r.h), angle = wrap(t.h - r.h) * 180 / Math.PI;
+  const lined = Math.abs(side) < 0.7 && Math.abs(angle) < 35 && gap > -0.8 && Math.abs(deck(t.x, t.z, t.h) - deck(r.x, r.z, r.h)) < 2;
+  return { side, gap, angle, lined, ok: lined && gap < 0.7 };
+}
+// The parked trailer a cab on its own is closest to backing up to.
+export function nearHitch(t, parked, far = 35) {
+  let best = null, d = far; if (t.solo) for (const r of parked) { const q = Math.hypot(t.x - r.x, t.z - r.z); if (q < d) { d = q; best = r; } }
+  return best;
+}
+const middle = t => t.solo ? cabAt(t, 2, 0) : trailerAt(t, -5.5);
+const touches = (t, old, parked, skip) => parked.some(r => {
+  if (r === skip || Math.hypot(t.x - r.x, t.z - r.z) > 32) return false;
+  const p = asParked(r); if (!overlap(t, p)) return false; if (!overlap(old, p)) return true;
+  const m = trailerAt(p, -5.5), a = middle(t), b = middle(old); return Math.hypot(a.x - m.x, a.z - m.z) < Math.hypot(b.x - m.x, b.z - m.z); // already touching: only moving away is allowed
+});
+// A free place in a depot's yard to park a trailer, nose toward the road, beside the docks.
+const SPOTS = [26.5, -26.5, 31, -31];
+export function parkSpot(s, parked, trucks = []) {
+  const all = SPOTS.map(x => ({ ...toWorld(s, x, 46), h: wrap(s.h + Math.PI) })).filter(q => !parked.some(r => overlap(asParked(q), asParked(r))));
+  return all.find(q => !trucks.some(t => Math.hypot(t.x - q.x, t.z - q.z) < 11 || overlap(asParked(q), t))) || null;
+}
+export const nearestSite = (x, z) => SITES.reduce((a, s) => Math.hypot(s.ix - x, s.iz - z) < Math.hypot(a.ix - x, a.iz - z) ? s : a);
+// A parked trailer as a place the directions can lead to.
+export function placeOf(r) { const n = nearestRoad(r.x, r.z); return { id: `trailer ${r.id} ${Math.round(r.x)} ${Math.round(r.z)}`, e: n.e, off: n.off, ix: r.x, iz: r.z }; }
 
 // Turns the thumb position (-1 left, 1 right) into a front wheel angle.
-export function wheelAngle(t, thumb, easy) {
+export function wheelAngle(t, thumb, easy, hook = null) {
   const s = Math.sign(thumb) * Math.abs(thumb) ** 1.35;
+  if (t.solo) {
+    if (t.gear < 0 && easy && hook && Math.abs(thumb) < 0.12) { // Easy backing: with the thumb off the wheel, the cab lines itself up with the trailer behind it
+      const q = hitchState(t, hook);
+      if (q.gap > 0.1 && q.gap < 18 && Math.abs(q.side) < 4 && Math.abs(q.angle) < 50) {
+        const far = q.gap - 3.5, dx = hook.x + Math.sin(hook.h) * far - t.x, dz = hook.z + Math.cos(hook.h) * far - t.z, off = dx * Math.cos(t.h) - dz * Math.sin(t.h);
+        return clamp(Math.atan(WHEELBASE * 2 * off / (dx * dx + dz * dz)), -0.66, 0.66);
+      }
+    }
+    return -s * Math.min(0.66, Math.atan(WHEELBASE * 7 / Math.max(1, t.v * t.v)));
+  }
   if (t.gear < 0 && easy) {
     // Easy backing: the thumb aims the back of the trailer and the cab steers itself to get it there.
     const bend = wrap(t.h - t.th), want = -s * 0.62;
@@ -95,20 +135,21 @@ export function wheelAngle(t, thumb, easy) {
 }
 
 // Moves the truck by dt seconds. Returns { hit, speed, jack } when something happened.
-export function step(t, input, dt, easy, mates = []) {
-  const target = wheelAngle(t, input.steer, easy), rate = (t.gear < 0 && easy ? 1.6 : 1.3) * dt;
+export function step(t, input, dt, easy, mates = [], parked = []) {
+  const solo = !!t.solo, hook = solo && t.gear < 0 ? nearHitch(t, parked) : null;
+  const target = wheelAngle(t, input.steer, easy, hook), rate = ((t.gear < 0 && easy) || solo ? 1.6 : 1.3) * dt;
   t.steer += clamp(target - t.steer, -rate, rate);
 
   const yard = inYard(t.x, t.z), paved = yard || nearestRoad(t.x, t.z, t.h).over < 1.8;
-  const heavy = 1 - 0.25 * t.load, speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear;
+  const heavy = solo ? 1 : 1 - 0.25 * t.load, speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear;
   let a = 0;
   const wrongWay = t.v * t.gear < -0.05;
   if (input.gas > 0 && !wrongWay) {
-    const top = t.gear < 0 ? 3.4 : paved ? 29 : 9;
-    if (speed < top) a += t.gear * input.gas * (t.gear < 0 ? 1.3 : Math.min(2.9, 42 / Math.max(speed, 1))) * heavy;
+    const top = t.gear < 0 ? 3.4 : !paved ? 9 : solo ? CAB_TOP : 29;
+    if (speed < top) a += t.gear * input.gas * (t.gear < 0 ? 1.3 : solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heavy;
   }
   let drag = 0.35 + 0.0009 * speed * speed;
-  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += 6.5 * Math.max(input.brake, wrongWay ? input.gas : 0);
+  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5) * Math.max(input.brake, wrongWay ? input.gas : 0);
   if (!paved && speed > 8) drag += 5;
   if (t.gear < 0 && !input.gas) drag += 1.6;
   let v = t.v + a * dt;
@@ -121,11 +162,13 @@ export function step(t, input, dt, easy, mates = []) {
   t.v = v;
   t.x += Math.sin(t.h) * v * dt; t.z += Math.cos(t.h) * v * dt;
   t.h = wrap(t.h + v / WHEELBASE * Math.tan(t.steer) * dt);
-  t.th = wrap(t.th + v / TRAILER * Math.sin(bend) * dt);
+  t.th = solo ? t.h : wrap(t.th + v / TRAILER * Math.sin(bend) * dt);
   const next = wrap(t.h - t.th);
   if (Math.abs(next) > JACKKNIFE && Math.abs(next) > Math.abs(bend)) { Object.assign(t, old); t.v = 0; return { jack: true }; }
   if (v) {
-    let hit = hits(t);
+    const at = hook && hitchState(t, hook);
+    if (at?.lined && at.gap <= 0) { Object.assign(t, old); t.v = 0; return { latch: true }; } // the plate has reached the pin
+    let hit = hits(t) || (touches(t, old, parked, at?.lined ? hook : solo && parked.find(r => hitchState(t, r).lined)) ? 'trailer' : null);
     if (!hit) for (const m of mates) if (overlap(t, m) && !overlap(old, m)) hit = 'truck';
     if (hit) { Object.assign(t, old); t.v = 0; return { hit, speed: Math.abs(v) }; }
   }
@@ -148,8 +191,8 @@ export function gradeDock(d) {
 export const route = (t, s) => findRoute(t, s);
 export const roadBetween = (a, b) => distance(a, b);
 // A clear spot on the nearest road, facing the right way.
-export function towSpot(t, goal) {
-  const n = nearestRoad(t.x, t.z), fits = (e, off, dir) => { let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < off) i++; const a = e.pts[i - 1], b = e.pts[i], h = Math.atan2((b.x - a.x) * dir, (b.z - a.z) * dir), o = e.half / 2; const c = { x: a.x - Math.cos(h) * o, z: a.z + Math.sin(h) * o, h, th: h, v: 0, steer: 0, gear: 1 }; return hits(c) ? null : c; };
+export function towSpot(t, goal, parked = []) {
+  const n = nearestRoad(t.x, t.z), fits = (e, off, dir) => { let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < off) i++; const a = e.pts[i - 1], b = e.pts[i], h = Math.atan2((b.x - a.x) * dir, (b.z - a.z) * dir), o = e.half / 2; const c = { x: a.x - Math.cos(h) * o, z: a.z + Math.sin(h) * o, h, th: h, v: 0, steer: 0, gear: 1, solo: !!t.solo }; return hits(c) || parked.some(r => overlap(c, asParked(r))) ? null : c; };
   const dir = goal ? route({ ...t, v: 0 }, goal).dir : 1, tries = [];
   for (let k = 0; k < 40; k++) for (const g of [1, -1]) tries.push([n.e, n.off + g * k * 6, dir]);
   for (const e of [...EDGES].filter(e => e !== n.e && !e.bridge).sort((a, b) => Math.hypot(a.pts[0].x - t.x, a.pts[0].z - t.z) - Math.hypot(b.pts[0].x - t.x, b.pts[0].z - t.z)).slice(0, 12)) for (let k = 14; k < e.len - 14; k += 9) tries.push([e, k, 1]);

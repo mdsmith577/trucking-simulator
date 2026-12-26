@@ -1,7 +1,7 @@
 // The inside of your own cab. Only drawn in the cab view. +x is the driver's left, +z is forward.
 import * as T from './three.module.min.js';
 export const EYE = [0.5, 2.98, 3.3];
-const DIALS = { mph: { x: 128, max: 80, step: 20 }, rpm: { x: 384, max: 25, step: 5 } }, W = 512, H = 236, SWEEP = 2.2, BW = 0.62, BH = BW * H / W; // needles swing this far each side of straight up
+const DIALS = { mph: { x: 128, max: 100, step: 20 }, rpm: { x: 384, max: 25, step: 5 } }, W = 512, H = 236, SWEEP = 2.2, BW = 0.62, BH = BW * H / W; // needles swing this far each side of straight up
 export function makeCab(parent, paint, { mat, box, labelTexture }) {
   const g = new T.Group(); g.visible = false; parent.add(g);
   const M = { dash: mat(0x4a4440), dark: mat(0x2b2a2b), trim: mat(0x8a6a48), cloth: mat(0xb9ad98), seat: mat(0x6e4a3a), chrome: mat(0xcfd6da), white: mat(0xf4f1e6), sky: new T.MeshBasicMaterial({ color: 0xb4ccd4 }), red: new T.MeshBasicMaterial({ color: 0xff5a36 }) };

@@ -13,7 +13,7 @@ export class Skids {
   lay(trail, p, on, now) {
     if (!on) { trail.length = 0; return; }
     const S = this.S, at = (h, along, side) => ({ x: p.x + Math.sin(h) * along + Math.cos(h) * side, z: p.z + Math.cos(h) * along - Math.sin(h) * side, h });
-    [at(p.h, 0, 0.92), at(p.h, 0, -0.92), at(p.th, -S.TRAILER, 0.95), at(p.th, -S.TRAILER, -0.95)].forEach((w, i) => {
+    [at(p.h, 0, 0.92), at(p.h, 0, -0.92), ...(p.solo ? [] : [at(p.th, -S.TRAILER, 0.95), at(p.th, -S.TRAILER, -0.95)])].forEach((w, i) => {
       const was = trail[i], d = was ? Math.hypot(w.x - was.x, w.z - was.z) : 0; if (was && d < STEP) return;
       w.y = S.deck(w.x, w.z, w.h) + 0.17; const h = d ? Math.atan2(w.x - was.x, w.z - was.z) : w.h, c = Math.cos(h) * HALF, s = Math.sin(h) * HALF;
       w.l = [w.x + c, w.y, w.z - s]; w.r = [w.x - c, w.y, w.z + s];

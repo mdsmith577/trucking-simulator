@@ -30,6 +30,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Quick wins part 1: sound shop (6 engines, 13 horns), horns shared between phones, surprise sounds over the backup beeps, air brake hiss, Jake brake (sound only), delivery pop-up, miles driven per driver and company.
 - Quick wins part 2: tire marks that fade after 25 seconds and show on both phones, look around by dragging, cab interior with working gauges, turning wheel, bobblehead moose, fuzzy dice and coffee.
 - Home screen: three saved games (solo or shared), Continue button, who is driving now, save and exit, free a slot, quit a company for good, delete a solo game.
+- Trailers part 1: hitch and unhitch anywhere, the cab alone (95 mph, stronger brakes), close-up hitch camera with guide lines, Easy backing that lines the cab up by itself, three load types, parked trailers shared between phones and listed on the pause screen (Take me there, Tow to a depot), split credit, and opening the board at any depot you stop at with no load.
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
@@ -45,6 +46,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - How the new sounds come across to a person. They were checked by measurement and in Chrome, never by ear or on an iPhone speaker.
 - That the three bug fixes hold in longer drives on the live game, on both phones. The magnifier cannot be tested in Chrome.
 - How smoothly it runs on an iPhone in the busiest spots: downtown Princeton and Timber Ridge.
+- How hitching feels by thumb on an iPhone, and whether 95 mph is fun or too much on Princeton's streets. Two drivers sharing a trailer was tested on two simulated phones only.
 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
@@ -100,11 +102,16 @@ Watch out for:
 - Distances are game meters. Miles on screen are 4x the real distance. x is east, z is south. Princeton's zero point is Main and Peru.
 
 ## Easy to break
-- `APP` in `public/main.js` and `server/index.js` must match. Raise both when phones need the new version: a phone left open reloads itself when it reconnects. `MAP` now lives only in `server/index.js` and also makes new boards, so raise it only when depots or roads change, together with `APP`.
+- `APP` in `public/main.js` and `server/index.js` must match. Raise both when phones need the new version: a phone left open reloads itself when it reconnects. `MAP` now lives only in `server/index.js` and also makes new boards, so raise it only when depots, roads or load types change, together with `APP`.
 - Sound ids in `sounds.js` are saved and sent between phones. Never rename one. Unknown ids fall back or stay silent.
 - Miles: `G.odo` is meters driven by this driver in this company. The server keeps the higher number, so it never goes down. Position messages carry it as a 10th number; 9 is still accepted.
 - `drop`, `fx` and `kit` are the live messages for the delivery pop-up, surprise sounds and sound choices.
 - In the cab view the camera is fixed to the cab, not eased, or the dashboard shakes. The `shell` parts of your own truck are hidden there, and the camera's near distance drops to 0.08.
+- `t.solo` means the cab alone. Missing means hitched, so old saves and drivers still work. `d.solo` on the server decides how a teammate's truck is drawn, not the position message.
+- A parked trailer is `{ id, x, z, h, job, legs, paint }`: x and z are its hitch pin, `job` is null when empty. Read them with `lot()` in `main.js`. A shared game keeps them on the server (`c.trailers`), a solo game in `G.trailers`. The load belongs to the trailer, so a driver has a job only while hitched to it.
+- In a shared game, hitching and unhitching wait for the server's answer (`waitFor`), so one trailer never goes to two drivers. With no signal only a delivery still works: it travels in `G.pending.drop`, and the trailer shows as `left` until the server has it.
+- Empty trailers in a yard are removed once no truck is within 60 m (`tidy` in `loads.js`), or bays would fill up. Load types are `kind` on a load; a load with no kind works like `reload`.
+- Split pay uses miles: `d.since` is the driver's `odo` when the load was hitched, `legs` the meters of earlier drivers.
 - Tire marks travel as flag 8 in the position message (1 horn, 2 brake lights, 4 driving). Each phone draws its own.
 - Buttons cover the lower corners and top right of the screen. In landscape, put cab details people should see between them.
 - Draw the truck from the `seen` position passed to `render`, not from `t`, or the jitter comes back. `t` is only for physics, saving and the live link.
@@ -118,12 +125,12 @@ Watch out for:
 - Driver ids are never reused after someone quits (`hired` on the server). `past` holds the miles of drivers who quit.
 - Unsent pay stays in its own game and is sent only when that game is opened with signal.
 - The name in `wrangler.jsonc` must stay `trucking-simulator`.
-- Company data must survive every update. When the server changes, test an upgrade from the live version with `tests/upgrade.mjs` (steps are at the top of the file). When saved games change, also run `tests/save-upgrade.mjs`.
+- Company data must survive every update. When the server changes, test an upgrade from the live version with `tests/upgrade.mjs` (steps are at the top of the file). When saved games change, also run `tests/slot-upgrade.mjs` (from the live version) and `tests/save-upgrade.mjs` (from the one-game version).
 - Leave room for trailers on tight corners. Cul-de-sacs need a paved circle.
 - Princeton's streets come from OpenStreetMap; keep the credit on the map screen.
 
 ## Before every push
-1. `node tests/routes.mjs` and `node tests/streets.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs` and `node tests/games.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+1. `node tests/routes.mjs`, `node tests/streets.mjs` and `node tests/hitch.mjs`: no FAIL lines.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs` and `node tests/trailers.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change.
