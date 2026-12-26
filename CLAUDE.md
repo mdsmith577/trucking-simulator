@@ -34,10 +34,42 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 ## Not confirmed yet
 - How smoothly it runs on an iPhone in the busiest spots: downtown Princeton and Timber Ridge.
 
-## Ideas agreed for later
+## Roadmap (agreed December 26, 2026)
+Work in this order, one or two chats per step. Mark items done here as they ship.
+
+1. **Bug fixes.** Causes below are from reading the code, not yet reproduced on a phone.
+   - Pressing and holding a control brings up the iOS magnifier. `touch-callout`, `user-select` and `touch-action` are already set; likely needs `preventDefault` on touchstart for the controls.
+   - Steering sticks full left or right. Likely a lost pointerup: `thumb.on` stays true and blocks the next touch.
+   - Truck gets jittery. Likely the fixed 60 Hz steps drawn without smoothing between them; busy areas may add to it.
+2. **Quick wins.** Custom and funny engine sounds and horns; air brake hiss when stopped; Jake brake; tire marks on hard braking; sporadic backup horn (a steady beep exists); pop-up when the other driver delivers; miles driven; look left and right; better in-cab view (a basic one exists).
+3. **Home screen.** New landing page; better save and exit; three active games per person.
+4. **Trailers and free driving.** Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
+5. **Clock and jobs.** Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
+6. **Money and needs.** Gas stops; food stops; sleep and eating improve driving; repair shop; rent for the headquarters; realistic income and costs.
+7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features.
+8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
+9. **Living world.** Weather; holiday themes; city, interstate and hilly areas; realistic buildings in chosen neighborhoods; construction zones and road closures; stoplights; traffic; pedestrians and other characters.
+10. **Big extras.** Recorded CB voice messages and a soundboard, live voice later; FM radio; manual shifting; driving out to help a stuck teammate; hired helpers who earn income; chaos mode; features inspired by GTA, HCR2 and Rocket League; themes inspired by Trailer Park Boys and other shows and movies.
+
+Earlier ideas not yet placed in a step:
 - More towns, with different scenery between them: mountains, pine forest, coast, desert, snow, big bridges, one larger city.
-- Relay loads (one drops a trailer, the other finishes), split orders, weekly contracts, convoys, oversize loads with an escort, rescues.
-- Fuel, truck purchases and upgrades, driver licenses, company tiers, notifications, traffic, weather, night.
+- Relay loads (one drops a trailer, the other finishes), split orders, weekly contracts, convoys, oversize loads with an escort.
+- Truck purchases and upgrades, driver licenses, company tiers, phone notifications.
+
+Roadmap decisions:
+- The three games are separate companies, each solo or shared.
+- The clock, rent and hired helpers stop when nobody is playing (for now).
+- Real brands and shows become parodies with made-up names.
+- The faster speed is for the cab alone. Speed with a trailer stays as it is.
+
+Decide later: which GTA, HCR2 and Rocket League features to build.
+
+Watch out for:
+- The truck and trailer are one unit in `sim.js`, so unhitching reaches into physics, the live link and saves.
+- Traffic and pedestrians must match on both phones and stay smooth.
+- Food stops and the headquarters start as menu screens, not walking around in 3D.
+- Radio music must be ours or properly licensed.
+- Satellite screenshots are layout reference only. Never commit them.
 
 ## How it fits together
 - `public/sim.js` truck physics, depots, docking, collisions. No graphics.
