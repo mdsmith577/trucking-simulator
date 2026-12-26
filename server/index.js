@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { MOST, freshBoard, leaves, named, nextLoad, payFor, shares, tidy, towTrailer } from '../public/loads.js';
 import { SITES as DEPOTS, BAYS, parkSpot, toWorld } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 4, APP = 7, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 4, APP = 8, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -85,12 +85,15 @@ export class Company extends DurableObject {
     const d = this.c.drivers.find(q => q.id === b.id);
     if (d) {
       this.c.hired = this.lastId(); this.c.past = (this.c.past || 0) + (d.odo || 0);
-      this.c.drivers = this.c.drivers.filter(q => q !== d); this.note(d.name, 'quit the company'); await this.save();
+      this.letGo(d); this.c.drivers = this.c.drivers.filter(q => q !== d); this.note(d.name, 'quit the company'); await this.save();
       for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.id === d.id) { w.serializeAttachment({ id: d.id, gone: true }); try { w.close(4004, 'Quit'); } catch { /* closed */ } }
       this.tellAll();
     }
     return { ok: true };
   }
+
+  // A load held for a driver's next pickup stays on its board with by: the driver's id. One each.
+  letGo(d) { for (const board of Object.values(this.c.offers)) for (const o of board) if (o.by === d.id) delete o.by; }
 
   /* ---------- parked trailers: { id, x, z, h, job, legs, paint }. legs: meters each driver has hauled the load so far ---------- */
   trailers() { return this.c.trailers ||= []; }
@@ -140,13 +143,20 @@ export class Company extends DurableObject {
       miles(); if (SITES.includes(m.at) && m.at !== d.at) { d.at = m.at; d.bay = null; }
       const board = this.c.offers[d.at], i = board.findIndex(o => o.id === m.id);
       if (i < 0) return no('That load was just taken. Pick another.');
+      if (board[i].by && board[i].by !== d.id) return no('That load is held by your teammate. Pick another.');
       let spot = null; if (d.solo) { // a cab on its own finds the load on a trailer in the yard
         if (this.trailers().filter(r => r.job).length >= MOST) return no('Too many loaded trailers are waiting. Finish one of those first.');
         spot = parkSpot(DEPOTS.find(s => s.id === d.at), this.trailers(), this.trucks(null)); if (!spot) return no('The yard is full. Pull away from the parked trailers and try again.');
       }
-      const job = board[i]; board.splice(i, 1); board.push(nextLoad(d.at, board, this.c.n++));
+      const { by, ...job } = board[i]; board.splice(i, 1); board.push(nextLoad(d.at, board, this.c.n++));
       this.bayFor(job, d);
       if (spot) d.aim = this.park(d, spot, { ...job, health: 100 }).id; else this.haul(d, job); await this.save(); this.tellAll();
+    } else if (m.t === 'hold') { // the next pickup, from any depot. No id: let it go.
+      const o = m.id && SITES.includes(m.from) ? this.c.offers[m.from].find(q => q.id === m.id) : null;
+      if (m.id && !o) return no('That load was just taken. Pick another.'); if (o?.by && o.by !== d.id) return no('That load is held by your teammate. Pick another.');
+      this.letGo(d); if (o) o.by = d.id; await this.save(); this.tellAll();
+    } else if (m.t === 'spot') { // where this driver is heading, for the others' maps
+      d.spot = [m.x, m.z].every(Number.isFinite) ? { x: whole(m.x, -1e4, 1e4), z: whole(m.z, -1e4, 1e4) } : null; await this.save(); this.tellAll();
     } else if (m.t === 'unhitch') {
       if (d.solo || ![m.x, m.z, m.h].every(Number.isFinite)) return state();
       miles(); const r = this.park(d, m, d.job && { ...d.job, health: whole(m.health, 20, 100) }, d.job ? this.legsOf(d) : {}); Object.assign(d, { job: null, legs: {}, solo: true, aim: r.job ? r.id : null }); this.clean(); await this.save(); this.tellAll();

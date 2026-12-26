@@ -189,6 +189,16 @@ export function gradeDock(d) {
 }
 
 export const route = (t, s) => findRoute(t, s);
+// A spot picked on the map: a depot, or a point on the closest road, kept clear of dead ends. null: only a low bridge is there.
+export function spotAt(x, z) {
+  const s = inYard(x, z); if (s) return { x: Math.round(s.ix), z: Math.round(s.iz) };
+  const { e, off } = nearestRoad(x, z); if (e.bridge) return null;
+  const end = n => n.edges.length < 2 ? Math.min(25, e.len / 2) : 0, at = clamp(off, end(e.a), e.len - end(e.b)), p = e.pts.reduce((a, q) => Math.abs(q.s - at) < Math.abs(a.s - at) ? q : a);
+  return { x: Math.round(p.x), z: Math.round(p.z) };
+}
+// The same spot as a place to route to, with a name. Phones share only x and z.
+export function spotPlace(p) { const s = inYard(p.x, p.z); if (s) return s; const n = nearestRoad(p.x, p.z); return { id: `spot ${p.x} ${p.z}`, name: n.e.label, e: n.e, off: n.off, ix: p.x, iz: p.z }; }
+export const reached = (t, p) => { const s = inYard(p.x, p.z); return s ? inYard(t.x, t.z) === s : Math.hypot(t.x - p.x, t.z - p.z) < 30; };
 export const roadBetween = (a, b) => distance(a, b);
 // A clear spot on the nearest road, facing the right way.
 export function towSpot(t, goal, parked = []) {

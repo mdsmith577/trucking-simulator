@@ -31,6 +31,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Quick wins part 2: tire marks that fade after 25 seconds and show on both phones, look around by dragging, cab interior with working gauges, turning wheel, bobblehead moose, fuzzy dice and coffee.
 - Home screen: three saved games (solo or shared), Continue button, who is driving now, save and exit, free a slot, quit a company for good, delete a solo game.
 - Trailers part 1: hitch and unhitch anywhere, the cab alone (95 mph, stronger brakes), close-up hitch camera with guide lines, Easy backing that lines the cab up by itself, three load types, parked trailers shared between phones and listed on the pause screen (Take me there, Tow to a depot), split credit, and opening the board at any depot you stop at with no load.
+- Free driving (trailers part 2): loads at every depot from the pause screen, the map or any board; one load held per driver as the next pickup, even while hauling, with a Pick up button on arrival; no arrow or directions with nothing picked; a full map that drags, pinches and gives directions to any road, depot, trailer or teammate, with a blue marker in the 3D view; a teammate's spot on the map with Go there too.
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
@@ -47,6 +48,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - That the three bug fixes hold in longer drives on the live game, on both phones. The magnifier cannot be tested in Chrome.
 - How smoothly it runs on an iPhone in the busiest spots: downtown Princeton and Timber Ridge.
 - How hitching feels by thumb on an iPhone, and whether 95 mph is fun or too much on Princeton's streets. Two drivers sharing a trailer was tested on two simulated phones only.
+- How dragging, pinching and tapping the full map feels on an iPhone. Holding loads and sharing a spot were tested on two simulated phones only.
 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
@@ -59,10 +61,10 @@ Work in this order, one or two chats per step. Mark items done here as they ship
    - Part 1, sounds and stats: done, shipped December 26, 2026. See Built. Engine and horn choices cover realistic big rigs, funny vehicles, animals, and rude and silly. Backing up always beeps; a random surprise plays on top every 4 to 12 seconds, and the other driver hears it.
    - Part 2, views: done, shipped December 26, 2026. See Built. Dragging right looks right. It works outside and in the cab, not in the overhead view. The cab's mirrors are for looks only for now. The mph badge hides in the cab because the dashboard shows it.
 3. **Home screen.** Done, shipped December 26, 2026. New landing page; better save and exit; three active games per person.
-4. **Trailers and free driving.** Next. Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
+4. **Trailers and free driving.** Done, shipped December 26, 2026. Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
    - Part 1, trailers: done, shipped December 26, 2026. See Built.
-   - Part 2, free driving: next, in its own chat. Choose the next pickup at any depot, free drive with no load, tap the map for directions to any point. Already there from part 1: with no load, any depot you stop at opens its board, and `guideFree` in `main.js` leads to a parked trailer or the closest depot.
-5. **Clock and jobs.** Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
+   - Part 2, free driving: done, shipped December 26, 2026. See Built.
+5. **Clock and jobs.** Next. Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
 6. **Money and needs.** Gas stops; food stops; sleep and eating improve driving; repair shop; rent for the headquarters; realistic income and costs.
 7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features.
 8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
@@ -86,6 +88,7 @@ Roadmap decisions:
 - Trailers (decided December 26, 2026): unhitch anywhere you can stop. The trailer stays there, shows on the map, and can be towed to a depot if it gets stuck. Either driver can hitch a loaded trailer the other one dropped and finish the delivery, and the credit is split. The cab alone tops out at about 95 mph, with quicker pickup and braking.
 - Load mix (approved December 26, 2026): each board has two loads to unload and keep the trailer, one to leave with its trailer for 15% more pay, and one empty trailer to leave for about half pay. After leaving a trailer you are in just the cab, and the next load waits on a trailer in the yard to hitch. Pay credit is split by the miles each driver hauled, each gets a delivery on their own stats, and the company counts it once.
 - Step 4 is in two chats. Part 1: hitching, the cab alone, the hitch camera, the load mix, shared and parked trailers, towing them. Part 2: choose the next pickup at any depot, free drive, GPS to any point.
+- Free driving (decided December 26, 2026): a load can be held from anywhere and a teammate cannot take it. Free drive shows no arrow until you pick a load or a spot. A spot picked while hauling comes first, then the directions go back to the delivery. Teammates see your spot and can tap Go there too.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
 
@@ -113,6 +116,9 @@ Watch out for:
 - A parked trailer is `{ id, x, z, h, job, legs, paint }`: x and z are its hitch pin, `job` is null when empty. Read them with `lot()` in `main.js`. A shared game keeps them on the server (`c.trailers`), a solo game in `G.trailers`. The load belongs to the trailer, so a driver has a job only while hitched to it.
 - In a shared game, hitching and unhitching wait for the server's answer (`waitFor`), so one trailer never goes to two drivers. With no signal only a delivery still works: it travels in `G.pending.drop`, and the trailer shows as `left` until the server has it.
 - Empty trailers in a yard are removed once no truck is within 60 m (`tidy` in `loads.js`), or bays would fill up. Load types are `kind` on a load; a load with no kind works like `reload`.
+- A held load stays on its board with `by`, the driver's id. In a solo game it is `G.hold`, and `soloBoard` puts it back on the board, because solo boards change after every delivery. Read it with `held()`. Accepting a load must drop `by`.
+- `G.spot` is `{ x, z }` on a road or a depot (`spotAt` in `sim.js`). The phone owns it and sends it again after reconnecting. Names are worked out on each phone. Directions go: spot, delivery, trailer to hitch, held load. In the delivery yard the bay always wins.
+- The board has two modes. `roadside`, or a depot other than `G.at`, means loads can only be held, not taken.
 - Split pay uses miles: `d.since` is the driver's `odo` when the load was hitched, `legs` the meters of earlier drivers.
 - Tire marks travel as flag 8 in the position message (1 horn, 2 brake lights, 4 driving). Each phone draws its own.
 - Buttons cover the lower corners and top right of the screen. In landscape, put cab details people should see between them.
@@ -133,6 +139,6 @@ Watch out for:
 
 ## Before every push
 1. `node tests/routes.mjs`, `node tests/streets.mjs` and `node tests/hitch.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs` and `node tests/trailers.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs` and `node tests/free.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change.

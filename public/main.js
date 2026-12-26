@@ -13,8 +13,8 @@ const touch = matchMedia('(pointer:coarse)').matches;
 
 /* ---------- the game being played. The three saved games are kept in saves.js ---------- */
 const PAINT = ['#c8322b', '#1f5fa8', '#e8a317', '#2c7a4b', '#26292e', '#7a3f8f'];
-const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, silly: true, saver: false, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null }; // trailers: the parked ones in a solo game, parked: how many so far, taken: loads taken, aim: the parked trailer to head for. odo: meters driven. kit: a sound choice the server has not heard yet
-const APP = 7; // goes up when both phones need the new version. Must match server/index.js. It is separate from the map number there, which also makes new boards.
+const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, silly: true, saver: false, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null, hold: null, spot: null }; // hold: the next pickup in a solo game. spot: a place picked on the map, { x, z }. trailers: the parked ones in a solo game, parked: how many so far, taken: loads taken, aim: the parked trailer to head for. odo: meters driven. kit: a sound choice the server has not heard yet
+const APP = 8; // goes up when both phones need the new version. Must match server/index.js. It is separate from the map number there, which also makes new boards.
 let slot = 0; // the game being played, 1 to 3. 0 on the home screen: nothing is saved or connected then, and G is only the truck in the picture.
 let G = structuredClone(BLANK), C = null; // C: the shared company, as last heard from the server
 let t = S.newTruck(G.at);
@@ -153,6 +153,11 @@ function drawPin(t) {
   const q = S.hitchState(t, r); pin.position.set(r.x, S.deck(r.x, r.z, r.h), r.z); pin.rotation.y = r.h; pin.beam.visible = r.id === G.aim && Math.hypot(t.x - r.x, t.z - r.z) > 18; pinMat.opacity = q.ok ? 0.85 : q.lined ? 0.65 : 0.45;
 }
 
+/* the blue marker on the spot picked on the map */
+const flag = new T.Group(); scene.add(flag);
+for (const [a, b, h, y, o] of [[1.1, 1.1, 60, 30, 0.35], [4.5, 4.5, 0.3, 0.25, 0.55]]) { const m = new T.Mesh(new T.CylinderGeometry(a, b, h, 20, 1, h > 1), new T.MeshBasicMaterial({ color: 0x1f6fd6, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide, fog: false })); m.position.y = y; flag.add(m); }
+function drawFlag() { const p = spotOf(); flag.visible = !!p; if (p) flag.position.set(p.ix, p.e.kind === 'interstate' ? 0 : S.deck(p.ix, p.iz), p.iz); }
+
 /* reverse guide: where the back corners of the trailer are heading */
 const marks = new T.InstancedMesh(new T.BoxGeometry(0.22, 0.03, 0.8), new T.MeshBasicMaterial({ color: 0xffe14a }), 28); marks.frustumCulled = false; scene.add(marks);
 const ob = new T.Object3D();
@@ -273,8 +278,15 @@ const nextCam = () => { const o = ['chase', 'cab', 'top']; camMode = o[(o.indexO
 
 function setTarget() { const j = G.job; target.visible = !!j; if (j) { const s = siteOf(j.to), p = S.toWorld(s, S.BAYS[j.bay], 0); target.position.set(p.x, 0, p.z); target.rotation.y = s.h; } }
 
-const offers = () => [...C ? C.offers[G.at] : freshBoard(G.at, G.runs * 3 + G.taken)].sort((a, b) => KINDS.indexOf(a.kind || 'reload') - KINDS.indexOf(b.kind || 'reload'));
-const atDock = () => S.inYard(t.x, t.z)?.id === G.at, roaming = () => !!(G.job || goalTrailer() || !atDock()), rest = () => roaming() ? show(null) : openBoard();
+// The next pickup can be held at any depot. In a shared game the load stays on its board with by: the driver's id, in a solo game it is G.hold.
+const held = () => C ? Object.values(C.offers).flat().find(o => o.by === G.me) || null : G.hold, isMine = j => !!j.by && (!C || j.by === G.me);
+function soloBoard(from) { // the held load keeps its place when the board changes
+  const l = freshBoard(from, G.runs * 3 + G.taken), h = G.hold; if (h?.from !== from) return l;
+  const same = l.findIndex(o => o.to === h.to), i = same >= 0 ? same : l.findIndex(o => o.kind === h.kind); l[i] = { ...h, by: 'me' }; return l;
+}
+const offers = from => [...C ? C.offers[from] : soloBoard(from)].sort((a, b) => KINDS.indexOf(a.kind || 'reload') - KINDS.indexOf(b.kind || 'reload'));
+const atDock = () => S.inYard(t.x, t.z)?.id === G.at, roaming = () => !!(G.job || goalTrailer() || G.spot || (held() && held().from !== G.at) || !atDock()), rest = () => roaming() ? show(null) : openBoard();
+let seeing = 'home', roadside = false, booking = null; // seeing: the depot on the board. roadside: looking from the road, so loads can only be held. booking: a hold the server has not answered yet
 let result = null, asking = false, waitFor = null, still = 0, told = false; // waitFor: a hitch or unhitch the server has not answered yet
 const weigh = () => { t.load = G.job ? G.job.weight / 42 : 0.1; };
 const wait = r => { clearTimeout(waitFor?.timer); waitFor = r && { r, timer: setTimeout(() => { waitFor = null; }, 5000) }; };
@@ -286,8 +298,10 @@ const clunk = () => { blip(95, 0.16, 0.22, 'square'); setTimeout(() => blip(62, 
 function hitched() { clunk(); toast(G.job ? `${G.job.cargo === 'Empty trailer' ? 'Empty trailer hitched' : G.job.cargo + ' hitched'}. Next stop, ${siteOf(G.job.to).name}.` : 'Empty trailer hitched', 3500); save(); report(true); }
 function unhitched(r) { clunk(); setTimeout(() => Snd.shot('hiss', 0.4), 180); t.gear = 1; camMode = 'chase'; showGear(); toast(r?.job ? 'Trailer parked. It is on your map.' : 'Trailer parked', 3000); save(); report(true); }
 function act(what) { // the buttons at the bottom of the screen
-  if (!playing || waitFor || Math.abs(t.v) > 0.3) return; wakeSound();
-  if (what === 'loads') {
+  if (!playing || waitFor || asking || Math.abs(t.v) > 0.3) return; wakeSound();
+  if (what === 'pickup') {
+    const s = S.inYard(t.x, t.z), j = held(); if (!s || G.job || j?.from !== s.id) return; G.at = s.id; t.v = 0; take(j); if (G.code && !asking) toast('No signal. Try again when it is back.');
+  } else if (what === 'loads') {
     const s = S.inYard(t.x, t.z); if (!s || G.job) return;
     if (G.at !== s.id) { G.at = s.id; if (G.code) link.send({ t: 'at', id: s.id }); } t.v = 0; save(); openBoard();
   } else if (what === 'unhitch' && !t.solo) {
@@ -303,17 +317,40 @@ function act(what) { // the buttons at the bottom of the screen
 }
 let actKey = '';
 function drawActs() {
-  const list = [], add = (id, text, big) => list.push([id, text, big]), yard = S.inYard(t.x, t.z), stop = still > 0.4 && !waitFor;
-  if (t.solo) { const r = S.nearHitch(t, lot(), 3); if (r && r.id !== 'left' && Math.abs(t.v) < 0.3 && !waitFor && S.hitchState(t, r).ok) add('hitch', 'Hitch', !!r.job || !yard); const busy = goalTrailer(); if (stop && yard && !(busy && t.gear < 0)) add('loads', 'See loads', !busy && !list.some(q => q[2])); }
-  else if (stop) { const done = G.job && leaves(G.job) && S.dockState(t, siteOf(G.job.to), G.job.bay).ok; if (!G.job && yard) add('loads', 'See loads', true); add('unhitch', done ? 'Unhitch and deliver' : 'Unhitch', done); }
+  const list = [], add = (id, text, big) => list.push([id, text, big]), yard = S.inYard(t.x, t.z), stop = still > 0.4 && !waitFor && !asking, next = stop && yard && !G.job && !goalTrailer() ? held() : null, ready = next?.from === yard?.id && next;
+  if (ready) add('pickup', `Pick up ${named(ready.cargo)}`, true);
+  if (t.solo) { const r = S.nearHitch(t, lot(), 3); if (r && r.id !== 'left' && Math.abs(t.v) < 0.3 && !waitFor && S.hitchState(t, r).ok) add('hitch', 'Hitch', !ready && (!!r.job || !yard)); const busy = goalTrailer(); if (stop && yard && !(busy && t.gear < 0)) add('loads', 'See loads', !busy && !list.some(q => q[2])); }
+  else if (stop) { const done = G.job && leaves(G.job) && S.dockState(t, siteOf(G.job.to), G.job.bay).ok; if (!G.job && yard) add('loads', 'See loads', !ready); add('unhitch', done ? 'Unhitch and deliver' : 'Unhitch', done); }
   const key = JSON.stringify(list); if (key === actKey) return; actKey = key;
   $('acts').replaceChildren(...list.map(([id, text, big]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.do = id; b.textContent = text; if (big) b.className = 'big'; return b; }));
 }
-function pickLoad(j) { // from the board. A cab on its own finds the load on a trailer in the yard.
-  wakeSound();
+function pickLoad(j) { if (canTake()) take(j); else reserve(j); } // from the board
+const canTake = () => !roadside && !G.job && seeing === G.at;
+function reserve(j) { // holds a load as the next pickup
+  wakeSound(); if (isMine(j)) return;
+  if (!G.code) { const { by, ...load } = j; G.hold = load; return reserved(); }
+  if (link.send({ t: 'hold', id: j.id, from: j.from })) { booking = j.id; drawBoard(); setTimeout(() => { if (booking === j.id) { booking = null; refresh(); } }, 6000); }
+}
+function reserved() {
+  const j = held(), s = siteOf(j.from); booking = null;
+  if (G.job) toast(`Held. Your next pickup is at ${s.name}.`, 3500); else { G.aim = null; goTo(null); show(null); toast(`Held for you at ${s.name}. Directions are on.`, 4000); }
+  save(); refresh();
+}
+function letLoadGo() { if (G.code) { if (!link.send({ t: 'hold', id: null })) toast('No signal. Try again when it is back.'); return; } G.hold = null; save(); drawBoard(); }
+// A spot picked on the map. Directions lead there first, and the other drivers see it on their maps.
+const spotKey = p => p ? `${p.x} ${p.z}` : '', sendSpot = () => link.send({ t: 'spot', ...(G.spot || {}) });
+let place = null; // the spot with its road and name
+const spotOf = () => { const k = spotKey(G.spot); if (!k) return null; if (place?.key !== k) place = { ...S.spotPlace(G.spot), key: k }; return place; };
+function goTo(p) { if (spotKey(p) === spotKey(G.spot)) return; G.spot = p; if (G.code) sendSpot(); save(); }
+function arrived() {
+  const name = spotOf().name; goTo(null); [659, 880].forEach((f, i) => setTimeout(() => blip(f, 0.22, 0.05, 'triangle'), i * 120));
+  toast(G.job ? `You made it to ${name}. Back to your delivery.` : `You made it to ${name}`, 3500);
+}
+function take(j) { // starts a load at this depot. A cab on its own finds it on a trailer in the yard.
+  wakeSound(); const was = G.hold; if (!G.code && (j.by || j === was)) { j = was; G.hold = null; }
   if (G.code) { if (link.send({ t: 'accept', id: j.id, at: G.at, o: Math.round(G.odo) })) { asking = true; drawBoard(); setTimeout(() => { if (asking) { asking = false; drawBoard(); } }, 6000); } return; }
   if (!t.solo) { G.taken++; return startJob(j); }
-  const p = S.parkSpot(siteOf(G.at), G.trailers, [t]); if (!p) return toast('The yard is full. Pull away from the parked trailers and try again.', 4000);
+  const p = S.parkSpot(siteOf(G.at), G.trailers, [t]); if (!p) { G.hold = was; return toast('The yard is full. Pull away from the parked trailers and try again.', 4000); }
   const r = { id: 't' + ++G.parked, ...p, job: { ...j, health: 100 }, legs: {}, paint: G.paint }; G.taken++; G.trailers.push(r); fetchIt(r.id);
 }
 function fetchIt(id) { asking = false; G.aim = id; camMode = 'chase'; snap = true; show(null); toast('Your load is waiting in the yard. Drive in front of it, back up and hitch.', 5000); save(); }
@@ -321,25 +358,35 @@ function startJob(j) {
   asking = false; told = false; G.job = { ...j, health: j.health ?? 100 }; t.load = j.weight / 42; t.gear = 1; camMode = 'chase'; settled = 0; wakeSound(); showGear(); setTarget(); show(null); save();
   if (!G.seen.start) { G.seen.start = 1; toast(touch ? 'Left thumb steers. Hold Gas to go.' : 'Arrow keys to drive, R for reverse, H for horn', 5000); }
 }
-function openBoard(done = null) { result = done; asking = false; drawBoard(); show('board'); $('board').scrollTop = 0; }
+function openLoads(id = held()?.from || (S.inYard(t.x, t.z) || S.nearestSite(t.x, t.z)).id) { // every depot's board, from the road
+  const s = S.inYard(t.x, t.z); if (s?.id === id && !G.job && !goalTrailer() && Math.abs(t.v) < 0.3) { if (G.at !== id) { G.at = id; if (G.code) link.send({ t: 'at', id }); save(); } return openBoard(); }
+  result = null; seeing = id; roadside = true; chipKey = ''; drawBoard(); show('board'); $('board').scrollTop = 0; const on = $('bDepots').querySelector('[aria-pressed=true]'); $('bDepots').scrollLeft = on.offsetLeft - $('bDepots').offsetLeft - 20;
+}
+let chipKey = '';
+function drawChips() { // closest depot first
+  const key = G.at + roadside; if (chipKey !== key) { chipKey = key; const far = s => Math.hypot(s.ix - t.x, s.iz - t.z); $('bDepots').replaceChildren(...[...S.SITES].sort((a, b) => far(a) - far(b)).map(s => { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = s.id; b.textContent = s.name; b.onclick = () => { seeing = s.id; drawBoard(); }; return b; })); $('bDepots').scrollLeft = 0; }
+  for (const b of $('bDepots').children) b.setAttribute('aria-pressed', b.dataset.id === seeing);
+}
+function openBoard(done = null) { result = done; asking = false; seeing = G.at; roadside = false; chipKey = ''; drawBoard(); show('board'); $('board').scrollTop = 0; }
 const line = ([a, b, c]) => { const d = document.createElement('div'), k = document.createElement('dt'), v = document.createElement('dd'); k.textContent = a; v.textContent = b; if (c) d.className = c; d.append(k, v); return d; };
 function drawBoard() {
-  const here = siteOf(G.at), done = result, waiting = G.code && !link.up;
-  $('bTitle').textContent = done ? done.grade.name : `Dispatch at ${label(here)}`;
+  const here = siteOf(seeing), done = seeing === G.at ? result : null, waiting = G.code && !link.up, hold = held(), taking = canTake(); drawChips();
+  $('bTitle').textContent = done ? done.grade.name : taking ? `Dispatch at ${label(here)}` : `Loads at ${label(here)}`;
+  $('bNext').hidden = !hold; if (hold) { const from = siteOf(hold.from); $('bnName').textContent = `Next pickup: ${hold.cargo}`; $('bnSub').textContent = `At ${from.name}, going to ${siteOf(hold.to).name} for ${money(hold.pay)}`; $('bnDrop').disabled = waiting; }
   $('bSub').textContent = done ? `${done.job.cargo} delivered to ${here.name}` : `${G.company}, driver ${G.driver}`;
   $('bSum').replaceChildren(...(done ? [['Load pay', money(done.job.pay)], ...(done.grade.bonus ? [[done.grade.name + ' bonus', '+' + money(done.grade.bonus)]] : []), ...(done.lost ? [['Damage', '-' + money(done.lost)]] : []), ['Company bank', money(G.money), 'tot'], ...(done.help || [])] : []).map(line));
   $('bSum').hidden = !done;
-  $('bGo').textContent = t.solo ? 'Drive off in just the cab' : 'Drive on without a load';
-  $('bInvite').hidden = !(C && C.drivers.length < 2); $('bCode').textContent = pretty(G.code);
-  $('loads').replaceChildren(...offers().map(j => {
-    const b = document.createElement('button'); b.className = 'load'; b.disabled = waiting || asking;
+  $('bExit').hidden = roadside; $('bGo').textContent = roadside ? 'Keep driving' : hold && hold.from !== G.at ? 'Drive to your next pickup' : t.solo ? 'Drive off in just the cab' : 'Drive on without a load';
+  $('bInvite').hidden = roadside || !(C && C.drivers.length < 2); $('bCode').textContent = pretty(G.code);
+  $('loads').replaceChildren(...offers(seeing).map(j => {
+    const b = document.createElement('button'); b.className = 'load'; const my = isMine(j), other = j.by && !my && C?.drivers.find(d => d.id === j.by); b.classList.toggle('mine', my); b.disabled = waiting || asking || !!booking || !!other || (my && !taking);
     const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; b.append(e); };
-    const kind = j.kind || 'reload'; el('b', '', j.cargo); el('b', 'pay', money(j.pay)); el('span', '', `To ${label(siteOf(j.to))}`); el('span', '', `${(j.dist / 1609 * 4).toFixed(1)} mi, ${kind === 'empty' ? 'light' : j.weight + ' tons'}`); el('span', 'kind ' + kind, { reload: 'Unload and keep the trailer', drop: 'Leave the trailer, 15% more pay', empty: 'Leave an empty trailer' }[kind]);
+    const kind = j.kind || 'reload'; el('b', '', j.cargo); el('b', 'pay', money(j.pay)); el('span', '', `To ${label(siteOf(j.to))}`); el('span', '', `${(j.dist / 1609 * 4).toFixed(1)} mi, ${kind === 'empty' ? 'light' : j.weight + ' tons'}`); el('span', 'kind ' + kind, { reload: 'Unload and keep the trailer', drop: 'Leave the trailer, 15% more pay', empty: 'Leave an empty trailer' }[kind]); if (my || other) el('span', 'kind held', my ? taking ? 'Held for you. Tap to load it' : 'Held for you' : `Held by ${other.name}`);
     b.onclick = () => pickLoad(j);
     return b;
   }));
   const tally = `${G.runs} delivered, ${G.perfect} perfect ${G.perfect === 1 ? 'dock' : 'docks'}, ${driven(companyOdo())} driven.`;
-  $('bHint').textContent = waiting ? (link.over === 4004 ? 'Your driver is no longer in this company. Save and exit, then free this slot from the home screen.' : link.over === 4001 ? 'Your driver is open on another phone. Save and exit, then come back in to drive here.' : 'Waiting for signal. New loads open when you reconnect.') : asking ? 'Claiming that load...' : t.solo && !missed ? 'You are in just the cab. The load you pick will be on a trailer in the yard, ready to hitch.' : missed || (done || G.runs ? `Pick your next load. ${tally}` : 'Pick a load. A straight, centered dock earns up to $250 extra.');
+  $('bHint').textContent = waiting ? (link.over === 4004 ? 'Your driver is no longer in this company. Save and exit, then free this slot from the home screen.' : link.over === 4001 ? 'Your driver is open on another phone. Save and exit, then come back in to drive here.' : 'Waiting for signal. New loads open when you reconnect.') : asking || booking ? 'Claiming that load...' : !taking ? hold ? 'Tap another load to hold it instead. You can hold one at a time.' : 'Tap a load to hold it for your next pickup. It waits for you until you get there.' : t.solo && !missed ? 'You are in just the cab. The load you pick will be on a trailer in the yard, ready to hitch.' : missed || (done || G.runs ? `Pick your next load. ${tally}` : 'Pick a load. A straight, centered dock earns up to $250 extra.');
 }
 function delivered(d, drop) { // drop: where the trailer was left, for loads that end that way
   const j = G.job, p = payFor(j, j.health, d), me = C?.drivers.find(q => q.id === G.me); let help = [];
@@ -406,13 +453,14 @@ function drawLot() {
     const row = el('div', 'lot'), text = el('div', ''), box = el('div', ''), s = S.inYard(r.x, r.z), far = Math.hypot(r.x - t.x, r.z - t.z), ways = Object.keys(r.legs || {}).filter(id => id !== G.me).map(id => C?.drivers.find(d => d.id === id)?.name).filter(Boolean);
     text.style.display = 'block'; text.append(el('b', '', cargoOf(r)), el('span', '', `${s ? 'At ' + s.name : 'On ' + S.nearestRoad(r.x, r.z).e.label}, ${(far / 1609 * 4).toFixed(1)} mi away`)); if (r.job) text.append(el('span', '', `Going to ${siteOf(r.job.to).name}, ${money(r.job.pay)}${ways.length ? `. Started by ${ways.join(' and ')}` : ''}`));
     const add = (name, go) => { const b = el('button', '', name); b.onclick = go; box.append(b); };
-    if (t.solo) add('Take me there', () => { G.aim = r.id; save(); show(null); });
+    if (t.solo) add('Take me there', () => { G.aim = r.id; goTo(null); save(); show(null); });
     add('Tow to a depot', () => { if (G.code) { if (!link.send({ t: 'towtrailer', id: r.id })) toast('No signal. Try again when it is back.'); return; } const to = towTrailer(r, G.trailers, [t]); toast(to ? `Towed to ${to.name}` : 'Every yard is full right now', 3000); G.trailers = tidy(G.trailers, [t]); save(); drawLot(); });
     row.append(text, box); return row;
   }));
   if (!list.length) $('lots').replaceChildren(el('p', 'hint', 'No trailers are parked right now.'));
 }
 $('lotOpen').onclick = () => { drawLot(); show('lot'); $('lot').scrollTop = 0; }; $('lotBack').onclick = () => openPause();
+$('loadsOpen').onclick = () => { wakeSound(); openLoads(); }; $('bnDrop').onclick = letLoadGo;
 $('bGo').onclick = () => { wakeSound(); show(null); };
 
 /* pop-up when the other driver delivers */
@@ -452,6 +500,7 @@ function takeCompany(c) {
   if (G.kit && me.horn === G.horn && me.engine === G.engine) G.kit = false;
   if (!G.kit) { G.horn = me.horn || G.horn; G.engine = me.engine || G.engine; }
   if (redress) dress();
+  if (booking && held()?.id === booking) reserved();
   Saves.saveCompany(slot, c);
   for (const [id, q] of mates) if (!c.drivers.some(d => d.id === id)) unmate(id, q);
   for (const d of c.drivers) if (d.id !== G.me) mate(d);
@@ -466,13 +515,14 @@ function hear(m) {
       if (G.pending) link.send(G.pending);
       if (G.kit) sendKit();
     }
-    const before = online; online = m.online; takeCompany(m.c); if (m.t === 'hello') report(true);
+    const before = online, spots = new Map(m.t === 'state' && C ? C.drivers.map(d => [d.id, spotKey(d.spot)]) : []); online = m.online; takeCompany(m.c); if (m.t === 'hello') { report(true); if (spotKey(C.drivers.find(d => d.id === G.me)?.spot) !== spotKey(G.spot)) sendSpot(); }
+    for (const d of C.drivers) if (d.id !== G.me && d.spot && online.includes(d.id) && spots.has(d.id) && spots.get(d.id) !== spotKey(d.spot) && spotKey(d.spot) !== spotKey(G.spot)) toast(`${d.name} is heading to ${S.spotPlace(d.spot).name}. Tap the map to go too.`, 5000);
     for (const id of online) if (id !== G.me && !before.includes(id) && m.t === 'state') { toast(`${mates.get(id)?.d.name} is on the road`); report(true); }
   } else if (m.t === 'pos') { const q = mates.get(m.id); if (q) { q.track.add(m.p, m.s, performance.now()); q.heard = performance.now(); q.horn = !!(m.p[7] & 1); q.odo = Math.max(q.odo || 0, m.p[9] || 0); } }
   else if (m.t === 'fx') { const q = mates.get(m.id); if (q && live(q) && G.silly) Snd.shot(m.fx, 0.6, q.away); }
   else if (m.t === 'drop') news(m);
   else if (m.t === 'cb') { const q = mates.get(m.id); if (q) { toast(`${q.d.name}: ${CB[m.i]}`, 4000); blip(620, 0.09, 0.05); setTimeout(() => blip(820, 0.12, 0.05), 90); } }
-  else if (m.t === 'no') { asking = false; wait(null); toast(m.why); refresh(); }
+  else if (m.t === 'no') { asking = false; booking = null; wait(null); toast(m.why); refresh(); }
   else if (m.t === 'down') { online = []; wait(null); for (const q of mates.values()) q.horn = false; if (m.code === 4001) toast('Your driver was opened on another phone', 6000); else if (m.code === 4004) toast('This company no longer has your driver', 6000); refresh(); }
 }
 
@@ -518,7 +568,7 @@ function load(n, fresh) { // put a saved game, or a new one, on screen
   for (const [id, q] of mates) unmate(id, q);
   G = { ...structuredClone(BLANK), ...(n ? Saves.game(n) : fresh), ...Saves.settings() }; C = n && G.code ? Saves.company(n) : null;
   t = G.truck || S.newTruck(G.at); t.gear ||= 1; wait(null); still = 0; told = false; actKey = '-';
-  online = []; missed = ''; asking = false; result = null; demo = null; before = null; settled = 0; rolling = skidding = false; shake = 0; owed = 0; snap = true; camMode = 'chase';
+  online = []; missed = ''; asking = false; booking = null; roadside = false; seeing = G.at; sel = null; result = null; demo = null; before = null; settled = 0; rolling = skidding = false; shake = 0; owed = 0; snap = true; camMode = 'chase';
   Object.assign(input, { steer: 0, gas: 0, brake: 0 }); Object.assign(gaze, { yaw: 0, tilt: 0 }); mine.trail.length = 0; skids.clear(); $('news').classList.remove('on');
   depot = S.newTruck(G.at); dress(); resize(); showGear(); setTarget(); if (C) for (const d of C.drivers) if (d.id !== G.me) mate(d);
 }
@@ -596,7 +646,7 @@ function openSetup(mode) {
   $('sTitle').textContent = hire ? 'Join ' + hire_name : edit ? 'Names and paint' : mode === 'share' ? 'Play with a teammate' : mode === 'new' ? 'New shared game' : 'New solo game'; $('sSub').textContent = hire ? 'Set up your driver and truck' : edit ? (G.code ? 'Everyone in the company sees these' : 'For this game') : mode === 'share' ? 'Your money and stats come along' : 'Start your trucking company';
   $('fCoBox').hidden = hire; $('fCo').required = !hire; $('fCo').value = hire ? '' : G.company; $('fDr').value = G.driver; $('fTr').value = G.truckName;
   for (const [i, b] of [...$('paint').children].entries()) b.setAttribute('aria-pressed', PAINT[i] === G.paint);
-  $('sGo').textContent = edit ? 'Save' : mode === 'share' ? 'Create shared company' : 'Hit the road'; $('sErr').textContent = mode === 'share' && (G.job || G.trailers.some(r => r.job)) ? 'Your current load and any parked trailers are dropped. You pick a new load from the shared board.' : ''; $('sGo').disabled = false;
+  $('sGo').textContent = edit ? 'Save' : mode === 'share' ? 'Create shared company' : 'Hit the road'; $('sErr').textContent = mode === 'share' && (G.job || G.hold || G.trailers.some(r => r.job)) ? 'Your current load, held load and any parked trailers are dropped. You pick a new load from the shared board.' : ''; $('sGo').disabled = false;
   show('setup');
 }
 let hire_name = '';
@@ -606,7 +656,7 @@ $('jBack').onclick = () => { if (busy) return; if (invited) forget(); goHome(); 
 $('rename').onclick = () => openSetup('edit');
 function enter(out, hired) { // switch to a shared company, in this slot or a free one
   const me = out.company.drivers.find(d => d.id === out.me); slot ||= Saves.free();
-  G.code = out.code; G.me = out.me; G.pending = null; G.trailers = []; G.aim = null; asking = false; G.odo = me.odo || 0; if (hired) { G.kit = false; G.horn = me.horn || 'air'; G.engine = me.engine || 'stock'; } if (hired) { G.job = null; G.at = me.at; t = me.pos ? { x: me.pos[0], z: me.pos[1], h: me.pos[2], th: me.pos[3], v: 0, steer: 0, gear: 1, load: 0.6, solo: !!me.solo } : S.newTruck(me.at, (out.company.drivers.length - 1) % 2 ? -6 : 6); snap = true; showGear(); }
+  G.code = out.code; G.me = out.me; G.pending = null; G.trailers = []; G.aim = null; G.hold = null; if (hired) G.spot = null; asking = false; G.odo = me.odo || 0; if (hired) { G.kit = false; G.horn = me.horn || 'air'; G.engine = me.engine || 'stock'; } if (hired) { G.job = null; G.at = me.at; t = me.pos ? { x: me.pos[0], z: me.pos[1], h: me.pos[2], th: me.pos[3], v: 0, steer: 0, gear: 1, load: 0.6, solo: !!me.solo } : S.newTruck(me.at, (out.company.drivers.length - 1) % 2 ? -6 : 6); snap = true; showGear(); }
   takeCompany(out.company); forget(); link.open(G.code, G.me);
   if (hired) back();
 }
@@ -663,16 +713,19 @@ addEventListener('pagehide', save);
 addEventListener('hashchange', () => location.reload()); // an invite opened in a tab that already has the game
 
 /* ---------- on-screen info ---------- */
-const mapX = $('map').getContext('2d'), atlasX = $('atlasMap').getContext('2d'); let wide = false;
+const mapX = $('map').getContext('2d'), atlasX = $('atlasMap').getContext('2d'), SPOT = '#1f6fd6';
+const heading = () => C ? C.drivers.filter(d => d.id !== G.me && d.spot && online.includes(d.id)) : []; // teammates on the road with a spot picked
 const roadPath = S.EDGES.map(e => { const p = new Path2D(); e.pts.forEach((q, i) => { if (i % 3 === 0 || i === e.pts.length - 1) p.lineTo(q.x, q.z); }); return { e, p, x0: Math.min(...e.pts.map(q => q.x)), x1: Math.max(...e.pts.map(q => q.x)), z0: Math.min(...e.pts.map(q => q.z)), z1: Math.max(...e.pts.map(q => q.z)) }; });
 function paintMap(c, W, H, cx, cz, k, dot) { // center, pixels per meter, marker size
   const X = x => W / 2 + (x - cx) * k, Y = z => H / 2 + (z - cz) * k, hx = W / 2 / k, hz = H / 2 / k;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.setTransform(k, 0, 0, k, W / 2 - cx * k, H / 2 - cz * k); c.lineCap = c.lineJoin = 'round';
   for (const pass of [0, 1]) for (const r of roadPath) { if (r.x1 < cx - hx || r.x0 > cx + hx || r.z1 < cz - hz || r.z0 > cz + hz) continue; const big = r.e.kind === 'interstate', small = ['street', 'lane', 'local'].includes(r.e.kind); if (pass !== (small ? 0 : 1)) continue; c.strokeStyle = big ? '#c8322b' : small ? '#c3cbc7' : '#7f8b86'; c.lineWidth = Math.max(big ? 24 : small ? 11 : 16, (big ? 6 : small ? 2.5 : 4.5) * dot / 10 / k); c.stroke(r.p); }
   c.setTransform(1, 0, 0, 1, 0, 0);
-  const goal = G.job && siteOf(G.job.to);
+  const next = held(), goal = G.job ? siteOf(G.job.to) : next && siteOf(next.from);
   for (const r of lot()) { const aim = t.solo && r.id === G.aim, m = S.trailerAt(S.asParked(r), -5.5); let x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) { if (!aim) continue; x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 1.2, H - dot * 1.2); } c.save(); c.translate(x, y); c.rotate(Math.PI - r.h); c.fillStyle = aim ? '#f0651f' : r.job ? '#e8a317' : '#9aa6a1'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.rect(-dot * 0.5, -dot * 1.05, dot, dot * 2.1); c.stroke(); c.fill(); c.restore(); }
   for (const s of S.SITES) { const on = goal === s, p = S.toWorld(s, 0, 25); let x = X(p.x), y = Y(p.z); const off = x < 0 || y < 0 || x > W || y > H; if (off && !on) continue; if (on) { x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 1.2, H - dot * 1.2); } c.fillStyle = on ? '#f0651f' : '#0a6248'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.25; c.beginPath(); c.arc(x, y, on ? dot * 1.15 : dot * 0.75, 0, 7); c.stroke(); c.fill(); }
+  const flagAt = (p, color, edge) => { let x = X(p.x), y = Y(p.z); if (x < 0 || y < 0 || x > W || y > H) { if (!edge) return; x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 2.6, H - dot * 0.4); } c.fillStyle = color; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x - dot * 0.4, y - dot, x - dot, y - dot * 1.2, x - dot, y - dot * 1.9); c.arc(x, y - dot * 1.9, dot, Math.PI, 0); c.bezierCurveTo(x + dot, y - dot * 1.2, x + dot * 0.4, y - dot, x, y); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - dot * 1.9, dot * 0.38, 0, 7); c.fill(); };
+  for (const q of heading()) flagAt(q.spot, q.paint, false); if (G.spot) flagAt(G.spot, SPOT, true);
   for (const q of mates.values()) if (q.now) { const x = S.clamp(X(q.now.x), dot, W - dot), y = S.clamp(Y(q.now.z), dot, H - dot); c.fillStyle = q.d.paint; c.globalAlpha = live(q) ? 1 : 0.5; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.arc(x, y, dot * 0.85, 0, 7); c.stroke(); c.fill(); c.globalAlpha = 1; }
   c.save(); c.translate(X(t.x), Y(t.z)); c.rotate(Math.PI - t.h); c.fillStyle = '#17231f'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.3; c.beginPath(); c.moveTo(0, -dot * 1.4); c.lineTo(dot, dot * 1.1); c.lineTo(-dot, dot * 1.1); c.closePath(); c.stroke(); c.fill(); c.restore();
   return { X, Y };
@@ -680,17 +733,65 @@ function paintMap(c, W, H, cx, cz, k, dot) { // center, pixels per meter, marker
 const drawMap = () => paintMap(mapX, 208, 192, t.x, t.z, 0.17, 10);
 function drawAtlas() {
   const el = $('atlasMap'), d = Math.min(devicePixelRatio, 2), W = el.width = el.clientWidth * d, H = el.height = el.clientHeight * d;
-  const box = wide ? [-3560, 640, -1840, 3060] : [t.x - 420, t.x + 420, t.z - 330, t.z + 330], k = Math.min(W / (box[1] - box[0]), H / (box[3] - box[2])) * 0.94;
-  const { X, Y } = paintMap(atlasX, W, H, (box[0] + box[1]) / 2, (box[2] + box[3]) / 2, k, 8 * d);
+  if (!W || !H) return; if (!chart) chart = near(); const k = chart.k * d, wide = chart.k < whole().k * 2.2;
+  const { X, Y } = paintMap(atlasX, W, H, chart.x, chart.z, k, 8 * d);
+  if (sel?.at) { const x = X(sel.at.x), y = Y(sel.at.z); atlasX.strokeStyle = SPOT; atlasX.lineWidth = 3 * d; atlasX.beginPath(); atlasX.arc(x, y, 15 * d, 0, 7); atlasX.stroke(); }
   const used = [], put = (text, x, y, size, color) => { atlasX.font = `900 ${size * d}px Overpass, Arial`; const w = atlasX.measureText(text).width, a = S.clamp(x, w / 2 + 6 * d, W - w / 2 - 6 * d), q = [a - w / 2, y - size * d, a + w / 2, y + 4 * d]; if (used.some(u => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1]) || y < size * d || y > H) return; used.push(q); atlasX.textAlign = 'center'; atlasX.lineWidth = 4 * d; atlasX.strokeStyle = '#f3f6f1'; atlasX.strokeText(text, a, y); atlasX.fillStyle = color; atlasX.fillText(text, a, y); };
   for (const q of mates.values()) if (q.now) put(q.d.name, X(q.now.x), Y(q.now.z) - 13 * d, 14, '#17231f');
   for (const r of lot()) if (r.job || !S.inYard(r.x, r.z)) put(cargoOf(r), X(r.x), Y(r.z) - 13 * d, 12, r.id === G.aim ? '#b8440b' : '#7a5608');
-  const goal = G.job?.to; for (const s of [...S.SITES].sort((a, b) => (b.id === goal) - (a.id === goal))) { const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 13, s.id === goal ? '#b8440b' : '#0a6248'); }
+  const goal = G.job?.to || held()?.from; for (const s of [...S.SITES].sort((a, b) => (b.id === goal) - (a.id === goal))) { const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 13, s.id === goal ? '#b8440b' : '#0a6248'); }
   if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
-  $('aZoom').textContent = wide ? 'Zoom in' : 'Whole region';
+  $('aZoom').textContent = wide ? 'Zoom in' : 'Whole region'; drawPick();
 }
-$('map').onclick = () => { wide = false; show('atlas'); drawAtlas(); };
-$('aZoom').onclick = () => { wide = !wide; drawAtlas(); }; $('aBack').onclick = () => show(null);
+/* the full map: drag, pinch, and tap a place for directions */
+let chart = null, sel = null, redraw = 0; // chart: the middle of the map and its zoom, in screen pixels per meter. sel: what was tapped
+const fit = (w, h) => { const el = $('atlasMap'); return Math.min(el.clientWidth / w, el.clientHeight / h) * 0.94; };
+const near = () => ({ x: t.x, z: t.z, k: fit(840, 660) }), whole = () => ({ x: -1460, z: 610, k: fit(4200, 4900) });
+const soon = () => { cancelAnimationFrame(redraw); redraw = requestAnimationFrame(drawAtlas); };
+function openAtlas() { sel = null; chart = null; show('atlas'); drawAtlas(); }
+const awayFrom = p => { const m = S.route(t, S.spotPlace(p)).left; return m < 60 ? 'Right here' : `${(m / 1609 * 4).toFixed(1)} mi away`; };
+function tapMap(px, py) {
+  const el = $('atlasMap'), sx = p => (p.x - chart.x) * chart.k + el.clientWidth / 2, sy = p => (p.z - chart.z) * chart.k + el.clientHeight / 2; let best = null, gap = 28;
+  const near = (at, kind, more, lift = 0) => { const d = Math.hypot(sx(at) - px, sy(at) - lift - py); if (d < gap) { gap = d; best = { at: { x: at.x, z: at.z }, kind, ...more }; } };
+  for (const s of S.SITES) near(S.toWorld(s, 0, 25), 'depot', { id: s.id }); for (const r of lot()) if (r.id !== 'left' && (r.job || !S.inYard(r.x, r.z))) near(S.trailerAt(S.asParked(r), -5.5), 'trailer', { id: r.id });
+  for (const q of mates.values()) if (q.now && live(q)) near(q.now, 'mate', { id: q.d.id }); for (const d of heading()) near(d.spot, 'flag', { id: d.id }, 15);
+  if (!best) { const p = S.spotAt(chart.x + (px - el.clientWidth / 2) / chart.k, chart.z + (py - el.clientHeight / 2) / chart.k); best = p ? { at: p, kind: 'road' } : { kind: 'low' }; }
+  sel = best; drawAtlas();
+}
+let pickKey = '';
+function drawPick() { // the card at the bottom of the full map
+  const acts = []; let name, sub = ''; const go = (p, text = 'Go here') => { if (p) acts.push([text, () => { goTo(p); show(null); toast(`Directions to ${spotOf().name}`, 3000); }, true]); };
+  const r = sel?.kind === 'trailer' && lot().find(q => q.id === sel.id), m = sel?.kind === 'mate' && mates.get(sel.id), f = sel?.kind === 'flag' && heading().find(d => d.id === sel.id);
+  if (sel?.kind === 'depot') { const s = siteOf(sel.id), p = S.spotAt(s.ix, s.iz); name = s.name; sub = awayFrom(p); if (S.inYard(t.x, t.z) !== s) go(p); acts.push(['See loads', () => openLoads(s.id)]); }
+  else if (r) { const p = S.spotAt(r.x, r.z); name = cargoOf(r); sub = `${r.job ? `Going to ${siteOf(r.job.to).name}` : 'Parked'}${p ? ', ' + awayFrom(p).toLowerCase() : ''}`; if (t.solo) acts.push(['Go and hitch it', () => { G.aim = r.id; goTo(null); save(); show(null); }, true]); else go(p); }
+  else if (m?.now) { const p = S.spotAt(m.now.x, m.now.z); name = m.d.name; sub = p ? `On ${S.spotPlace(p).name}, ${awayFrom(p).toLowerCase()}` : ''; go(p, 'Go to this spot'); }
+  else if (f) { name = `${f.name} is heading here`; sub = `${S.spotPlace(f.spot).name}, ${awayFrom(f.spot).toLowerCase()}`; if (spotKey(f.spot) !== spotKey(G.spot)) go({ ...f.spot }, 'Go there too'); }
+  else if (sel?.kind === 'road') { name = S.spotPlace(sel.at).name; sub = awayFrom(sel.at); go(sel.at); }
+  else if (sel?.kind === 'low') { name = 'Covered bridge'; sub = 'Too low for trucks. Pick another spot.'; }
+  else {
+    const to = spotOf(), aim = !to && !G.job && goalTrailer(), d = heading().find(q => spotKey(q.spot) !== spotKey(G.spot)), them = d && `${d.name} is heading to ${S.spotPlace(d.spot).name}`;
+    name = to ? `Directions to ${to.name}` : aim ? `Directions to ${cargoOf(aim)}` : them || 'Tap a place for directions'; sub = to || aim ? them || (G.job ? 'Then back to your delivery' : awayFrom(to ? G.spot : aim)) : them ? awayFrom(d.spot) : 'Drag to move, pinch to zoom';
+    if (d) go({ ...d.spot }, 'Go there too'); if (to || aim) acts.push(['Stop directions', () => { if (to) goTo(null); else { G.aim = null; save(); } drawAtlas(); }]);
+  }
+  const key = JSON.stringify([name, sub, acts.map(a => a[0]), sel?.at, heading().map(d => d.spot)]); if (key === pickKey) return; pickKey = key;
+  $('aName').textContent = name; $('aSub').textContent = sub; $('aActs').replaceChildren(...acts.map(([text, f, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (main) b.className = 'go'; b.onclick = () => { wakeSound(); f(); }; return b; }));
+}
+{
+  const el = $('atlasMap'), on = new Map(); let moved = 0, many = false;
+  const zoom = (f, px, py) => { const k = S.clamp(chart.k * f, whole().k * 0.9, 2.4), dx = px - el.clientWidth / 2, dy = py - el.clientHeight / 2; chart.x += dx / chart.k - dx / k; chart.z += dy / chart.k - dy / k; chart.k = k; };
+  const keep = () => { chart.x = S.clamp(chart.x, -3560, 640); chart.z = S.clamp(chart.z, -1840, 3060); soon(); };
+  el.addEventListener('pointerdown', e => { if (!on.size) { moved = 0; many = false; } on.set(e.pointerId, [e.clientX, e.clientY]); if (on.size > 1) many = true; try { el.setPointerCapture(e.pointerId); } catch { /* already lifted */ } });
+  el.addEventListener('pointermove', e => {
+    const a = on.get(e.pointerId); if (!a || !chart) return; const b = [e.clientX, e.clientY], other = [...on].find(([id]) => id !== e.pointerId)?.[1]; on.set(e.pointerId, b); moved += Math.hypot(b[0] - a[0], b[1] - a[1]); if (moved < 9 && !many) return;
+    const n = other ? 2 : 1; chart.x -= (b[0] - a[0]) / n / chart.k; chart.z -= (b[1] - a[1]) / n / chart.k;
+    if (other) zoom(Math.hypot(b[0] - other[0], b[1] - other[1]) / Math.max(20, Math.hypot(a[0] - other[0], a[1] - other[1])), (b[0] + other[0]) / 2, (b[1] + other[1]) / 2); keep();
+  });
+  for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, e => { if (!on.delete(e.pointerId) || on.size || !chart) return; if (n === 'pointerup' && moved < 9 && !many) tapMap(e.clientX, e.clientY); });
+  el.addEventListener('wheel', e => { e.preventDefault(); if (chart) { zoom(Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); keep(); } }, { passive: false });
+  setInterval(() => { if (!$('atlas').hidden && !on.size) drawAtlas(); }, 1000); // teammates keep moving
+}
+$('map').onclick = openAtlas; $('aLoads').onclick = () => openLoads();
+$('aZoom').onclick = () => { chart = chart.k < whole().k * 2.2 ? near() : whole(); drawAtlas(); }; $('aBack').onclick = () => show(null);
 const miles = m => { const q = m / 1609 * 4; return q < 0.1 ? 'now' : `${q.toFixed(1)} mi`; };
 function drawHud() {
   $('mph').textContent = Math.round(Math.abs(t.v) * 2.237);
@@ -699,31 +800,44 @@ function drawHud() {
   const q = [...mates.values()].filter(live).sort((a, b) => a.away - b.away)[0];
   $('mate').hidden = !G.code; $('cb').hidden = !G.code; $('mate').classList.toggle('on', !!q && link.up);
   $('mate').textContent = !G.code ? '' : !link.up ? 'No signal' : q ? `${q.d.name}, ${q.away < 200 ? Math.round(q.away * 3.28) + ' ft' : (q.away / 1609 * 4).toFixed(1) + ' mi'}` : 'Driving alone';
-  drawActs();
+  drawActs(); $('guide').hidden = false;
   if (!G.job) return guideFree();
   const s = siteOf(G.job.to), r = S.route(t, s), yard = S.inYard(t.x, t.z) === s, bay = S.toWorld(s, S.BAYS[G.job.bay], 40), aim = yard ? bay : r.aim;
   const rel = S.wrap(t.h - Math.atan2(aim.x - t.x, aim.z - t.z));
+  if (G.spot && !yard) guideSpot(); else {
   $('arrow').setAttribute('transform', `rotate(${(rel * 180 / Math.PI).toFixed(0)} 17 17)`);
   const turn = !yard && !r.back && r.turn && r.turn.in < 420 && r.turn;
   $('gName').textContent = r.back && !yard ? 'Turn around when safe' : turn ? `${turn.side} ${turn.on.startsWith('Exit') ? 'at' : 'on'} ${turn.on}` : s.name;
-  $('gDist').textContent = yard ? told ? 'In the bay. Tap Unhitch' : leaves(G.job) ? 'Back into the green bay, then unhitch' : 'Back into the green bay' : r.left < 60 ? 'Pull into the yard' : turn ? `${miles(turn.in)}, ${miles(r.left)} to go` : `${miles(r.left)}, on ${r.road}`;
+  $('gDist').textContent = yard ? told ? 'In the bay. Tap Unhitch' : leaves(G.job) ? 'Back into the green bay, then unhitch' : 'Back into the green bay' : r.left < 60 ? 'Pull into the yard' : turn ? `${miles(turn.in)}, ${miles(r.left)} to go` : `${miles(r.left)}, on ${r.road}`; }
   const d = S.dockState(t, s, G.job.bay), near = yard && t.gear < 0;
   $('dock').hidden = !near;
   if (near) { $('dWhat').textContent = 'To dock'; const set = (id, v, ok) => { $(id).textContent = v; $(id).className = ok ? 'ok' : ''; }; set('dSide', (Math.abs(d.side) * 3.28).toFixed(1) + ' ft', Math.abs(d.side) < 1.1); set('dAng', Math.abs(d.angle).toFixed(0) + '°', Math.abs(d.angle) < 7); set('dGap', Math.max(0, d.gap * 3.28).toFixed(0) + ' ft', d.gap < 1.1); }
 }
 
-// Directions with no load: to the trailer you picked, or to the closest depot.
+// The arrow and words for a route.
+function lead(w, name, note = '') {
+  const turn = !w.back && w.turn && w.turn.in < 420 && w.turn;
+  $('arrow').setAttribute('transform', `rotate(${(S.wrap(t.h - Math.atan2(w.aim.x - t.x, w.aim.z - t.z)) * 180 / Math.PI).toFixed(0)} 17 17)`);
+  $('gName').textContent = w.back ? 'Turn around when safe' : turn ? `${turn.side} ${turn.on.startsWith('Exit') ? 'at' : 'on'} ${turn.on}` : name; $('gDist').textContent = turn ? `${miles(turn.in)}, ${miles(w.left)} to go` : `${miles(w.left)}${note}`;
+}
+function guideSpot() { const p = spotOf(); lead(S.route(t, p), p.name, G.job ? ', then your delivery' : ', your spot'); }
+// Directions with no load: to the spot on the map, the trailer you picked or the load held for you. With none of those it is free driving and the sign is hidden.
 let spot = null;
 function guideFree() {
-  const r = goalTrailer(), here = S.inYard(t.x, t.z), s = r ? null : here || S.nearestSite(t.x, t.z), hook = t.solo && t.gear < 0 ? S.nearHitch(t, lot(), 20) : null, q = hook && S.hitchState(t, hook); let aim, name, text;
+  const r = goalTrailer(), next = r ? null : held(), s = next && siteOf(next.from), here = s && S.inYard(t.x, t.z) === s, hook = t.solo && t.gear < 0 ? S.nearHitch(t, lot(), 20) : null, q = hook && S.hitchState(t, hook); let aim, name, text;
+  const free = !G.spot && !r && !s; $('guide').hidden = free;
+  if (free) { if (!G.seen.free) { G.seen.free = 1; toast('Free driving. Tap the map to pick a spot or find a load.', 5000); } }
+  else if (G.spot) guideSpot();
+  else {
   if (r) {
     const id = `${r.id} ${r.x} ${r.z}`; if (spot?.for !== id) spot = { ...S.placeOf(r), for: id };
     const far = Math.hypot(r.x - t.x, r.z - t.z); name = cargoOf(r);
     if (far < 70) { const f = { x: r.x + Math.sin(r.h) * 15, z: r.z + Math.cos(r.h) * 15 }, there = t.gear < 0 || Math.hypot(f.x - t.x, f.z - t.z) < 7; aim = there ? S.trailerAt(S.asParked(r), -5.5) : f; text = there ? t.gear < 0 ? 'Back up to it' : 'Shift to R and back up' : 'Pull in front of it'; }
   }
-  if (!aim && here && !r) { aim = S.toWorld(here, 0, 30); name = here.name; text = 'Stop to see loads'; }
-  if (!aim) { const w = S.route(t, r ? spot : s), turn = !w.back && w.turn && w.turn.in < 420 && w.turn; aim = w.aim; name = w.back ? 'Turn around when safe' : turn ? `${turn.side} ${turn.on.startsWith('Exit') ? 'at' : 'on'} ${turn.on}` : r ? name : s.name; text = turn ? `${miles(turn.in)}, ${miles(w.left)} to go` : `${miles(w.left)}${r ? '' : ', loads here'}`; }
-  $('arrow').setAttribute('transform', `rotate(${(S.wrap(t.h - Math.atan2(aim.x - t.x, aim.z - t.z)) * 180 / Math.PI).toFixed(0)} 17 17)`); $('gName').textContent = name; $('gDist').textContent = text;
+  if (!aim && here) { aim = S.toWorld(s, 0, 30); name = s.name; text = 'Stop to pick up your load'; }
+  if (!aim) lead(S.route(t, r ? spot : s), r ? name : s.name, r ? '' : ', next pickup');
+  else { $('arrow').setAttribute('transform', `rotate(${(S.wrap(t.h - Math.atan2(aim.x - t.x, aim.z - t.z)) * 180 / Math.PI).toFixed(0)} 17 17)`); $('gName').textContent = name; $('gDist').textContent = text; }
+  }
   $('dock').hidden = !q; if (q) { $('dWhat').textContent = 'To hitch'; const set = (id, v, ok) => { $(id).textContent = v; $(id).className = ok ? 'ok' : ''; }; set('dSide', (Math.abs(q.side) * 3.28).toFixed(1) + ' ft', Math.abs(q.side) < 0.7); set('dAng', Math.abs(q.angle).toFixed(0) + '°', Math.abs(q.angle) < 35); set('dGap', Math.max(0, q.gap * 3.28).toFixed(0) + ' ft', q.ok); }
 }
 
@@ -769,6 +883,7 @@ function tick(dt, now) {
   const r = waitFor ? null : S.step(t, input, dt, G.assist === 'easy', solidMates(), lot()); still = Math.abs(t.v) < 0.15 ? still + dt : 0;
   if (!C && G.trailers.length && (tidyIn -= dt) < 0) { tidyIn = 1; const l = tidy(G.trailers, [t]); if (l.length !== G.trailers.length) G.trailers = l; }
   if (r) bump(r, now); else G.odo += Math.abs(t.v) * dt;
+  if (G.spot && S.reached(t, G.spot)) arrived();
   skidding = input.brake > 0.85 && Math.abs(t.v) > (skidding ? 0.4 : 6.7);
   if (r) rolling = false; else if (Math.abs(t.v) > 2.2) rolling = true; else if (rolling && Math.abs(t.v) < 0.05) { rolling = false; Snd.shot('hiss', 0.4); } // air brakes, once per stop
   if (G.job) { const d = S.dockState(t, siteOf(G.job.to), G.job.bay); settled = d.ok && Math.abs(t.v) < 0.2 ? settled + dt : 0; if (settled > 0.5) { if (!leaves(G.job)) { settled = 0; delivered(d); } else if (!told) { told = true; toast('In the bay. Unhitch to finish the delivery.', 3500); } } if (!d.ok) told = false; }
@@ -786,7 +901,7 @@ function between(k) {
   return { ...t, x: mix('x'), z: mix('z'), h: turn('h'), th: turn('th'), v: mix('v'), steer: mix('steer') };
 }
 export function render(dt = 0, seen = t) {
-  pose(dt, seen); skids.lay(mine.trail, seen, playing && skidding, clock); moveMates(dt); drawParked(); drawPin(seen); skids.fade(clock); drawGuide(seen);
+  pose(dt, seen); skids.lay(mine.trail, seen, playing && skidding, clock); moveMates(dt); drawParked(); drawPin(seen); drawFlag(); skids.fade(clock); drawGuide(seen);
   const cabin = camMode === 'cab'; inside.group.visible = cabin; mine.shell.visible = !cabin; document.body.classList.toggle('cabin', cabin); if (cabin) inside.move(seen, revs(Math.abs(seen.v)), driven(G.odo), dt);
   moveCamera(dt, seen); if (playing) drawHud(); renderer.render(scene, camera);
 }
@@ -797,7 +912,7 @@ function scenic() {
   const home = !$('home').hidden, w = innerWidth, h = innerHeight, tall = w < h, a = t.h + 0.75 + Math.sin(clock * 0.12) * 0.45, d = tall ? 21 : 17;
   if (home) camera.setViewOffset(w, h, tall ? 0 : w * 0.24, tall ? h * 0.13 : 0, w, h); else if (camera.view?.enabled) camera.clearViewOffset();
   lens(0.5); pose(0, t); moveMates(0); drawParked(!home); if (home) for (const q of mates.values()) q.rig.cab.visible = q.rig.trailer.visible = q.tag.visible = false; /* only your own truck in the picture */ const y = S.deck(t.x, t.z, t.h); camera.position.set(t.x + Math.sin(a) * d, y + 5, t.z + Math.cos(a) * d); camera.lookAt(t.x, y + 2, t.z);
-  target.visible = marks.visible = pin.visible = inside.group.visible = false; mine.shell.visible = true; document.body.classList.remove('cabin'); renderer.render(scene, camera); target.visible = !!G.job; snap = true;
+  target.visible = marks.visible = pin.visible = flag.visible = inside.group.visible = false; mine.shell.visible = true; document.body.classList.remove('cabin'); renderer.render(scene, camera); target.visible = !!G.job; snap = true;
 }
 function loop(now) {
   if (!window.rigHold) requestAnimationFrame(loop);
@@ -816,5 +931,5 @@ resize(); showNear = buildWorld(scene, S, words); buildDepots();
   try { again = Number(sessionStorage.getItem('resume')); sessionStorage.removeItem('resume'); } catch { /* storage is off */ }
   if (code.length === 8) arrive(code); else if (Saves.game(again)) { play(again); if (G.job) openPause(); } else goHome();
 }
-window.rig = { lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, inside, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
+window.rig = { held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, inside, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
 requestAnimationFrame(loop);
