@@ -64,7 +64,9 @@ Work in this order, one or two chats per step. Mark items done here as they ship
 4. **Trailers and free driving.** Done, shipped December 26, 2026. Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
    - Part 1, trailers: done, shipped December 26, 2026. See Built.
    - Part 2, free driving: done, shipped December 26, 2026. See Built.
-5. **Clock and jobs.** Next. Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
+5. **Clock and jobs.** In progress. Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
+   - Part 1, clock, day and night, headlights: built December 26, 2026, in the private preview, waiting for the owner's yes to go live.
+   - Part 2, jobs: next, in its own chat. Early pay, deadline challenges, easier and harder deliveries, more load types.
 6. **Money and needs.** Gas stops; food stops; sleep and eating improve driving; repair shop; rent for the headquarters; realistic income and costs.
 7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features.
 8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
@@ -89,6 +91,7 @@ Roadmap decisions:
 - Load mix (approved December 26, 2026): each board has two loads to unload and keep the trailer, one to leave with its trailer for 15% more pay, and one empty trailer to leave for about half pay. After leaving a trailer you are in just the cab, and the next load waits on a trailer in the yard to hitch. Pay credit is split by the miles each driver hauled, each gets a delivery on their own stats, and the company counts it once.
 - Step 4 is in two chats. Part 1: hitching, the cab alone, the hitch camera, the load mix, shared and parked trailers, towing them. Part 2: choose the next pickup at any depot, free drive, GPS to any point.
 - Free driving (decided December 26, 2026): a load can be held from anywhere and a teammate cannot take it. Free drive shows no arrow until you pick a load or a spot. A spot picked while hauling comes first, then the directions go back to the delivery. Teammates see your spot and can tap Go there too.
+- Clock (decided December 26, 2026): a full game day lasts 24 real minutes, so one real second is one game minute. Each company has its own calendar, starting Monday, March 1 at 8 AM. Nights are moonlit: clearly night, but roads and docks can be made out without lights. Headlights come on by themselves at dusk, and one button switches to brights.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
 
