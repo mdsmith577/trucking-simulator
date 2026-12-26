@@ -79,6 +79,8 @@ Roadmap decisions:
 - The clock, rent and hired helpers stop when nobody is playing (for now).
 - Real brands and shows become parodies with made-up names.
 - The faster speed is for the cab alone. Speed with a trailer stays as it is.
+- Trailers (decided December 26, 2026): unhitch anywhere you can stop. The trailer stays there, shows on the map, and can be towed to a depot if it gets stuck. Either driver can hitch a loaded trailer the other one dropped and finish the delivery, and the credit is split. The cab alone tops out at about 95 mph, with quicker pickup and braking.
+- Deliveries will be a mix: some leave the trailer at the depot, some unload and reload on the spot as now. How the mix works is still being agreed with the owner.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
 
