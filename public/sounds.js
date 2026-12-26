@@ -1,0 +1,161 @@
+// Every sound in the game, made in code. No recordings, so nothing to license.
+// Each sound is drawn once into a short buffer at R samples a second, then played like a clip.
+export const R = 22050;
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- what drivers can pick ---------- */
+export const GROUPS = ['Big rigs', 'Funny vehicles', 'Animals', 'Rude and silly'];
+// lo and hi are playback speeds at idle and full revs. Ids are saved and sent to the server, so never rename one.
+export const ENGINES = {
+  stock: { name: 'Road diesel', group: 0 }, rattler: { name: 'Old rattler', group: 0, lo: 0.85, hi: 2.1, vol: 0.5 },
+  mower: { name: 'Lawn mower', group: 1, lo: 0.75, hi: 1.9, vol: 0.32 }, racer: { name: 'Race car', group: 1, lo: 0.55, hi: 2.7, vol: 0.3 },
+  purr: { name: 'Purring cat', group: 2, lo: 0.9, hi: 1.7, vol: 0.55 }, burper: { name: 'Burp machine', group: 3, lo: 0.8, hi: 1.9, vol: 0.4 },
+};
+// hold: sounds for as long as the button is down. The rest play through once, and repeat while it is held.
+export const HORNS = {
+  air: { name: 'Air horn', group: 0, hold: true }, train: { name: 'Train horn', group: 0, hold: true }, ship: { name: 'Foghorn', group: 0, hold: true },
+  clown: { name: 'Clown horn', group: 1 }, bell: { name: 'Bike bell', group: 1 }, ahooga: { name: 'Ahooga', group: 1 },
+  cow: { name: 'Cow', group: 2 }, goat: { name: 'Goat', group: 2 }, duck: { name: 'Duck', group: 2 }, rooster: { name: 'Rooster', group: 2 },
+  fart: { name: 'Fart', group: 3 }, burp: { name: 'Burp', group: 3 }, whistle: { name: 'Slide whistle', group: 3 },
+};
+// Surprises over the backup beeps: every horn, plus a few that are only heard backing up.
+export const SURPRISES = [...Object.keys(HORNS), 'boing', 'cuckoo', 'trombone', 'squeak'];
+
+/* ---------- drawing sounds ---------- */
+const dice = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const level = (b, rms = 0.2) => { let s = 0, n = 0, top = 0; for (const v of b) { if (Math.abs(v) > 1e-4) { s += v * v; n++; } top = Math.max(top, Math.abs(v)); } const k = Math.min(rms / Math.sqrt(s / (n || 1)), 0.95 / (top || 1)); for (let i = 0; i < b.length; i++) b[i] *= k; return b; };
+const path = pts => t => { let i = 1; while (i < pts.length - 1 && pts[i][0] < t) i++; const [a, x] = pts[i - 1], [b, y] = pts[i]; return x + (y - x) * clamp((t - a) / (b - a), 0, 1); }; // straight lines through [time, value]
+const saw = (p, dp) => { let v = 2 * p - 1; if (p < dp) { const q = p / dp; v -= q + q - q * q - 1; } else if (p > 1 - dp) { const q = (p - 1) / dp; v -= q * q + q + q + 1; } return v; }; // without the harsh digital edge
+const clip = (sec, f) => { const b = new Float32Array(sec * R | 0); for (let i = 0; i < b.length; i++) b[i] = f(i / R, i); return level(b); };
+
+// A throat: a buzz at a moving pitch, through resonances that move as the mouth opens. shape(t) gives [hertz, width, loudness] rows.
+function voice(sec, pitch, shape, loud, { rough = 0, breath = 0, seed = 7 } = {}) {
+  const r = dice(seed), low = [], band = []; let p = 0, wob = 0, now;
+  return clip(sec, (t, i) => {
+    if (i % 32 === 0) { now = shape(t).map(([f, w, g]) => [2 * Math.sin(Math.PI * Math.min(f, 3500) / R), w / f, g]); wob += (r() * 2 - 1 - wob) * 0.25; }
+    const dp = Math.max(8, pitch(t) * (1 + wob * rough)) / R; p = (p + dp) % 1;
+    const x = saw(p, dp) + (r() * 2 - 1) * breath; let y = 0;
+    now.forEach(([f, q, g], k) => { low[k] = (low[k] || 0) + f * (band[k] || 0); band[k] = (band[k] || 0) + f * (x - low[k] - q * (band[k] || 0)); y += band[k] * q * g; });
+    return y * loud(t);
+  });
+}
+// A held horn: a short attack, then exactly one second of whole-number notes, which loops without a click.
+const ATTACK = 0.25;
+const held = (notes, cut, swell = 0.05) => { const ph = notes.map(() => 0), k = 1 - Math.exp(-TAU * cut / R); let a = 0, b = 0; return clip(ATTACK + 1, t => { let v = 0; notes.forEach((f, i) => { ph[i] = (ph[i] + f / R) % 1; v += saw(ph[i], f / R); }); a += (v - a) * k; b += (a - b) * k; return b * Math.min(1, t / swell); }); };
+// A loop of knocks that ring past the end and into the start. ring rows are [hertz, seconds to fade, loudness].
+function knocks(sec, count, ring, { uneven = 0.2, noise = 0, seed = 11, skip } = {}) {
+  const b = new Float32Array(sec * R | 0), r = dice(seed);
+  for (let h = 0; h < count; h++) {
+    const at = Math.round((h + (r() - 0.5) * uneven * 0.3) / count * b.length), g = (1 - r() * uneven) * (skip ? skip(h) : 1);
+    for (const [f, fade, loud] of ring) for (let i = 0, n = Math.min(b.length, fade * 6 * R), w = 0; i < n; i++) { const e = Math.exp(-i / R / fade); if (noise) w += (r() * 2 - 1 - w) * 0.4; b[(at + i + b.length) % b.length] += (Math.sin(TAU * f * i / R) + w * noise) * e * g * loud; }
+  }
+  return level(b);
+}
+const hump = (t, a, b, edge = 0.03) => clamp(Math.min(t - a, b - t) / edge, 0, 1); // on between a and b, soft at both ends
+
+const DRAW = {
+  // horns
+  air: () => held([174, 220, 261, 311], 2600), train: () => held([277, 330, 370, 440, 554], 3200, 0.12), ship: () => held([65, 98, 131], 700, 0.2),
+  clown: () => voice(0.75, path([[0, 330], [0.05, 390], [0.22, 300], [0.32, 330], [0.37, 400], [0.62, 285]]), () => [[750, 260, 1], [1500, 400, 0.7], [2700, 600, 0.3]], t => Math.max(hump(t, 0, 0.24, 0.02), hump(t, 0.3, 0.66, 0.02)), { rough: 0.03 }),
+  bell: () => clip(1.3, t => { let v = 0; for (const s of [0, 0.07, 0.14, 0.21, 0.5, 0.57, 0.64, 0.71]) if (t > s) { const u = t - s; v += Math.sin(TAU * 2100 * u) * Math.exp(-u * 7) + 0.6 * Math.sin(TAU * 3370 * u) * Math.exp(-u * 11) + 0.35 * Math.sin(TAU * 5230 * u) * Math.exp(-u * 18); } return v * clamp((1.3 - t) * 20, 0, 1); }),
+  ahooga: () => voice(1.25, path([[0, 170], [0.16, 210], [0.24, 400], [0.7, 470], [0.82, 230], [1.2, 150]]), () => [[600, 250, 1], [1250, 350, 0.9], [2400, 500, 0.5]], t => Math.max(hump(t, 0, 0.18) * 0.7, hump(t, 0.2, 1.2, 0.05)) * (0.8 + 0.2 * Math.sin(TAU * 28 * t)), { rough: 0.03 }),
+  cow: () => { const open = path([[0, 0], [0.25, 0.1], [0.55, 1], [1.2, 0.8], [1.6, 0.1]]); return voice(1.65, path([[0, 112], [0.4, 150], [0.9, 158], [1.6, 98]]), t => { const o = open(t); return [[230 + 330 * o, 110, 1], [700 + 350 * o, 160, 0.2 + 0.6 * o], [2300, 400, 0.15 * o]]; }, t => hump(t, 0, 1.62, 0.16), { rough: 0.035, breath: 0.05 }); },
+  goat: () => voice(1.15, t => 330 + 45 * Math.sin(TAU * 8.5 * t) - 60 * t, () => [[820, 200, 1], [1650, 300, 0.9], [2700, 450, 0.5]], t => hump(t, 0, 1.1, 0.07) * (0.55 + 0.45 * Math.sin(TAU * 8.5 * t)), { rough: 0.06, breath: 0.15 }),
+  duck: () => { const at = [0, 0.27, 0.5]; return voice(0.75, t => { const u = t - at.findLast(a => t >= a); return 265 - 380 * u; }, t => { const u = t - at.findLast(a => t >= a); return [[1150 - 1500 * u, 220, 1], [2350, 350, 0.9], [3200, 500, 0.4]]; }, t => Math.max(...at.map((a, i) => hump(t, a, a + 0.18, 0.025) * (1 - i * 0.15))), { rough: 0.12, breath: 0.25 }); },
+  rooster: () => voice(1.75, path([[0, 480], [0.13, 640], [0.2, 600], [0.28, 720], [0.38, 640], [0.48, 820], [0.62, 760], [0.75, 960], [1.15, 900], [1.7, 520]]), () => [[1100, 350, 1], [2100, 450, 0.8], [3300, 600, 0.35]], t => Math.max(hump(t, 0, 0.17), hump(t, 0.2, 0.35), hump(t, 0.4, 0.62), hump(t, 0.67, 1.7, 0.08)), { rough: 0.05, breath: 0.12 }),
+  fart: () => voice(1.05, path([[0, 95], [0.12, 72], [0.5, 60], [0.75, 82], [1, 42]]), path2([[0, 260], [0.5, 210], [0.8, 330], [1, 180]]), t => hump(t, 0, 1, 0.04) * (0.7 + 0.3 * Math.sin(TAU * (13 - 4 * t) * t)), { rough: 0.4, breath: 0.25, seed: 23 }),
+  burp: () => voice(0.95, path([[0, 72], [0.15, 98], [0.55, 84], [0.9, 52]]), t => { const o = path([[0, 0], [0.2, 1], [0.6, 0.7], [0.9, 0]])(t); return [[330 + 330 * o, 130, 1], [850 + 300 * o, 180, 0.8], [2300, 400, 0.25]]; }, t => hump(t, 0, 0.92, 0.06), { rough: 0.3, breath: 0.12, seed: 5 }),
+  whistle: () => { let p = 0; const r = dice(3), f = path([[0, 520], [0.55, 1750], [0.68, 1750], [1.25, 430]]); return clip(1.3, t => { p += f(t) * (1 + 0.012 * Math.sin(TAU * 6 * t)) / R; return (Math.sin(TAU * p) + 0.12 * Math.sin(TAU * 3 * p) + (r() - 0.5) * 0.12) * hump(t, 0, 1.28, 0.05); }); },
+  // only while backing up
+  boing: () => { let p = 0; return clip(1, t => { p += (150 + 90 * Math.sin(TAU * 11 * t) * Math.exp(-t * 2) + 130 * t) / R; return (Math.sin(TAU * p) + 0.5 * Math.sin(TAU * 2.01 * p) + 0.3 * Math.sin(TAU * 4.03 * p)) * Math.exp(-t * 3.6) * hump(t, 0, 1, 0.01); }); },
+  cuckoo: () => { let p = 0; return clip(1.7, t => { const u = t % 0.85, f = u < 0.3 ? 784 : 622; p += f / R; return (Math.sin(TAU * p) + 0.15 * Math.sin(TAU * 2 * p)) * Math.max(hump(u, 0, 0.2, 0.03), hump(u, 0.3, 0.62, 0.04)); }); },
+  trombone: () => voice(2.3, t => (t < 0.4 ? 233 : t < 0.8 ? 220 : t < 1.2 ? 208 : 196 + 7 * Math.sin(TAU * 5.5 * t) - 14 * Math.max(0, t - 1.8)), t => { const w = t % 0.4 < 0.1 || t > 1.2 ? 0.7 + 0.3 * Math.sin(TAU * 5.5 * t) : 1; return [[480 * w + 120, 180, 1], [1050 * w + 100, 250, 0.7], [2000, 400, 0.25]]; }, t => t < 1.2 ? hump(t % 0.4, 0, 0.36, 0.04) : hump(t, 1.2, 2.25, 0.1), {}),
+  squeak: () => { let p = 0; const f = path([[0, 900], [0.09, 1900], [0.16, 1500], [0.24, 950], [0.34, 2100], [0.46, 1300]]); return clip(0.5, t => { p += f(t) / R; return (Math.sin(TAU * p) + 0.4 * Math.sin(TAU * 2 * p)) * Math.max(hump(t, 0, 0.18, 0.02), hump(t, 0.23, 0.47, 0.02)); }); },
+  // brakes
+  hiss: () => { const r = dice(9); let a = 0; return clip(0.95, t => { const n = r() * 2 - 1; a += (n - a) * 0.35; return (n - a) * Math.min(1, t * 60) * Math.exp(-t * 4.2) * clamp((0.95 - t) * 12, 0, 1); }); },
+  jake: () => knocks(1, 34, [[95, 0.011, 1], [210, 0.007, 0.8], [640, 0.003, 0.5]], { uneven: 0.3, noise: 0.5 }),
+  // engines, one loop each
+  rattler: () => knocks(2, 44, [[62, 0.022, 1], [118, 0.014, 0.7], [410, 0.005, 0.35], [1350, 0.004, 0.22]], { uneven: 0.6, noise: 0.35, skip: h => h % 11 === 5 ? 0.3 : h % 4 ? 0.8 : 1 }),
+  mower: () => knocks(2, 92, [[140, 0.009, 1], [390, 0.005, 0.9], [980, 0.003, 0.6]], { uneven: 0.35, noise: 0.3 }),
+  racer: () => knocks(1, 110, [[220, 0.006, 1], [440, 0.004, 0.8], [1100, 0.002, 0.6]], { uneven: 0.12, noise: 0.1 }),
+  purr: () => { const b = knocks(2, 50, [[85, 0.012, 0.8], [240, 0.006, 0.6]], { uneven: 0.4, noise: 1.4, seed: 31 }); for (let i = 0; i < b.length; i++) { const u = i / b.length * 2 % 1; b[i] *= (i < b.length / 2 ? 1 : 0.7) * (0.12 + 0.88 * Math.sin(Math.PI * u) ** 0.6); } return level(b); },
+  burper: () => { const b = new Float32Array(2 * R), one = DRAW.burp(); [[0, 1.6], [0.52, 2.1], [1.02, 1.5], [1.6, 2.4]].forEach(([at, fast]) => { for (let i = 0; i * fast < one.length - 1; i++) b[(at * R + i | 0) % b.length] += one[i * fast | 0]; }); return level(b); },
+};
+function path2(pts) { const f = path(pts); return t => [[f(t), 120, 1], [f(t) * 2.7, 250, 0.45], [f(t) * 6, 500, 0.15]]; }
+export const draw = id => DRAW[id]();
+export const ids = Object.keys(DRAW);
+
+/* ---------- playing them ---------- */
+let ac = null, out = null, enabled = () => true;
+export const useSetting = f => { enabled = f; };
+export const running = () => !!ac && enabled() && ac.state === 'running';
+export const time = () => ac ? ac.currentTime : 0;
+export const sleep = () => ac?.suspend();
+const made = new Map();
+function clipOf(id) { let b = made.get(id); if (!b) { const d = draw(id); b = ac.createBuffer(1, d.length, R); b.getChannelData(0).set(d); made.set(id, b); } return b; }
+// Draws the rest one at a time in the background, so the first surprise never costs a frame.
+function warm() { const id = ids.find(q => !made.has(q)); if (!id || !ac) return; clipOf(id); setTimeout(warm, 180); }
+export function wake() {
+  if (!enabled()) return;
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 8; out.connect(ac.destination); setTimeout(warm, 600); }
+    if (ac.state !== 'running') ac.resume();
+  } catch { ac = null; }
+}
+export function blip(f, len, vol = 0.05, type = 'square') { if (!running()) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + len); o.connect(g).connect(out); o.start(); o.stop(ac.currentTime + len); }
+
+// Loudness by distance in meters: full beside you, fading to nothing at 900 m. Far sounds are also duller.
+export const hornLevel = d => d >= 900 ? 0 : (1 - d / 900) / (1 + (d / 90) ** 2);
+const dull = d => 500 + 7500 / (1 + d / 120);
+export class Horn { // one per truck, so another driver's horn uses the same code
+  constructor() { this.kind = 'air'; this.level = 0; }
+  set(on, distance = 0) {
+    const now = on && running() ? hornLevel(distance) : 0;
+    if (!this.out && !now) return;
+    if (!this.out) { this.out = ac.createGain(); this.tone = ac.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.connect(this.out).connect(out); this.out.gain.value = 0; }
+    if (now) {
+      this.tone.frequency.setTargetAtTime(dull(distance), ac.currentTime, 0.05); this.out.gain.setTargetAtTime(now * 0.75, ac.currentTime, 0.02);
+      if (!this.level) this.start();
+    } else if (this.level) this.end();
+    if (!enabled()) this.cut();
+    this.level = now;
+  }
+  start() {
+    this.cut(); const id = HORNS[this.kind] ? this.kind : 'air', s = ac.createBufferSource(), g = ac.createGain(); s.buffer = clipOf(id); s.loop = true; s.hold = HORNS[id].hold;
+    if (s.hold) { s.loopStart = ATTACK; s.loopEnd = ATTACK + 1; }
+    s.connect(g).connect(this.tone); s.fade = g; s.start(); this.src = s;
+  }
+  end() { if (this.src?.hold) this.cut(); else if (this.src) this.src.loop = false; } // a quick tap still plays the whole moo
+  cut() { const s = this.src; if (!s) return; this.src = null; s.fade.gain.setTargetAtTime(0, ac.currentTime, 0.04); s.stop(ac.currentTime + 0.3); }
+}
+// One sound, once. Horns that are normally held get a short blast.
+export function shot(id, vol = 0.6, distance = 0) {
+  const loud = vol * hornLevel(distance); if (!running() || !DRAW[id] || loud < 0.002) return false;
+  const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = clipOf(id); f.type = 'lowpass'; f.frequency.value = dull(distance); g.gain.value = loud;
+  if (HORNS[id]?.hold) { g.gain.setTargetAtTime(0, ac.currentTime + 0.75, 0.06); }
+  s.connect(f).connect(g).connect(out); s.start(); if (HORNS[id]?.hold) s.stop(ac.currentTime + 1.2); return true;
+}
+
+const hum = { kind: '' };
+function build(kind) {
+  if (hum.gain) { const old = hum.gain, parts = hum.parts; old.gain.setTargetAtTime(0, ac.currentTime, 0.04); for (const p of parts) p.stop(ac.currentTime + 0.3); }
+  hum.kind = kind; hum.gain = ac.createGain(); hum.gain.gain.value = 0; hum.tone = ac.createBiquadFilter(); hum.tone.type = 'lowpass'; hum.tone.connect(hum.gain).connect(out);
+  hum.parts = kind === 'stock' ? [1, 1.51].map((r, i) => { const o = ac.createOscillator(); o.type = i ? 'square' : 'sawtooth'; o.ratio = r; return o; }) : [Object.assign(ac.createBufferSource(), { buffer: clipOf(kind), loop: true })];
+  for (const p of hum.parts) { p.connect(hum.tone); p.start(); }
+}
+// rpm and gas run 0 to 1
+export function engine(kind, rpm, gas, on) {
+  if (!ENGINES[kind]) kind = 'stock';
+  if (!ac || (!on && !hum.gain)) return;
+  if (hum.kind !== kind) build(kind);
+  const now = ac.currentTime, e = ENGINES[kind];
+  if (kind === 'stock') { for (const o of hum.parts) o.frequency.setTargetAtTime((34 + rpm * 46) * o.ratio, now, 0.08); hum.tone.frequency.setTargetAtTime(170 + rpm * 240 + gas * 260, now, 0.08); hum.gain.gain.setTargetAtTime(on ? 0.05 + gas * 0.05 : 0, now, 0.1); return; }
+  hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) : 0, now, 0.1);
+}
+const jake = {};
+export function jakeBrake(on, rpm) {
+  if (!ac || (!on && !jake.gain)) return;
+  if (!jake.gain) { jake.gain = ac.createGain(); jake.gain.gain.value = 0; jake.src = Object.assign(ac.createBufferSource(), { buffer: clipOf('jake'), loop: true }); jake.src.connect(jake.gain).connect(out); jake.src.start(); }
+  jake.level = on ? 0.42 : 0; jake.gain.gain.setTargetAtTime(jake.level, ac.currentTime, on ? 0.12 : 0.05); jake.src.playbackRate.setTargetAtTime(0.75 + rpm * 0.8, ac.currentTime, 0.1);
+}
+export const heard = { get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get jake() { return jake.level || 0; }, get made() { return made.size; } };

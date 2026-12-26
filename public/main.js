@@ -3,6 +3,7 @@ import * as S from './sim.js';
 import { freshBoard, label, payFor, siteOf } from './loads.js';
 import { buildWorld } from './world.js';
 import * as Net from './net.js';
+import * as Snd from './sounds.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -10,8 +11,8 @@ const touch = matchMedia('(pointer:coarse)').matches;
 /* ---------- saved game (this phone only for now) ---------- */
 const KEY = 'tamarack-haul-1';
 const PAINT = ['#c8322b', '#1f5fa8', '#e8a317', '#2c7a4b', '#26292e', '#7a3f8f'];
-let G = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, saver: false, seen: {}, code: null, me: null, pending: null };
-const MAP = 3; // goes up when the map changes, so both phones stay on the same one
+let G = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, saver: false, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0 }; // odo: meters driven. kit: a sound choice the server has not heard yet
+const APP = 4; // goes up when both phones need the new version. Must match server/index.js. It is separate from the map number there, which also makes new boards.
 let C = null; // the shared company, as last heard from the server
 try { G = { ...G, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* play without saving */ }
 try { if (G.code) C = JSON.parse(localStorage.getItem(KEY + '-company')); } catch { /* it arrives again on connect */ }
@@ -179,51 +180,35 @@ function letGo() { Object.assign(press, { gas: false, brake: false, horn: false 
 function shift() { if (Math.abs(t.v) > 2.5) return toast('Slow down to change direction'); t.gear *= -1; camMode = t.gear < 0 ? 'top' : 'chase'; if (t.gear < 0 && !G.seen.back) { G.seen.back = 1; toast(G.assist === 'easy' ? 'Slide toward where you want the back of the trailer to go' : 'The trailer swings opposite to the way you steer', 4500); } showGear(); }
 const showGear = () => { $('gD').classList.toggle('on', t.gear > 0); $('gR').classList.toggle('on', t.gear < 0); };
 
-/* ---------- sound, made on the spot ---------- */
-// Horn loudness by distance in meters: full beside you, fading to nothing at 900 m. Far horns also sound duller.
-export const hornLevel = d => d >= 900 ? 0 : (1 - d / 900) / (1 + (d / 90) ** 2);
-class Horn { // one per truck, so another driver's horn can use the same sound
-  set(on, distance = 0) {
-    const level = on && G.sound && ac?.state === 'running' ? hornLevel(distance) : 0;
-    if (!this.out && !level) return;
-    if (!this.out) {
-      this.out = ac.createGain(); this.out.gain.value = 0; this.tone = ac.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.connect(this.out).connect(ac.destination);
-      for (const f of [174, 220, 261, 311]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = f; g.gain.value = 0.25; o.connect(g).connect(this.tone); o.start(); }
-    }
-    this.level = level;
-    this.tone.frequency.setTargetAtTime(500 + 1500 / (1 + distance / 150), ac.currentTime, 0.05);
-    this.out.gain.setTargetAtTime(level * 0.32, ac.currentTime, level ? 0.025 : 0.06);
+/* ---------- sound (the sounds themselves are in sounds.js) ---------- */
+Snd.useSetting(() => G.sound);
+const wakeSound = Snd.wake, blip = Snd.blip, hornLevel = Snd.hornLevel, myHorn = new Snd.Horn();
+let nextBeep = 0, surpriseIn = 4 + Math.random() * 8, lastSurprise = '', rolling = false, coast = 0, demo = null;
+// Over the backup beeps, a random sound every 4 to 12 seconds of backing up. The other driver hears it too.
+function surprise() {
+  const list = Snd.SURPRISES.filter(q => q !== lastSurprise), id = lastSurprise = list[Math.floor(Math.random() * list.length)];
+  surpriseIn = 4 + Math.random() * 8; Snd.shot(id, 0.6); if (G.code) link.send({ t: 'fx', id });
+}
+function sounds(dt) {
+  const v = Math.abs(t.v), moving = playing && v > 0.15;
+  myHorn.kind = G.horn; myHorn.set(playing && (press.horn || !!keys.KeyH));
+  let rpm = v < 0.3 ? 0 : 0.25 + v % 6.5 / 6.5 * 0.75, gas = input.gas, on = playing && G.sound;
+  if (demo) { demo.at += dt; const d = demo.at; rpm = d < 0.5 ? 0 : d < 1.4 ? (d - 0.5) / 0.9 : Math.max(0, 1 - (d - 1.7) / 0.7); gas = d > 0.5 && d < 1.7 ? 1 : 0; on = G.sound; if (d > 2.7 || playing) demo = null; }
+  Snd.engine(G.engine, rpm, gas, on);
+  coast = moving && t.gear > 0 && v > 9 && !press.gas && input.gas < 0.05 ? coast + dt : 0; Snd.jakeBrake(coast > 0.2 && G.sound, rpm); // lets off the gas above 20 mph. Sound only.
+  if (moving && t.gear < 0) {
+    if (Snd.running() && Snd.time() > nextBeep) { blip(1150, 0.32, 0.03); nextBeep = Snd.time() + 0.95; }
+    surpriseIn -= dt; if (surpriseIn <= 0) surprise();
   }
-}
-const myHorn = new Horn();
-let ac, eng, engGain, engFilter, nextBeep = 0;
-function wakeSound() {
-  if (!G.sound) return;
-  try {
-    if (!ac) {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
-      engFilter = ac.createBiquadFilter(); engFilter.type = 'lowpass'; engGain = ac.createGain(); engGain.gain.value = 0; engFilter.connect(engGain).connect(ac.destination);
-      eng = [1, 1.51].map((r, i) => { const o = ac.createOscillator(); o.type = i ? 'square' : 'sawtooth'; o.ratio = r; o.connect(engFilter); o.start(); return o; });
-    }
-    if (ac.state !== 'running') ac.resume();
-  } catch { ac = null; }
-}
-function blip(f, len, vol = 0.05, type = 'square') { if (!ac || !G.sound || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + len); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + len); }
-function engine() {
-  if (!ac || !engGain) return;
-  myHorn.set(playing && (press.horn || !!keys.KeyH));
-  const v = Math.abs(t.v), g = v % 6.5 / 6.5, rpm = v < 0.3 ? 0 : 0.25 + g * 0.75, on = playing && G.sound;
-  for (const o of eng) o.frequency.setTargetAtTime((34 + rpm * 46) * o.ratio, ac.currentTime, 0.08);
-  engFilter.frequency.setTargetAtTime(170 + rpm * 240 + input.gas * 260, ac.currentTime, 0.08);
-  engGain.gain.setTargetAtTime(on ? 0.05 + input.gas * 0.05 : 0, ac.currentTime, 0.1);
-  if (on && t.gear < 0 && v > 0.15 && ac.currentTime > nextBeep) { blip(1150, 0.32, 0.025); nextBeep = ac.currentTime + 0.95; }
 }
 
 /* ---------- game flow ---------- */
 let playing = false, camMode = 'chase', settled = 0, lastBump = 0, toastTimer;
 function toast(m, ms = 2200) { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), ms); }
+const driven = m => { const q = m / 1609 * 4; return (q < 100 ? q.toFixed(1) : Math.round(q).toLocaleString('en-US')) + ' mi'; };
+const odoOf = d => d.id === G.me ? G.odo : Math.max(d.odo || 0, mates.get(d.id)?.odo || 0), companyOdo = () => C ? C.drivers.reduce((a, d) => a + odoOf(d), 0) : G.odo;
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
-const sheets = ['setup', 'join', 'board', 'pause', 'crew', 'atlas'];
+const sheets = ['setup', 'join', 'board', 'pause', 'crew', 'atlas', 'shop'];
 function show(id) { for (const s of sheets) $(s).hidden = s !== id; playing = !id; $('hud').hidden = !!id; $('cbs').hidden = true; if (id) $('toast').classList.remove('on'); letGo(); before = null; if (!id) last = 0; }
 const nextCam = () => { const o = ['chase', 'cab', 'top']; camMode = o[(o.indexOf(camMode) + 1) % 3]; };
 
@@ -251,7 +236,7 @@ function drawBoard() {
     b.onclick = () => { wakeSound(); if (!G.code) return startJob(j); if (link.send({ t: 'accept', id: j.id })) { asking = true; drawBoard(); setTimeout(() => { if (asking) { asking = false; drawBoard(); } }, 6000); } };
     return b;
   }));
-  const tally = `${G.runs} delivered, ${G.perfect} perfect ${G.perfect === 1 ? 'dock' : 'docks'}.`;
+  const tally = `${G.runs} delivered, ${G.perfect} perfect ${G.perfect === 1 ? 'dock' : 'docks'}, ${driven(companyOdo())} driven.`;
   $('bHint').textContent = waiting ? 'Waiting for signal. New loads open when you reconnect.' : asking ? 'Claiming that load...' : missed || (done || G.runs ? `Pick your next load. ${tally}` : 'Pick a load. A straight, centered dock earns up to $250 extra.');
 }
 function delivered(d) {
@@ -272,7 +257,7 @@ function bump(r, now) {
 }
 const NOTES = { easy: 'Slide toward where the trailer should go. The cab steers itself to get it there.', lines: 'You steer the front wheels. Yellow marks show where the trailer is heading.', pro: 'You steer the front wheels with no marks.' };
 function openPause() {
-  $('pStats').textContent = `${G.company}: ${money(G.money)} in the bank, ${G.runs} delivered`;
+  $('pStats').textContent = `${G.company}: ${money(G.money)} in the bank, ${G.runs} delivered. You have driven ${driven(G.odo)}.`;
   for (const b of $('assist').children) b.setAttribute('aria-pressed', b.dataset.v === G.assist);
   $('assistNote').textContent = NOTES[G.assist]; $('sound').textContent = `Sound ${G.sound ? 'on' : 'off'}`; $('saver').textContent = `Battery saver ${G.saver ? 'on' : 'off'}`;
   $('team').hidden = !G.code && !canJoin; $('team').textContent = G.code ? 'Company and crew' : 'Play with a teammate';
@@ -290,6 +275,33 @@ $('tow').onclick = () => {
 
 $('paint').replaceChildren(...PAINT.map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = p; b.setAttribute('aria-label', ['Red', 'Blue', 'Gold', 'Green', 'Black', 'Purple'][i]); b.setAttribute('aria-pressed', p === G.paint); b.onclick = () => { G.paint = p; for (const q of $('paint').children) q.setAttribute('aria-pressed', q === b); dress(); }; return b; }));
 
+/* ---------- sound shop ---------- */
+const sendKit = () => link.send({ t: 'kit', horn: G.horn, engine: G.engine });
+function pick(kind, id) {
+  G[kind] = id; wakeSound(); if (G.code) { G.kit = true; sendKit(); } save(); drawShop();
+  if (kind === 'engine') demo = { at: 0 }; else { sample.kind = id; sample.set(false); sample.set(true); clearTimeout(sampleEnd); sampleEnd = setTimeout(() => sample.set(false), Snd.HORNS[id].hold ? 900 : 60); }
+}
+const sample = new Snd.Horn(); let sampleEnd;
+function drawShop() {
+  $('shopNote').textContent = G.sound ? 'Tap one to hear it and put it on your truck.' : 'Sound is off, so these are silent. Turn it on from the pause screen.';
+  for (const [kind, all] of [['engine', Snd.ENGINES], ['horn', Snd.HORNS]]) $(kind + 's').replaceChildren(...Snd.GROUPS.map((g, i) => {
+    const row = document.createElement('div'), h = document.createElement('span'); row.className = 'picks'; h.textContent = g; row.append(h);
+    for (const [id, q] of Object.entries(all)) if (q.group === i) { const b = document.createElement('button'); b.type = 'button'; b.textContent = q.name; b.dataset.id = id; b.setAttribute('aria-pressed', G[kind] === id); b.onclick = () => pick(kind, id); row.append(b); }
+    return row;
+  }));
+}
+$('shopOpen').onclick = () => { wakeSound(); drawShop(); show('shop'); $('shop').scrollTop = 0; };
+$('shopBack').onclick = () => { demo = null; sample.set(false); openPause(); };
+
+/* pop-up when the other driver delivers */
+let newsTimer;
+function news(m) {
+  const d = C?.drivers.find(q => q.id === m.id), to = siteOf(m.to); if (!d || !to) return;
+  $('nWho').textContent = `${d.name} delivered ${m.cargo.toLowerCase()}`; $('nPay').textContent = '+' + money(m.pay); $('nHow').textContent = `${m.grade} at ${to.name}`;
+  $('news').classList.toggle('best', m.grade === 'Perfect dock'); $('news').classList.add('on'); clearTimeout(newsTimer); newsTimer = setTimeout(() => $('news').classList.remove('on'), 6000);
+  (m.grade === 'Perfect dock' ? [784, 988, 1175, 1568] : [784, 1175]).forEach((f, i) => setTimeout(() => blip(f, 0.25, 0.05, 'triangle'), i * 110));
+}
+
 /* ---------- the shared company ---------- */
 let online = [], missed = '', canJoin = false, setupFor = 'new', joinCode = '', tries = 0;
 const pretty = c => c ? c.slice(0, 4) + ' ' + c.slice(4) : '';
@@ -306,6 +318,9 @@ function takeCompany(c) {
     else if (!me.job && G.job) { G.job = null; G.at = me.at; setTarget(); openBoard(); }
     else if (!me.job) G.at = me.at;
   }
+  G.odo = Math.max(G.odo, me.odo || 0);
+  if (G.kit && me.horn === G.horn && me.engine === G.engine) G.kit = false;
+  if (!G.kit) { G.horn = me.horn || G.horn; G.engine = me.engine || G.engine; }
   if (redress) dress();
   try { localStorage.setItem(KEY + '-company', JSON.stringify(c)); } catch { /* storage is off */ }
   for (const d of c.drivers) if (d.id !== G.me) mate(d);
@@ -315,14 +330,17 @@ function refresh() { if (!$('board').hidden) drawBoard(); if (!$('crew').hidden)
 function hear(m) {
   if (m.t === 'hello' || m.t === 'state') {
     if (m.t === 'hello') {
-      if (m.v > MAP) { let again = false; try { again = sessionStorage.getItem('fresh') === String(m.v); sessionStorage.setItem('fresh', m.v); } catch { again = true; } if (!again) { save(); location.reload(); return; } }
+      if (m.v > APP) { let again = false; try { again = sessionStorage.getItem('fresh') === String(m.v); sessionStorage.setItem('fresh', m.v); } catch { again = true; } if (!again) { save(); location.reload(); return; } }
       tries = 0;
       if (m.missed?.length) { const who = [...new Set(m.missed.map(l => l.driver))].join(' and '), n = m.missed.length; missed = `While you were away, ${who} delivered ${n} ${n === 1 ? 'load' : 'loads'} for ${money(m.missed.reduce((a, l) => a + l.amount, 0))}.`; if (playing) toast(missed, 5000); setTimeout(() => { missed = ''; }, 60000); }
       if (G.pending) link.send(G.pending);
+      if (G.kit) sendKit();
     }
     const before = online; online = m.online; takeCompany(m.c); if (m.t === 'hello') report(true);
     for (const id of online) if (id !== G.me && !before.includes(id) && m.t === 'state') { toast(`${mates.get(id)?.d.name} is on the road`); report(true); }
-  } else if (m.t === 'pos') { const q = mates.get(m.id); if (q) { q.track.add(m.p, m.s, performance.now()); q.heard = performance.now(); q.horn = !!(m.p[7] & 1); } }
+  } else if (m.t === 'pos') { const q = mates.get(m.id); if (q) { q.track.add(m.p, m.s, performance.now()); q.heard = performance.now(); q.horn = !!(m.p[7] & 1); q.odo = Math.max(q.odo || 0, m.p[9] || 0); } }
+  else if (m.t === 'fx') { const q = mates.get(m.id); if (q && live(q)) Snd.shot(m.fx, 0.6, q.away); }
+  else if (m.t === 'drop') news(m);
   else if (m.t === 'cb') { const q = mates.get(m.id); if (q) { toast(`${q.d.name}: ${CB[m.i]}`, 4000); blip(620, 0.09, 0.05); setTimeout(() => blip(820, 0.12, 0.05), 90); } }
   else if (m.t === 'no') { asking = false; toast(m.why); refresh(); }
   else if (m.t === 'down') { online = []; for (const q of mates.values()) q.horn = false; if (m.code === 4001) toast('Your driver was opened on another phone', 6000); else if (m.code === 4004) toast('This company no longer has your driver', 6000); refresh(); }
@@ -332,9 +350,9 @@ function hear(m) {
 function tag(name) { const map = labelTexture(384, 96, (x, w, h) => { x.fillStyle = '#0a6248'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 22); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; fitText(x, name, w - 50, 54); x.fillText(name, w / 2, h / 2 + 5); }); const o = new T.Sprite(new T.SpriteMaterial({ map, depthTest: false, fog: false })); scene.add(o); return o; }
 function mate(d) {
   let q = mates.get(d.id); const look = [d.paint, C.name, d.truckName, d.name].join('|');
-  if (!q) { q = { rig: makeRig(), track: new Net.Track(), sound: new Horn(), heard: -1e9 }; mates.set(d.id, q); }
+  if (!q) { q = { rig: makeRig(), track: new Net.Track(), sound: new Snd.Horn(), heard: -1e9 }; mates.set(d.id, q); }
   if (q.look !== look) { q.look = look; q.rig.dress(d.paint, C.name, d.truckName); if (q.tag) { q.tag.material.map.dispose(); scene.remove(q.tag); } q.tag = tag(d.name); }
-  q.d = d; return q;
+  q.sound.kind = d.horn || 'air'; q.d = d; return q;
 }
 const live = q => online.includes(q.d.id) && performance.now() - q.heard < 25000;
 function moveMates(dt) {
@@ -348,6 +366,7 @@ function moveMates(dt) {
     const see = camera.position.distanceTo(q.rig.cab.position), size = Math.max(5, see * 0.13);
     q.tag.position.set(q.now.x, S.deck(q.now.x, q.now.z, q.now.h) + 6 + size * 0.14, q.now.z); q.tag.scale.set(size, size / 4, 1); q.tag.material.opacity = on ? 1 : 0.55;
     q.sound.set(on && q.horn && now - q.heard < 3000, q.away);
+    if (on && q.now.gear < 0 && Math.abs(q.now.v) > 0.15 && q.away < 150 && now > (q.beep || 0)) { blip(1150, 0.32, 0.03 * hornLevel(q.away)); q.beep = now + 950; }
   }
 }
 const solidMates = () => [...mates.values()].filter(q => q.now && live(q) && q.now.flags & 4).map(q => q.now);
@@ -357,7 +376,7 @@ let sent = 0, sentKey = '', wasHorn = false;
 function report(keep = false) {
   if (!link.up) return;
   const now = performance.now(), horn = press.horn || !!keys.KeyH, on = playing && horn && G.sound, near = [...mates.values()].some(q => live(q) && q.away < 350);
-  const p = [t.x, t.z, t.h, t.th, playing ? t.v : 0, t.steer].map(v => Math.round(v * 1000) / 1000).concat(t.gear, (on ? 1 : 0) | (playing && input.brake > 0.1 ? 2 : 0) | (playing ? 4 : 0), G.job?.health ?? 100), key = p.join();
+  const p = [t.x, t.z, t.h, t.th, playing ? t.v : 0, t.steer].map(v => Math.round(v * 1000) / 1000).concat(t.gear, (on ? 1 : 0) | (playing && input.brake > 0.1 ? 2 : 0) | (playing ? 4 : 0), G.job?.health ?? 100, Math.round(G.odo)), key = p.join();
   const alone = online.length < 2, gap = key === sentKey && !on ? 9000 : alone ? 5000 : near ? 100 : 400;
   if (!keep && on === wasHorn && now - sent < gap) return;
   wasHorn = on; sent = now; sentKey = key; link.send({ t: 'pos', p, s: Math.round(now), ...(keep ? { keep: 1 } : {}) });
@@ -379,19 +398,19 @@ $('rename').onclick = () => openSetup('edit');
 function enter(out, hired) { // switch this phone to a shared company
   try { if (!G.code && G.company) localStorage.setItem(KEY + '-solo', JSON.stringify(G)); } catch { /* storage is off */ }
   const me = out.company.drivers.find(d => d.id === out.me);
-  G.code = out.code; G.me = out.me; G.pending = null; asking = false; if (hired) { G.job = null; G.at = me.at; t = me.pos ? { x: me.pos[0], z: me.pos[1], h: me.pos[2], th: me.pos[3], v: 0, steer: 0, gear: 1, load: 0.6 } : S.newTruck(me.at, (out.company.drivers.length - 1) % 2 ? -6 : 6); snap = true; showGear(); }
+  G.code = out.code; G.me = out.me; G.pending = null; asking = false; G.odo = me.odo || 0; if (hired) { G.kit = false; G.horn = me.horn || 'air'; G.engine = me.engine || 'stock'; } if (hired) { G.job = null; G.at = me.at; t = me.pos ? { x: me.pos[0], z: me.pos[1], h: me.pos[2], th: me.pos[3], v: 0, steer: 0, gear: 1, load: 0.6 } : S.newTruck(me.at, (out.company.drivers.length - 1) % 2 ? -6 : 6); snap = true; showGear(); }
   takeCompany(out.company); history.replaceState(null, '', location.pathname); link.open(G.code, G.me);
   if (hired) G.job ? openPause() : openBoard();
 }
 $('form').onsubmit = async e => {
   e.preventDefault(); document.activeElement?.blur(); scrollTo(0, 0); wakeSound();
-  const n = { company: $('fCo').value.trim() || G.company || 'Two Brothers Freight', driver: $('fDr').value.trim() || 'Driver', truckName: $('fTr').value.trim() || 'Big Red', paint: G.paint }, online_ = setupFor === 'share' || (setupFor === 'new' && canJoin);
+  const n = { company: $('fCo').value.trim() || G.company || 'Two Brothers Freight', driver: $('fDr').value.trim() || 'Driver', truckName: $('fTr').value.trim() || 'Big Red', paint: G.paint, horn: G.horn, engine: G.engine }, online_ = setupFor === 'share' || (setupFor === 'new' && canJoin);
   if (setupFor === 'edit' && G.code) { if (!link.send({ t: 'me', ...n })) { $('sErr').textContent = 'No connection right now. Try again in a moment.'; return; } return back(); }
   if (setupFor === 'hire' || online_) {
     $('sGo').disabled = true; $('sErr').textContent = 'Connecting...';
     try {
       if (setupFor === 'hire') enter(await Net.join(joinCode, n), true);
-      else { const out = await Net.startCompany({ ...n, solo: { money: G.money, runs: G.runs, perfect: G.perfect, at: G.at } }); const lost = G.job; G.job = null; enter(out, false); openBoard(); if (lost) toast('Shared company created. Pick a load from the new board.', 4000); }
+      else { const out = await Net.startCompany({ ...n, solo: { money: G.money, runs: G.runs, perfect: G.perfect, at: G.at, odo: G.odo } }); const lost = G.job; G.job = null; enter(out, false); openBoard(); if (lost) toast('Shared company created. Pick a load from the new board.', 4000); }
     } catch (err) { $('sErr').textContent = plain(err); $('sGo').disabled = false; }
     return;
   }
@@ -427,14 +446,14 @@ let sure = 0; $('cLeave').onclick = () => {
 let leaving = false;
 const ago = at => { const m = Math.round((Date.now() - at) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : `${Math.round(m / 1440)} d ago`; };
 function drawCrew() {
-  $('cName').textContent = C.name; $('cSub').textContent = `${money(G.money)} in the bank, ${G.runs} delivered, ${G.perfect} perfect docks`; $('cCode').textContent = pretty(G.code); $('cLeave').textContent = 'Leave company'; 
-  $('cDrivers').replaceChildren(...C.drivers.map(d => line([`${d.name}${d.id === G.me ? ' (you)' : ''}, ${online.includes(d.id) ? 'online' : 'offline'}`, `${d.runs} ${d.runs === 1 ? 'load' : 'loads'}, ${d.perfect} perfect, ${money(d.earned)}`])));
+  $('cName').textContent = C.name; $('cSub').textContent = `${money(G.money)} in the bank, ${G.runs} delivered, ${G.perfect} perfect ${G.perfect === 1 ? 'dock' : 'docks'}, ${driven(companyOdo())} driven`; $('cCode').textContent = pretty(G.code); $('cLeave').textContent = 'Leave company'; 
+  $('cDrivers').replaceChildren(...C.drivers.map(d => line([`${d.name}${d.id === G.me ? ' (you)' : ''}, ${online.includes(d.id) ? 'online' : 'offline'}`, `${d.runs} ${d.runs === 1 ? 'load' : 'loads'}, ${d.perfect} perfect, ${money(d.earned)}, ${driven(odoOf(d))}`])));
   $('cLog').replaceChildren(...C.log.slice(0, 15).map(l => line([`${l.driver} ${l.what}`, (l.amount ? '+' + money(l.amount) + ', ' : '') + ago(l.at)])));
 }
 $('cb').onclick = () => { $('cbs').hidden = !$('cbs').hidden; };
 $('cbs').replaceChildren(...CB.map((w, i) => { const b = document.createElement('button'); b.textContent = w; b.onclick = () => { $('cbs').hidden = true; toast(link.send({ t: 'cb', i }) ? (online.length > 1 ? `You: ${w}` : 'Nobody else is on the road') : 'No signal'); }; return b; }));
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing) openPause(); ac?.suspend(); if (G.code) { report(true); link.hang(); } } else if (G.code && !link.stopped) link.dial(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing) openPause(); Snd.sleep(); if (G.code) { report(true); link.hang(); } } else if (G.code && !link.stopped) link.dial(); });
 addEventListener('online', () => link.dial());
 addEventListener('pagehide', () => { if (!leaving) save(); });
 
@@ -511,7 +530,8 @@ function tick(dt, now) {
   input.steer = thumb.on ? thumb.value : kb ? S.clamp(input.steer + kb * dt * 3, -1, 1) : input.steer * Math.exp(-dt * 12);
   const ease = (v, on, up) => S.clamp(v + (on ? up : -8) * dt, 0, 1);
   input.gas = ease(input.gas, press.gas || keys.ArrowUp || keys.KeyW, 3.5); input.brake = ease(input.brake, press.brake || keys.ArrowDown || keys.KeyS || keys.Space, 6);
-  const r = S.step(t, input, dt, G.assist === 'easy', solidMates()); if (r) bump(r, now);
+  const r = S.step(t, input, dt, G.assist === 'easy', solidMates()); if (r) bump(r, now); else G.odo += Math.abs(t.v) * dt;
+  if (r) rolling = false; else if (Math.abs(t.v) > 2.2) rolling = true; else if (rolling && Math.abs(t.v) < 0.05) { rolling = false; Snd.shot('hiss', 0.4); } // air brakes, once per stop
   if (G.job) { const d = S.dockState(t, siteOf(G.job.to), G.job.bay); settled = d.ok && Math.abs(t.v) < 0.2 ? settled + dt : 0; if (settled > 0.5) { settled = 0; delivered(d); } }
 }
 function pose(dt, t) {
@@ -534,8 +554,7 @@ function loop(now) {
   clock += dt; undrawn += dt; if (G.saver && frame % 2) return;
   if (!playing && !$('setup').hidden) { const a = clock * 0.12 + 0.7 + t.h; pose(0, t); moveMates(dt); camera.position.set(t.x + Math.sin(a) * 19, 6.5, t.z + Math.cos(a) * 19); camera.lookAt(t.x, 2, t.z); marks.visible = false; renderer.render(scene, camera); snap = true; }
   else render(undrawn, playing ? between(owed * 60) : t);
-  undrawn = 0;
-  report(); engine();
+  report(); sounds(undrawn); undrawn = 0;
 }
 await Promise.race([Promise.all(['600 20px Overpass', '900 20px Overpass'].map(f => document.fonts.load(f))).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
 resize(); showNear = buildWorld(scene, S, words); buildDepots(); dress(); showGear(); setTarget();
@@ -546,5 +565,5 @@ else {
   if (G.company) G.job ? openPause() : openBoard(); else openSetup('new');
   Net.ping().then(ok => { canJoin = ok; if (!ok) return; if (invited.length === 8) return openJoin(invited); if (!$('setup').hidden && setupFor === 'new') $('sJoin').hidden = false; if (!$('pause').hidden) openPause(); });
 }
-window.rig = { shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, G, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
+window.rig = { shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, G, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
 requestAnimationFrame(loop);

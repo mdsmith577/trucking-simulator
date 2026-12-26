@@ -4,12 +4,13 @@ import { DurableObject } from 'cloudflare:workers';
 import { freshBoard, nextLoad, payFor } from '../public/loads.js';
 import { SITES as DEPOTS } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 3, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 3, APP = 4, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
 const whole = (v, min, max) => Math.round(Math.min(max, Math.max(min, Number(v) || 0)));
 const paint = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#c8322b';
+const sound = (v, was) => typeof v === 'string' && /^[a-z]{2,12}$/.test(v) ? v : was;
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => LETTERS[b % LETTERS.length]).join('');
 
 export default {
@@ -55,13 +56,13 @@ export class Company extends DurableObject {
     this.c = { code, name: text(b.company, 22, 'Two Brothers Freight'), money: whole(old.money, 0, 1e7), runs: whole(old.runs, 0, 1e5), perfect: whole(old.perfect, 0, 1e5), n: 0, drivers: [], offers: {}, log: [] };
     this.boards();
     const me = this.hire(b);
-    Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home' });
+    Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home', odo: whole(old.odo, 0, 1e10) });
     this.note(me.name, 'started the company');
     await this.save();
     return { code, me: me.id, company: this.c };
   }
   hire(b) {
-    const d = { id: 'd' + (this.c.drivers.length + 1), name: text(b.driver, 16, 'Driver'), truckName: text(b.truckName, 14, 'Big Red'), paint: paint(b.paint), runs: 0, perfect: 0, earned: 0, at: 'home', job: null, pos: null, seen: Date.now() };
+    const d = { id: 'd' + (this.c.drivers.length + 1), name: text(b.driver, 16, 'Driver'), truckName: text(b.truckName, 14, 'Big Red'), paint: paint(b.paint), runs: 0, perfect: 0, earned: 0, odo: 0, horn: sound(b.horn, 'air'), engine: sound(b.engine, 'stock'), at: 'home', job: null, pos: null, seen: Date.now() };
     this.c.drivers.push(d);
     return d;
   }
@@ -91,7 +92,7 @@ export class Company extends DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id });
     const missed = this.c.log.filter(l => l.at > d.seen && l.driver !== d.name && l.amount);
-    this.send(server, { t: 'hello', v: MAP, c: this.c, online: this.online(), missed });
+    this.send(server, { t: 'hello', v: APP, c: this.c, online: this.online(), missed });
     this.tellAll();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -102,9 +103,9 @@ export class Company extends DurableObject {
     try { m = JSON.parse(raw); } catch { return; }
     const rest = out => { const s = JSON.stringify(out); for (const w of this.ctx.getWebSockets()) if (w !== ws) try { w.send(s); } catch { /* gone */ } };
 
-    if (m.t === 'pos') { // [x, z, heading, trailer heading, speed, wheel angle, gear, flags, cargo health]
-      if (!Array.isArray(m.p) || m.p.length !== 9 || !m.p.every(Number.isFinite)) return;
-      d.pos = m.p; rest({ t: 'pos', id: d.id, p: m.p, s: Number(m.s) || 0 });
+    if (m.t === 'pos') { // [x, z, heading, trailer heading, speed, wheel angle, gear, flags, cargo health, meters driven]
+      if (!Array.isArray(m.p) || m.p.length < 9 || m.p.length > 10 || !m.p.every(Number.isFinite)) return;
+      d.pos = m.p.slice(0, 9); d.odo = Math.max(d.odo || 0, whole(m.p[9], 0, 1e10)); rest({ t: 'pos', id: d.id, p: m.p, s: Number(m.s) || 0 });
       const now = Date.now(); if (m.keep || now - (this.kept || 0) > 20000) { this.kept = now; await this.save(); }
     } else if (m.t === 'accept') {
       if (d.job) return this.send(ws, { t: 'state', c: this.c, online: this.online() });
@@ -120,10 +121,13 @@ export class Company extends DurableObject {
         this.c.money += p.total; this.c.runs++; d.runs++; d.earned += p.total;
         if (p.grade.bonus === 250) { this.c.perfect++; d.perfect++; }
         this.note(d.name, `delivered ${d.job.cargo.toLowerCase()}`, p.total);
+        rest({ t: 'drop', id: d.id, cargo: d.job.cargo, to: d.job.to, pay: p.total, grade: p.grade.name });
         d.at = d.job.to; d.bay = d.job.bay; d.job = null; await this.save();
       }
       this.tellAll();
     } else if (m.t === 'cb') rest({ t: 'cb', id: d.id, i: whole(m.i, 0, 9) });
+    else if (m.t === 'fx') { if (sound(m.id)) rest({ t: 'fx', id: d.id, fx: m.id }); } // a surprise sound while backing up
+    else if (m.t === 'kit') { d.horn = sound(m.horn, d.horn); d.engine = sound(m.engine, d.engine); await this.save(); this.tellAll(); }
     else if (m.t === 'me') { d.name = text(m.driver, 16, d.name); d.truckName = text(m.truckName, 14, d.truckName); d.paint = paint(m.paint); this.c.name = text(m.company, 22, this.c.name); await this.save(); this.tellAll(); }
   }
   async bye(ws) {

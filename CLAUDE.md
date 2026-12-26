@@ -27,6 +27,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Phase 1: driving, docking, pay, three depots on the Tamarack Loop.
 - Phase 2: shared company with an 8-character code, live trucks, shared board, horn that fades to silence at 900 m, CB messages, away summary, offline finish.
 - Map: Princeton at half scale (Main St, both downtowns, courthouse square, 7th to 10th St, I-80 Exit 56 with overpass, US 6, IL 26, Timber Ridge), four Princeton depots, turn-by-turn directions, full-screen map.
+- Quick wins part 1: sound shop (6 engines, 13 horns), horns shared between phones, surprise sounds over the backup beeps, air brake hiss, Jake brake (sound only), delivery pop-up, miles driven per driver and company.
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
@@ -35,6 +36,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Seen on the version before the bug fixes: jitter on the driver's own truck, now and then while moving; steering stuck full left or right; the iOS magnifier when holding a control.
 
 ## Not confirmed yet
+- How the new sounds come across to a person. They were checked by measurement and in Chrome, never by ear or on an iPhone speaker.
 - That the three bug fixes hold in longer drives on the live game, on both phones. The magnifier cannot be tested in Chrome.
 - How smoothly it runs on an iPhone in the busiest spots: downtown Princeton and Timber Ridge.
 
@@ -46,11 +48,8 @@ Work in this order, one or two chats per step. Mark items done here as they ship
    - Stuck steering: the newest touch always takes the wheel, every touch checks which fingers are really down, and past full turn the center follows the thumb.
    - Jitter: reproduced. The fixed 60 Hz steps drifted against the screen, so some frames moved zero steps and the next moved two. The truck is now drawn between steps, and the camera easing is exact for any frame length.
 2. **Quick wins.** Custom and funny engine sounds and horns; air brake hiss when stopped; Jake brake; tire marks on hard braking; sporadic backup horn (a steady beep exists); pop-up when the other driver delivers; miles driven; look left and right; better in-cab view (a basic one exists).
-   Decided December 26, 2026 (not built yet):
-   - Engine and horn choices cover four groups: realistic big rigs, funny vehicles, animals, and rude and silly.
-   - Backing up always beeps. Random surprise horn sounds and other funny effects play on top of the beeps.
-   - Look around by dragging the open part of the 3D view. It springs back on release.
-   - The cab gets a dashboard with working gauges, a turning steering wheel and dash toys. No working mirrors for now.
+   - Part 1, sounds and stats: built December 26, 2026. See Built. Engine and horn choices cover realistic big rigs, funny vehicles, animals, and rude and silly. Backing up always beeps; a random surprise plays on top every 4 to 12 seconds, and the other driver hears it.
+   - Part 2, views: next, not built. Tire marks that fade and show on both phones. Look around by dragging the open part of the 3D view, springing back on release, in outside and cab views. Cab with working speedometer and miles, turning wheel, bobblehead, fuzzy dice and coffee cup. No working mirrors for now. Show screenshots first.
 3. **Home screen.** New landing page; better save and exit; three active games per person.
 4. **Trailers and free driving.** Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
 5. **Clock and jobs.** Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
@@ -83,23 +82,26 @@ Watch out for:
 ## How it fits together
 - `public/sim.js` truck physics, depots, docking, collisions. No graphics.
 - `public/roads.js` road network, nearest road, routes, the overpass. `public/scenery.js` buildings, trees, what is solid. `public/world.js` draws both.
-- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/main.js` everything else on the phone.
+- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/sounds.js` every sound, drawn in code. `public/main.js` everything else on the phone.
 - `server/index.js` one Cloudflare Durable Object per company. It owns money and loads; each phone owns its own truck position.
 - Distances are game meters. Miles on screen are 4x the real distance. x is east, z is south. Princeton's zero point is Main and Peru.
 
 ## Easy to break
+- `APP` in `public/main.js` and `server/index.js` must match. Raise both when phones need the new version: a phone left open reloads itself when it reconnects. `MAP` now lives only in `server/index.js` and also makes new boards, so raise it only when depots or roads change, together with `APP`.
+- Sound ids in `sounds.js` are saved and sent between phones. Never rename one. Unknown ids fall back or stay silent.
+- Miles: `G.odo` is meters driven by this driver in this company. The server keeps the higher number, so it never goes down. Position messages carry it as a 10th number; 9 is still accepted.
+- `drop`, `fx` and `kit` are the live messages for the delivery pop-up, surprise sounds and sound choices.
 - Draw the truck from the `seen` position passed to `render`, not from `t`, or the jitter comes back. `t` is only for physics, saving and the live link.
 - New driving controls go inside `#hud`. Long presses are blocked there, which also stops `click`, so use `pointerdown` or add the control to the exceptions in `main.js`.
-- Changing depots or roads: raise `MAP` in both `public/main.js` and `server/index.js` so boards refresh and both phones reload.
 - Adding a file to `public`: also add it to the list in `public/sw.js`.
 - Keep the saved-game keys that start with `tamarack-haul-1`, or players lose progress.
 - The name in `wrangler.jsonc` must stay `trucking-simulator`.
-- Company data must survive every update. Test an upgrade from the live version when the server changes.
+- Company data must survive every update. When the server changes, test an upgrade from the live version with `tests/upgrade.mjs` (steps are at the top of the file).
 - Leave room for trailers on tight corners. Cul-de-sacs need a paved circle.
 - Princeton's streets come from OpenStreetMap; keep the credit on the map screen.
 
 ## Before every push
 1. `node tests/routes.mjs` and `node tests/streets.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs` and `node tests/controls.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs` and `node tests/sounds.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change.
