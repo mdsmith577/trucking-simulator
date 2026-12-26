@@ -9,8 +9,9 @@ Live at https://trucking-simulator.mike-sandbox-dev.workers.dev. Read this file 
 - Show a preview or screenshots before a big visual change goes live.
 - This repository is public. Never commit company codes, keys or personal details.
 - The game must not depend on Claude, and players never need an account.
-
-- One chat per feature, inside the "Tamarack Haul" Claude project. Finish by updating this file, so the next chat can start from it.
+- One chat per feature, inside the "Tamarack Haul" Claude project.
+- Keep this file current automatically. The owner should never have to ask. Whenever something is decided, built, tested or learned, update it: in the same push as the feature, or on its own if nothing else is going up. Mention the update in one line.
+- The owner has approved pushes that change only this file, without asking each time. Every other push still needs a yes.
 
 ## Private preview
 A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for trying changes before they go live. To refresh it, republish that artifact with the files in `public`, except `sw.js`, the manifest and the icons, with two changes: remove the manifest, icon, app and service worker lines from the head of `index.html`, and set `window.TAMARACK_PREVIEW = 'market';` in `config.js` (the depot to start at). Never commit those two changes.
@@ -27,8 +28,11 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Phase 2: shared company with an 8-character code, live trucks, shared board, horn that fades to silence at 900 m, CB messages, away summary, offline finish.
 - Map: Princeton at half scale (Main St, both downtowns, courthouse square, 7th to 10th St, I-80 Exit 56 with overpass, US 6, IL 26, Timber Ridge), four Princeton depots, turn-by-turn directions, full-screen map.
 
-## Not proven yet
-- Two people driving together on real phones, and smoothness on a real iPhone. Both players have joined and see each other on the map.
+## Tested on real phones
+- Two people driving together in real time works (December 26, 2026).
+
+## Not confirmed yet
+- How smoothly it runs on an iPhone in the busiest spots: downtown Princeton and Timber Ridge.
 
 ## Ideas agreed for later
 - More towns, with different scenery between them: mountains, pine forest, coast, desert, snow, big bridges, one larger city.
