@@ -30,17 +30,21 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
+- The owner tried the bug fixes in the private preview and approved them (December 26, 2026).
+- Phones in use: iPhone 16 and iPhone 16 Pro Max.
+- Seen on the version before the bug fixes: jitter on the driver's own truck, now and then while moving; steering stuck full left or right; the iOS magnifier when holding a control.
 
 ## Not confirmed yet
+- That the three bug fixes hold in longer drives on the live game, on both phones. The magnifier cannot be tested in Chrome.
 - How smoothly it runs on an iPhone in the busiest spots: downtown Princeton and Timber Ridge.
 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
 
-1. **Bug fixes.** Causes below are from reading the code, not yet reproduced on a phone.
-   - Pressing and holding a control brings up the iOS magnifier. `touch-callout`, `user-select` and `touch-action` are already set; likely needs `preventDefault` on touchstart for the controls.
-   - Steering sticks full left or right. Likely a lost pointerup: `thumb.on` stays true and blocks the next touch.
-   - Truck gets jittery. Likely the fixed 60 Hz steps drawn without smoothing between them; busy areas may add to it.
+1. **Bug fixes.** Done, shipped December 26, 2026.
+   - Magnifier: `touchstart` is blocked on the 3D view and driving controls. The top buttons and CB list are left out because they need taps.
+   - Stuck steering: the newest touch always takes the wheel, every touch checks which fingers are really down, and past full turn the center follows the thumb.
+   - Jitter: reproduced. The fixed 60 Hz steps drifted against the screen, so some frames moved zero steps and the next moved two. The truck is now drawn between steps, and the camera easing is exact for any frame length.
 2. **Quick wins.** Custom and funny engine sounds and horns; air brake hiss when stopped; Jake brake; tire marks on hard braking; sporadic backup horn (a steady beep exists); pop-up when the other driver delivers; miles driven; look left and right; better in-cab view (a basic one exists).
 3. **Home screen.** New landing page; better save and exit; three active games per person.
 4. **Trailers and free driving.** Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
@@ -79,6 +83,8 @@ Watch out for:
 - Distances are game meters. Miles on screen are 4x the real distance. x is east, z is south. Princeton's zero point is Main and Peru.
 
 ## Easy to break
+- Draw the truck from the `seen` position passed to `render`, not from `t`, or the jitter comes back. `t` is only for physics, saving and the live link.
+- New driving controls go inside `#hud`. Long presses are blocked there, which also stops `click`, so use `pointerdown` or add the control to the exceptions in `main.js`.
 - Changing depots or roads: raise `MAP` in both `public/main.js` and `server/index.js` so boards refresh and both phones reload.
 - Adding a file to `public`: also add it to the list in `public/sw.js`.
 - Keep the saved-game keys that start with `tamarack-haul-1`, or players lose progress.
@@ -89,6 +95,6 @@ Watch out for:
 
 ## Before every push
 1. `node tests/routes.mjs` and `node tests/streets.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs` and `node tests/controls.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change.
