@@ -4,6 +4,8 @@ import { freshBoard, label, payFor, siteOf } from './loads.js';
 import { buildWorld } from './world.js';
 import * as Net from './net.js';
 import * as Snd from './sounds.js';
+import { Skids } from './skids.js';
+import { EYE, makeCab } from './cab.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -12,7 +14,7 @@ const touch = matchMedia('(pointer:coarse)').matches;
 const KEY = 'tamarack-haul-1';
 const PAINT = ['#c8322b', '#1f5fa8', '#e8a317', '#2c7a4b', '#26292e', '#7a3f8f'];
 let G = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, saver: false, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0 }; // odo: meters driven. kit: a sound choice the server has not heard yet
-const APP = 4; // goes up when both phones need the new version. Must match server/index.js. It is separate from the map number there, which also makes new boards.
+const APP = 5; // goes up when both phones need the new version. Must match server/index.js. It is separate from the map number there, which also makes new boards.
 let C = null; // the shared company, as last heard from the server
 try { G = { ...G, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* play without saving */ }
 try { if (G.code) C = JSON.parse(localStorage.getItem(KEY + '-company')); } catch { /* it arrives again on connect */ }
@@ -85,20 +87,20 @@ function buildDepots() {
 
 /* ---------- trucks: yours and your teammates' ---------- */
 function makeRig() {
-const cab = new T.Group(), trailer = new T.Group(), fronts = [], rollers = [];
-scene.add(cab, trailer);
+const cab = new T.Group(), shell = new T.Group(), trailer = new T.Group(), fronts = [], rollers = [];
+scene.add(cab, trailer); cab.add(shell); // shell: the parts of the cab you would see from the inside
 const paintMat = mat(PAINT[0]), tailMat = new T.MeshBasicMaterial({ color: 0x8c1d18 });
 const wheel = (parent, x, z, wide = 0.5) => { const g = new T.Group(); g.position.set(x, 0.52, z); const r = new T.Group(); const tire = new T.Mesh(new T.CylinderGeometry(0.52, 0.52, wide, 14), M.tire); tire.rotation.z = Math.PI / 2; tire.castShadow = true; const hub = new T.Mesh(new T.CylinderGeometry(0.27, 0.27, wide + 0.04, 6), M.chrome); hub.rotation.z = Math.PI / 2; r.add(tire, hub); g.add(r); parent.add(g); rollers.push(r); return g; };
 {
   box(1.1, 0.35, 7, M.dark, 0, 0.85, 2.2, cab);
-  box(2.4, 2.3, 2, paintMat, 0, 2.35, 2.9, cab); box(2.3, 0.75, 1.7, paintMat, 0, 3.8, 2.75, cab);        // sleeper and roof cap
-  box(2.3, 1.9, 1.3, paintMat, 0, 2.15, 4.05, cab);                                                            // cab
-  const wind = box(2.1, 0.85, 0.12, M.glass, 0, 2.75, 4.74, cab, false); wind.rotation.x = -0.18;
-  for (const x of [-1.17, 1.17]) box(0.05, 0.75, 0.9, M.glass, x, 2.65, 4.1, cab, false);
+  box(2.4, 2.3, 2, paintMat, 0, 2.35, 2.9, shell); box(2.3, 0.75, 1.7, paintMat, 0, 3.8, 2.75, shell);        // sleeper and roof cap
+  box(2.3, 1.9, 1.3, paintMat, 0, 2.15, 4.05, shell);                                                            // cab
+  const wind = box(2.1, 0.85, 0.12, M.glass, 0, 2.75, 4.74, shell, false); wind.rotation.x = -0.18;
+  for (const x of [-1.17, 1.17]) box(0.05, 0.75, 0.9, M.glass, x, 2.65, 4.1, shell, false);
   box(1.75, 1.15, 1.5, paintMat, 0, 1.65, 5.35, cab); box(1.35, 0.95, 0.1, M.chrome, 0, 1.6, 6.12, cab, false); // hood and grille
   box(2.4, 0.4, 0.35, M.chrome, 0, 0.72, 6.1, cab);
   for (const x of [-0.98, 0.98]) { box(0.5, 0.45, 1.4, paintMat, x, 1.25, 5.2, cab); box(0.36, 0.26, 0.1, new T.MeshBasicMaterial({ color: 0xfffbe0 }), x, 1.3, 5.95, cab, false); }
-  for (const x of [-1.24, 1.24]) { const p = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 3.2, 8), M.chrome); p.position.set(x * 0.92, 3, 1.75); p.castShadow = true; cab.add(p); const k = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 1.5, 10), M.chrome); k.rotation.x = Math.PI / 2; k.position.set(x * 0.86, 0.9, 2.9); cab.add(k); box(0.1, 0.55, 0.28, M.dark, x * 1.15, 2.7, 4.75, cab); }
+  for (const x of [-1.24, 1.24]) { const p = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 3.2, 8), M.chrome); p.position.set(x * 0.92, 3, 1.75); p.castShadow = true; cab.add(p); const k = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 1.5, 10), M.chrome); k.rotation.x = Math.PI / 2; k.position.set(x * 0.86, 0.9, 2.9); cab.add(k); box(0.3, 0.55, 0.12, M.dark, x * 1.15, 2.7, 4.68, cab); }
   for (const x of [-1, 1]) { fronts.push(wheel(cab, x, S.WHEELBASE, 0.36)); for (const z of [-0.6, 0.55]) wheel(cab, x * 0.92, z, 0.62); }
   box(2.55, 2.8, 13, M.white, 0, 2.65, -5.5, trailer); box(2.6, 0.14, 13.05, M.chrome, 0, 1.24, -5.5, trailer, false);
   box(0.9, 0.3, 11, M.dark, 0, 1.05, -5.8, trailer); for (const x of [-0.7, 0.7]) box(0.16, 1, 0.16, M.dark, x, 0.65, -2.6, trailer);
@@ -124,9 +126,9 @@ function pose(p, dt, braking) {
   for (const w of fronts) w.rotation.y = p.steer; for (const r of rollers) r.rotation.x += p.v / 0.52 * dt;
   tailMat.color.set(braking ? 0xff3b2e : 0x8c1d18);
 }
-return { cab, trailer, dress, pose, remove() { scene.remove(cab, trailer); } };
+return { cab, shell, trailer, paintMat, dress, pose, trail: [], remove() { scene.remove(cab, trailer); } };
 }
-const mine = makeRig();
+const mine = makeRig(), inside = makeCab(mine.cab, mine.paintMat, { mat, box, labelTexture }), skids = new Skids(scene, S);
 const dress = () => mine.dress(G.paint, G.company, G.truckName);
 
 /* reverse guide: where the back corners of the trailer are heading */
@@ -145,6 +147,9 @@ function drawGuide(t) {
 
 /* ---------- controls ---------- */
 const input = { steer: 0, gas: 0, brake: 0 }, keys = {}, thumb = { on: false, x: 0, value: 0 }, press = { gas: false, brake: false, horn: false };
+// Dragging the open part of the screen looks around. It eases back when let go.
+const gaze = { on: false, id: null, x: 0, y: 0, yaw: 0, tilt: 0, fromYaw: 0, fromTilt: 0 };
+const mayLook = () => playing && camMode !== 'top';
 {
   const pad = $('pad');
   const THROW = 72, grab = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch { /* already lifted */ } };
@@ -160,10 +165,15 @@ const input = { steer: 0, gas: 0, brake: 0 }, keys = {}, thumb = { on: false, x:
     b.addEventListener('pointerdown', e => { set(true); grab(b, e); wakeSound(); });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => set(false));
   }
+  const view = $('view');
+  view.addEventListener('pointerdown', e => { if (!mayLook()) return; Object.assign(gaze, { on: true, id: e.pointerId, x: e.clientX, y: e.clientY, fromYaw: gaze.yaw, fromTilt: gaze.tilt }); grab(view, e); wakeSound(); });
+  view.addEventListener('pointermove', e => { if (!gaze.on || e.pointerId !== gaze.id) return; const far = Math.min(innerWidth, 900), wide = camMode === 'cab' ? 2.3 : Math.PI; gaze.yaw = S.clamp(gaze.fromYaw + (e.clientX - gaze.x) / far * 5, -wide, wide); gaze.tilt = S.clamp(gaze.fromTilt + (e.clientY - gaze.y) / innerHeight * 1.2, -0.45, 0.45); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) view.addEventListener(n, e => { if (e.pointerId === gaze.id) { gaze.on = false; gaze.id = null; } });
   // iOS can drop the end of a touch. The list of fingers still down is always right, so check it on every touch.
   const fingers = e => {
     const down = el => [...e.touches].some(q => el.contains(q.target));
     if (thumb.on && !down(pad)) center();
+    if (gaze.on && !down(view)) gaze.on = false;
     for (const id of ['gas', 'brake', 'horn']) if (press[id] && !down($(id))) { press[id] = false; $(id).classList.remove('on'); }
   };
   for (const n of ['touchstart', 'touchend', 'touchcancel']) document.addEventListener(n, fingers, { capture: true, passive: true });
@@ -176,7 +186,7 @@ const input = { steer: 0, gas: 0, brake: 0 }, keys = {}, thumb = { on: false, x:
   addEventListener('keyup', e => { keys[e.code] = false; });
   for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 }
-function letGo() { Object.assign(press, { gas: false, brake: false, horn: false }); for (const id in press) $(id).classList.remove('on'); thumb.on = false; thumb.id = null; thumb.value = 0; for (const k in keys) keys[k] = false; }
+function letGo() { Object.assign(press, { gas: false, brake: false, horn: false }); for (const id in press) $(id).classList.remove('on'); thumb.on = false; thumb.id = null; thumb.value = 0; gaze.on = false; for (const k in keys) keys[k] = false; }
 function shift() { if (Math.abs(t.v) > 2.5) return toast('Slow down to change direction'); t.gear *= -1; camMode = t.gear < 0 ? 'top' : 'chase'; if (t.gear < 0 && !G.seen.back) { G.seen.back = 1; toast(G.assist === 'easy' ? 'Slide toward where you want the back of the trailer to go' : 'The trailer swings opposite to the way you steer', 4500); } showGear(); }
 const showGear = () => { $('gD').classList.toggle('on', t.gear > 0); $('gR').classList.toggle('on', t.gear < 0); };
 
@@ -189,10 +199,11 @@ function surprise() {
   const list = Snd.SURPRISES.filter(q => q !== lastSurprise), id = lastSurprise = list[Math.floor(Math.random() * list.length)];
   surpriseIn = 4 + Math.random() * 8; Snd.shot(id, 0.6); if (G.code) link.send({ t: 'fx', id });
 }
+const revs = v => v < 0.3 ? 0 : 0.25 + v % 6.5 / 6.5 * 0.75;
 function sounds(dt) {
   const v = Math.abs(t.v), moving = playing && v > 0.15;
   myHorn.kind = G.horn; myHorn.set(playing && (press.horn || !!keys.KeyH));
-  let rpm = v < 0.3 ? 0 : 0.25 + v % 6.5 / 6.5 * 0.75, gas = input.gas, on = playing && G.sound;
+  let rpm = revs(v), gas = input.gas, on = playing && G.sound;
   if (demo) { demo.at += dt; const d = demo.at; rpm = d < 0.5 ? 0 : d < 1.4 ? (d - 0.5) / 0.9 : Math.max(0, 1 - (d - 1.7) / 0.7); gas = d > 0.5 && d < 1.7 ? 1 : 0; on = G.sound; if (d > 2.7 || playing) demo = null; }
   Snd.engine(G.engine, rpm, gas, on);
   coast = moving && t.gear > 0 && v > 9 && !press.gas && input.gas < 0.05 ? coast + dt : 0; Snd.jakeBrake(coast > 0.2 && G.sound, rpm); // lets off the gas above 20 mph. Sound only.
@@ -210,7 +221,7 @@ const odoOf = d => d.id === G.me ? G.odo : Math.max(d.odo || 0, mates.get(d.id)?
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
 const sheets = ['setup', 'join', 'board', 'pause', 'crew', 'atlas', 'shop'];
 function show(id) { for (const s of sheets) $(s).hidden = s !== id; playing = !id; $('hud').hidden = !!id; $('cbs').hidden = true; if (id) $('toast').classList.remove('on'); letGo(); before = null; if (!id) last = 0; }
-const nextCam = () => { const o = ['chase', 'cab', 'top']; camMode = o[(o.indexOf(camMode) + 1) % 3]; };
+const nextCam = () => { const o = ['chase', 'cab', 'top']; camMode = o[(o.indexOf(camMode) + 1) % 3]; if (camMode !== 'top' && !G.seen.look) { G.seen.look = 1; toast(touch ? 'Drag the open part of the screen to look around' : 'Drag the view to look around', 4000); } };
 
 function setTarget() { const j = G.job; target.visible = !!j; if (j) { const s = siteOf(j.to), p = S.toWorld(s, S.BAYS[j.bay], 0); target.position.set(p.x, 0, p.z); target.rotation.y = s.h; } }
 
@@ -361,7 +372,7 @@ function moveMates(dt) {
     const p = q.d.pos, on = live(q);
     q.now = (on && q.track.at(now)) || (p ? { x: p[0], z: p[1], h: p[2], th: p[3], v: 0, steer: p[5], gear: p[6], flags: 0 } : null);
     q.rig.cab.visible = q.rig.trailer.visible = q.tag.visible = !!q.now; if (!q.now) continue;
-    q.rig.pose(q.now, dt, !!(q.now.flags & 2));
+    q.rig.pose(q.now, dt, !!(q.now.flags & 2)); skids.lay(q.rig.trail, q.now, on && !!(q.now.flags & 8), clock);
     q.away = Math.hypot(q.now.x - t.x, q.now.z - t.z);
     const see = camera.position.distanceTo(q.rig.cab.position), size = Math.max(5, see * 0.13);
     q.tag.position.set(q.now.x, S.deck(q.now.x, q.now.z, q.now.h) + 6 + size * 0.14, q.now.z); q.tag.scale.set(size, size / 4, 1); q.tag.material.opacity = on ? 1 : 0.55;
@@ -376,7 +387,7 @@ let sent = 0, sentKey = '', wasHorn = false;
 function report(keep = false) {
   if (!link.up) return;
   const now = performance.now(), horn = press.horn || !!keys.KeyH, on = playing && horn && G.sound, near = [...mates.values()].some(q => live(q) && q.away < 350);
-  const p = [t.x, t.z, t.h, t.th, playing ? t.v : 0, t.steer].map(v => Math.round(v * 1000) / 1000).concat(t.gear, (on ? 1 : 0) | (playing && input.brake > 0.1 ? 2 : 0) | (playing ? 4 : 0), G.job?.health ?? 100, Math.round(G.odo)), key = p.join();
+  const p = [t.x, t.z, t.h, t.th, playing ? t.v : 0, t.steer].map(v => Math.round(v * 1000) / 1000).concat(t.gear, (on ? 1 : 0) | (playing && input.brake > 0.1 ? 2 : 0) | (playing ? 4 : 0) | (playing && skidding ? 8 : 0), G.job?.health ?? 100, Math.round(G.odo)), key = p.join();
   const alone = online.length < 2, gap = key === sentKey && !on ? 9000 : alone ? 5000 : near ? 100 : 400;
   if (!keep && on === wasHorn && now - sent < gap) return;
   wasHorn = on; sent = now; sentKey = key; link.send({ t: 'pos', p, s: Math.round(now), ...(keep ? { keep: 1 } : {}) });
@@ -505,32 +516,42 @@ function drawHud() {
 }
 
 /* ---------- camera ---------- */
-const eye = new T.Vector3(), look = new T.Vector3(), wantEye = new T.Vector3(), wantLook = new T.Vector3(), wasEye = new T.Vector3(), wasLook = new T.Vector3(); let snap = true, shake = 0;
+const eye = new T.Vector3(), look = new T.Vector3(), wantEye = new T.Vector3(), wantLook = new T.Vector3(), wasEye = new T.Vector3(), wasLook = new T.Vector3(), aim = new T.Vector3(), seat = new T.Vector3(); let snap = true, shake = 0;
+const lens = near => { if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); } }; // the dashboard is very close
 // Eases toward a moving point. Exact for any frame length, so a dropped frame does not shift the truck on screen.
 const follow = (p, was, want, rate, dt) => { const e = Math.exp(-dt * rate), g = (1 - e) / (dt * rate); for (const a of ['x', 'y', 'z']) { const d = want[a] - was[a]; p[a] = want[a] - d * g + (p[a] - was[a]) * e; } };
 function moveCamera(dt, t) {
-  const f = [Math.sin(t.h), Math.cos(t.h)], yard = S.inYard(t.x, t.z), tall = camera.aspect < 0.9;
+  const back = Math.exp(-dt * 7); if (!gaze.on || !mayLook()) { gaze.yaw *= back; gaze.tilt *= back; }
+  lens(camMode === 'cab' ? 0.08 : 0.5);
+  if (camMode === 'cab') { // bolted to the truck, so the dashboard never shakes against the view
+    camera.position.copy(mine.cab.localToWorld(seat.set(...EYE))); if (shake > 0) { camera.position.y += Math.sin(shake * 60) * shake * 0.08; shake = Math.max(0, shake - dt * 2); }
+    const y = gaze.yaw, x = gaze.tilt - 0.16, d = Math.cos(x) * 10; look.set(EYE[0] - Math.sin(y) * d, EYE[1] + Math.sin(x) * 10, EYE[2] + Math.cos(y) * d); mine.cab.localToWorld(look); eye.copy(camera.position); camera.lookAt(look); wasEye.set(0, 0, 0); return;
+  }
+  const yard = S.inYard(t.x, t.z), tall = camera.aspect < 0.9;
   if (camMode === 'top') { const c = S.trailerAt(t, t.gear < 0 ? (tall ? -9 : -13) : -3), d = [Math.sin(t.th), Math.cos(t.th)], y = tall ? 54 : 50; wantLook.set(c.x, 0, c.z); wantEye.set(c.x - d[0] * 7, y, c.z - d[1] * 7); }
-  else if (camMode === 'cab') { wantEye.set(t.x + f[0] * 4.9, 3.1, t.z + f[1] * 4.9); wantLook.set(t.x + f[0] * 40, 1.2, t.z + f[1] * 40); }
   else { const mid = t.th + S.wrap(t.h - t.th) * 0.6, b = [Math.sin(mid), Math.cos(mid)], back = yard ? 21 : tall ? 25 : 21, up = yard ? 21 : 8.6; wantEye.set(t.x - b[0] * back, up, t.z - b[1] * back); wantLook.set(t.x + b[0] * (yard ? 6 : 13), 1, t.z + b[1] * (yard ? 6 : 13)); }
   const lift = S.deck(t.x, t.z, t.h); wantEye.y += lift; wantLook.y += lift;
-  const rate = camMode === 'cab' ? 30 : 4.5;
-  if (snap) { eye.copy(wantEye); look.copy(wantLook); snap = false; } else if (dt > 0) { follow(eye, wasEye, wantEye, rate, dt); follow(look, wasLook, wantLook, rate, dt); }
+  const rate = 4.5;
+  if (snap) { eye.copy(wantEye); look.copy(wantLook); snap = false; } else if (dt > 0 && wasEye.lengthSq()) { follow(eye, wasEye, wantEye, rate, dt); follow(look, wasLook, wantLook, rate, dt); }
   if (dt > 0 || !wasEye.lengthSq()) { wasEye.copy(wantEye); wasLook.copy(wantLook); }
-  camera.position.copy(eye); if (shake > 0) { camera.position.y += Math.sin(shake * 60) * shake * 0.5; shake = Math.max(0, shake - dt * 2); }
-  camera.lookAt(look);
+  camera.position.copy(eye); aim.copy(look);
+  if (Math.abs(gaze.yaw) + Math.abs(gaze.tilt) > 0.001) { const c = Math.cos(gaze.yaw), n = Math.sin(gaze.yaw); for (const q of [camera.position, aim]) { const x = q.x - t.x, z = q.z - t.z; q.x = t.x + x * c - z * n; q.z = t.z + x * n + z * c; } camera.position.y = Math.max(lift + 2.2, camera.position.y + gaze.tilt * 22); } // circles the truck
+  if (shake > 0) { camera.position.y += Math.sin(shake * 60) * shake * 0.5; shake = Math.max(0, shake - dt * 2); }
+  camera.lookAt(aim);
 }
 function resize() { if (!$('atlas').hidden) setTimeout(drawAtlas, 50); const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, G.saver ? 1.25 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.9 ? 68 : 50; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 
 /* ---------- main loop ---------- */
 let last = 0, owed = 0, clock = 0, sinceSave = 0, frame = 0, undrawn = 0;
+let skidding = false; // locked wheels: starts with hard braking above 15 mph and lasts until the stop or the brake is let go
 function tick(dt, now) {
   const kb = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
   input.steer = thumb.on ? thumb.value : kb ? S.clamp(input.steer + kb * dt * 3, -1, 1) : input.steer * Math.exp(-dt * 12);
   const ease = (v, on, up) => S.clamp(v + (on ? up : -8) * dt, 0, 1);
   input.gas = ease(input.gas, press.gas || keys.ArrowUp || keys.KeyW, 3.5); input.brake = ease(input.brake, press.brake || keys.ArrowDown || keys.KeyS || keys.Space, 6);
   const r = S.step(t, input, dt, G.assist === 'easy', solidMates()); if (r) bump(r, now); else G.odo += Math.abs(t.v) * dt;
+  skidding = input.brake > 0.85 && Math.abs(t.v) > (skidding ? 0.4 : 6.7);
   if (r) rolling = false; else if (Math.abs(t.v) > 2.2) rolling = true; else if (rolling && Math.abs(t.v) < 0.05) { rolling = false; Snd.shot('hiss', 0.4); } // air brakes, once per stop
   if (G.job) { const d = S.dockState(t, siteOf(G.job.to), G.job.bay); settled = d.ok && Math.abs(t.v) < 0.2 ? settled + dt : 0; if (settled > 0.5) { settled = 0; delivered(d); } }
 }
@@ -546,13 +567,17 @@ function between(k) {
   const mix = n => a[n] + (t[n] - a[n]) * k, turn = n => a[n] + S.wrap(t[n] - a[n]) * k;
   return { ...t, x: mix('x'), z: mix('z'), h: turn('h'), th: turn('th'), v: mix('v'), steer: mix('steer') };
 }
-export function render(dt = 0, seen = t) { pose(dt, seen); moveMates(dt); drawGuide(seen); moveCamera(dt, seen); if (playing) drawHud(); renderer.render(scene, camera); }
+export function render(dt = 0, seen = t) {
+  pose(dt, seen); skids.lay(mine.trail, seen, playing && skidding, clock); moveMates(dt); skids.fade(clock); drawGuide(seen);
+  const cabin = camMode === 'cab'; inside.group.visible = cabin; mine.shell.visible = !cabin; document.body.classList.toggle('cabin', cabin); if (cabin) inside.move(seen, revs(Math.abs(seen.v)), driven(G.odo), dt);
+  moveCamera(dt, seen); if (playing) drawHud(); renderer.render(scene, camera);
+}
 function loop(now) {
   if (!window.rigHold) requestAnimationFrame(loop);
   const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; frame++;
   if (playing) { owed += dt; while (owed >= 1 / 60 && playing) { before = { ...t }; tick(1 / 60, now); owed -= 1 / 60; } sinceSave += dt; if (sinceSave > 5) { sinceSave = 0; save(); } }
   clock += dt; undrawn += dt; if (G.saver && frame % 2) return;
-  if (!playing && !$('setup').hidden) { const a = clock * 0.12 + 0.7 + t.h; pose(0, t); moveMates(dt); camera.position.set(t.x + Math.sin(a) * 19, 6.5, t.z + Math.cos(a) * 19); camera.lookAt(t.x, 2, t.z); marks.visible = false; renderer.render(scene, camera); snap = true; }
+  if (!playing && !$('setup').hidden) { const a = clock * 0.12 + 0.7 + t.h; pose(0, t); moveMates(dt); camera.position.set(t.x + Math.sin(a) * 19, 6.5, t.z + Math.cos(a) * 19); camera.lookAt(t.x, 2, t.z); marks.visible = false; inside.group.visible = false; mine.shell.visible = true; renderer.render(scene, camera); snap = true; }
   else render(undrawn, playing ? between(owed * 60) : t);
   report(); sounds(undrawn); undrawn = 0;
 }
@@ -565,5 +590,5 @@ else {
   if (G.company) G.job ? openPause() : openBoard(); else openSetup('new');
   Net.ping().then(ok => { canJoin = ok; if (!ok) return; if (invited.length === 8) return openJoin(invited); if (!$('setup').hidden && setupFor === 'new') $('sJoin').hidden = false; if (!$('pause').hidden) openPause(); });
 }
-window.rig = { shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, G, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
+window.rig = { shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, G, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, inside, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
 requestAnimationFrame(loop);

@@ -1,0 +1,81 @@
+// The inside of your own cab. Only drawn in the cab view. +x is the driver's left, +z is forward.
+import * as T from './three.module.min.js';
+export const EYE = [0.5, 2.98, 3.3];
+const DIALS = { mph: { x: 128, max: 80, step: 20 }, rpm: { x: 384, max: 25, step: 5 } }, W = 512, H = 236, SWEEP = 2.2, BW = 0.62, BH = BW * H / W; // needles swing this far each side of straight up
+export function makeCab(parent, paint, { mat, box, labelTexture }) {
+  const g = new T.Group(); g.visible = false; parent.add(g);
+  const M = { dash: mat(0x4a4440), dark: mat(0x2b2a2b), trim: mat(0x8a6a48), cloth: mat(0xb9ad98), seat: mat(0x6e4a3a), chrome: mat(0xcfd6da), white: mat(0xf4f1e6), sky: new T.MeshBasicMaterial({ color: 0xb4ccd4 }), red: new T.MeshBasicMaterial({ color: 0xff5a36 }) };
+  const b = (w, h, d, m, x, y, z, p = g) => { const o = box(w, h, d, m, x, y, z, p, false); o.receiveShadow = false; return o; };
+  const tube = (r1, r2, h, n, m, x, y, z, p = g) => { const o = new T.Mesh(new T.CylinderGeometry(r1, r2, h, n), m); o.position.set(x, y, z); p.add(o); return o; };
+
+  /* shell: floor, back wall, roof, doors with windows, windshield posts */
+  b(2.3, 0.1, 2.3, M.dark, 0, 1.35, 3.6); b(2.3, 2.1, 0.08, M.cloth, 0, 2.4, 2.55); b(2.3, 0.08, 2.15, M.cloth, 0, 3.52, 3.6);
+  for (const s of [-1, 1]) {
+    b(0.07, 1.15, 2.1, paint, 1.14 * s, 1.95, 3.6); b(0.1, 0.09, 2.1, M.dark, 1.12 * s, 2.54, 3.6); b(0.12, 0.1, 0.7, M.trim, 1.06 * s, 2.3, 3.5); // door, sill, arm rest
+    b(0.08, 1.05, 0.6, M.cloth, 1.13 * s, 3.05, 2.85); b(0.07, 0.12, 1.6, M.cloth, 1.12 * s, 3.44, 3.9);
+    const post = b(0.07, 1.02, 0.09, M.cloth, 1.1 * s, 3.03, 4.62); post.rotation.x = -0.12;
+    b(0.22, 0.47, 0.01, M.sky, 1.427 * s, 2.7, 4.605); // mirror glass, for looks only
+    b(0.55, 0.16, 0.6, M.seat, 0.5 * s, 2.05, 3.05); b(0.55, 0.75, 0.14, M.seat, 0.5 * s, 2.42, 2.75);
+  }
+  b(2.3, 0.1, 0.16, M.cloth, 0, 3.47, 4.5);
+
+  /* dashboard */
+  b(2.22, 0.5, 0.5, M.dash, 0, 2.2, 4.52); b(2.22, 0.05, 0.62, M.dark, 0, 2.47, 4.48); b(2.2, 0.07, 0.03, M.trim, 0, 2.38, 4.25); b(0.5, 0.42, 0.3, M.dash, -0.12, 2.15, 4.2);
+  for (const x of [-0.24, 0]) b(0.17, 0.09, 0.02, M.dark, x, 2.26, 4.04); for (let i = 0; i < 4; i++) tube(0.02, 0.02, 0.03, 8, M.chrome, -0.27 + i * 0.1, 2.14, 4.04).rotation.x = Math.PI / 2;
+
+  /* gauges: a painted face, with needles that move and a small screen for the miles */
+  const face = labelTexture(W, H, x => {
+    x.fillStyle = '#17191b'; x.fillRect(0, 0, W, H); x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (const [k, d] of Object.entries(DIALS)) {
+      x.fillStyle = '#f6f3e8'; x.beginPath(); x.arc(d.x, 112, 104, 0, 7); x.fill(); x.fillStyle = '#17191b'; x.strokeStyle = '#17191b';
+      for (let v = 0; v <= d.max; v += d.step / 2) { const a = -SWEEP + v / d.max * SWEEP * 2, big = v % d.step === 0, s = Math.sin(a), c = -Math.cos(a); x.lineWidth = big ? 6 : 3; x.beginPath(); x.moveTo(d.x + s * 98, 112 + c * 98); x.lineTo(d.x + s * (big ? 82 : 88), 112 + c * (big ? 82 : 88)); x.stroke(); if (big) { x.font = '900 26px Overpass, Arial'; x.fillText(v, d.x + s * 62, 114 + c * 62); } }
+      x.font = '600 17px Overpass, Arial'; if (k === 'mph') x.fillText('mph', d.x, 82); else { x.fillText('rpm', d.x, 146); x.fillText('x100', d.x, 164); }
+    }
+  });
+  const panel = new T.Group(); panel.position.set(EYE[0], 2.585, 4.2); panel.rotation.set(0.24, Math.PI, 0, 'YXZ'); panel.rotation.x = -0.24; g.add(panel); // faces the driver
+  b(BW + 0.05, BH + 0.05, 0.06, M.dark, 0, 0, -0.04, panel); b(BW + 0.09, 0.03, 0.13, M.dark, 0, BH / 2 + 0.03, 0.01, panel);
+  const glass = (map, w, h, x, y, z) => { const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map })); o.position.set(x, y, z); panel.add(o); return o; };
+  glass(face, BW, BH, 0, 0, 0);
+  const px = BW / W, needles = {};
+  for (const [k, d] of Object.entries(DIALS)) { const n = new T.Group(); n.position.set((d.x - W / 2) * px, (H / 2 - 112) * px, 0.006); b(0.009, 0.1, 0.002, M.red, 0, 0.04, 0, n); tube(0.012, 0.012, 0.006, 12, M.dark, 0, 0, 0.001, n).rotation.x = Math.PI / 2; panel.add(n); needles[k] = n; }
+  const small = document.createElement('canvas'); small.width = 176; small.height = 44; const smallMap = new T.CanvasTexture(small); smallMap.colorSpace = T.SRGBColorSpace;
+  glass(smallMap, 74 * px, 19 * px, (DIALS.mph.x - W / 2) * px, (H / 2 - 154) * px, 0.004); let shown = '';
+  const odometer = text => { if (text === shown) return; shown = text; const x = small.getContext('2d'); x.fillStyle = '#17191b'; x.fillRect(0, 0, 176, 44); x.fillStyle = '#ffd98a'; x.font = text.length > 7 ? '900 34px Overpass, Arial' : '900 38px Overpass, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 88, 25); smallMap.needsUpdate = true; };
+
+  /* steering wheel */
+  const column = new T.Group(); column.position.set(EYE[0], 2.37, 4.0); column.rotation.set(-0.5, Math.PI, 0, 'YXZ'); g.add(column); const wheel = new T.Group(); column.add(wheel);
+  { const p = [], idx = [], R = 0.235, r = 0.015, A = 40, B = 8; for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) { const u = i / A * Math.PI * 2, v = j / B * Math.PI * 2, q = R + r * Math.cos(v); p.push(Math.cos(u) * q, Math.sin(u) * q, r * Math.sin(v)); if (i < A && j < B) { const a = i * (B + 1) + j, c = a + B + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); } }
+    const ring = new T.BufferGeometry(); ring.setAttribute('position', new T.Float32BufferAttribute(p, 3)); ring.setIndex(idx); ring.computeVertexNormals(); wheel.add(new T.Mesh(ring, M.dark)); }
+  for (const a of [0, Math.PI * 2 / 3, Math.PI * 4 / 3]) { const s = b(0.028, 0.235, 0.012, M.chrome, Math.sin(a) * 0.118, -Math.cos(a) * 0.118, 0, wheel); s.rotation.z = a; }
+  tube(0.055, 0.06, 0.04, 14, paint, 0, 0, 0.01, wheel).rotation.x = Math.PI / 2; b(0.05, 0.03, 0.05, M.trim, 0, 0.235, 0, wheel); // a stripe of tape at the top shows how far it is turned
+  tube(0.035, 0.035, 0.4, 8, M.dark, 0, 0, -0.2, column).rotation.x = Math.PI / 2;
+
+  /* toys: a bobblehead moose, fuzzy dice and a coffee */
+  const moose = new T.Group(); moose.position.set(0.0, 2.5, 4.5); moose.rotation.y = Math.PI - 0.3; moose.scale.setScalar(1.15); g.add(moose);
+  const fur = mat(0x7a5236), tan = mat(0xb98a5c), horn = mat(0xe2cda0), ink = mat(0x1b1d1f);
+  tube(0.06, 0.065, 0.02, 14, M.dark, 0, 0.01, 0, moose); b(0.075, 0.075, 0.055, paint, 0, 0.065, 0, moose); for (const s of [-1, 1]) { b(0.025, 0.03, 0.03, fur, 0.022 * s, 0.03, 0.004, moose); b(0.02, 0.06, 0.028, fur, 0.048 * s, 0.065, 0.008, moose); }
+  const head = new T.Group(); head.position.set(0, 0.108, 0); moose.add(head); tube(0.008, 0.008, 0.03, 6, M.chrome, 0, 0, 0, head);
+  b(0.082, 0.08, 0.07, fur, 0, 0.05, 0, head); b(0.07, 0.05, 0.05, tan, 0, 0.032, 0.052, head); for (const s of [-1, 1]) { b(0.012, 0.016, 0.006, ink, 0.022 * s, 0.063, 0.037, head); b(0.008, 0.01, 0.004, ink, 0.016 * s, 0.038, 0.078, head); b(0.03, 0.015, 0.02, fur, 0.052 * s, 0.062, 0, head); const a = b(0.075, 0.016, 0.02, horn, 0.078 * s, 0.1, 0, head); a.rotation.z = 0.3 * s; for (const k of [0.055, 0.082, 0.108]) b(0.013, 0.04, 0.016, horn, k * s, 0.118 + k * 0.2, 0, head); }
+  b(0.09, 0.028, 0.08, M.red, 0, 0.1, 0, head); b(0.07, 0.008, 0.04, M.red, 0, 0.09, 0.055, head); // trucker cap
+
+  const spots = labelTexture(64, 64, x => { x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#1b1d1f'; for (const [i, j] of [[16, 16], [48, 16], [32, 32], [16, 48], [48, 48]]) { x.beginPath(); x.arc(i, j, 7, 0, 7); x.fill(); } }), fuzz = new T.MeshLambertMaterial({ map: spots });
+  const dice = [[0.04, 0.27], [-0.05, 0.35]].map(([x, drop], i) => { const o = new T.Group(); o.position.set(0.22 + x, 3.44, 4.36); b(0.006, drop, 0.006, M.white, 0, -drop / 2, 0, o); b(0.085, 0.085, 0.085, fuzz, 0, -drop - 0.04, 0, o).rotation.y = i ? 0.5 : -0.3; g.add(o); return o; });
+
+  tube(0.05, 0.05, 0.035, 14, M.dark, -0.34, 2.5, 4.36); tube(0.045, 0.034, 0.13, 14, M.white, -0.34, 2.56, 4.36); tube(0.0455, 0.041, 0.05, 14, M.trim, -0.34, 2.565, 4.36); tube(0.048, 0.048, 0.014, 14, M.dark, -0.34, 2.63, 4.36);
+
+  /* motion: the toys hang on springs and feel the truck speed up, brake and turn */
+  const spring = () => ({ a: 0, v: 0 }), sway = { nod: spring(), tilt: spring(), dx: spring(), dz: spring() }; let was = null;
+  const pull = (s, force, stiff, damp, dt) => { s.v += (force - stiff * s.a - damp * s.v) * dt; s.a = Math.max(-0.9, Math.min(0.9, s.a + s.v * dt)); };
+  return { group: g, wheel, needles, head, dice, get miles() { return shown; },
+    move(p, rpm, miles, dt) { // p is where the truck is drawn
+      wheel.rotation.z = p.steer * 4; odometer(miles);
+      const turn = (n, v) => { const to = SWEEP - Math.max(0, Math.min(1, v)) * SWEEP * 2; n.rotation.z = n.on ? n.rotation.z + (to - n.rotation.z) * (1 - Math.exp(-dt * 12)) : to; n.on = true; };
+      turn(needles.mph, Math.abs(p.v) * 2.237 / DIALS.mph.max); turn(needles.rpm, (6 + rpm * 12) / DIALS.rpm.max);
+      if (was && dt > 0) {
+        const lim = (v, m) => Math.max(-m, Math.min(m, v)), fwd = lim((p.v - was.v) / dt, 8), side = lim(p.v * Math.atan2(Math.sin(p.h - was.h), Math.cos(p.h - was.h)) / dt, 6), hum = Math.abs(p.v) > 1 ? Math.sin(p.x * 1.7 + p.z * 1.3) * 3 : 0, n = Math.ceil(dt / 0.008);
+        for (let i = 0; i < n; i++) { const d = dt / n; pull(sway.nod, -fwd * 9 + hum * 3, 190, 3, d); pull(sway.tilt, side * 9 + hum * 2, 160, 3, d); pull(sway.dz, fwd * 3 + hum * 0.4, 30, 1.2, d); pull(sway.dx, side * 3, 30, 1.2, d); }
+      }
+      was = { v: p.v, h: p.h };
+      head.rotation.set(sway.nod.a, 0, sway.tilt.a); dice.forEach((o, i) => o.rotation.set(sway.dz.a * (1 - i * 0.12), 0, sway.dx.a * (1 - i * 0.12)));
+    } };
+}
