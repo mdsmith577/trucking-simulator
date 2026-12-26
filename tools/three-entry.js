@@ -1,0 +1,3 @@
+// The parts of three.js 0.188.0 the game uses. Rebuild after adding one:
+// npx esbuild tools/three-entry.js --bundle --format=esm --minify --target=safari16 --legal-comments=inline --outfile=public/three.module.min.js
+export { WebGLRenderer, Scene, Color, Fog, PerspectiveCamera, HemisphereLight, DirectionalLight, MeshLambertMaterial, MeshBasicMaterial, Mesh, BoxGeometry, PlaneGeometry, ConeGeometry, CylinderGeometry, BufferGeometry, Float32BufferAttribute, InstancedMesh, Object3D, Group, CanvasTexture, Vector3, PCFShadowMap, SRGBColorSpace, DoubleSide, FrontSide, Sprite, SpriteMaterial } from 'three';
