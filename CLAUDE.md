@@ -17,7 +17,7 @@ Live at https://trucking-simulator.mike-sandbox-dev.workers.dev. Read this file 
 A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for trying changes before they go live. To refresh it, republish that artifact with the files in `public`, except `sw.js`, the manifest and the icons, with two changes: remove the manifest, icon, app and service worker lines from the head of `index.html`, and set `window.TAMARACK_PREVIEW = 'market';` in `config.js` (the depot to start at). Never commit those two changes.
 
 ## Decisions so far
-- 3D, light daytime look, sim-lite driving. The truck's speed feels right; leave it alone.
+- 3D, sim-lite driving, a light look by day and moonlit nights. The truck's speed feels right; leave it alone.
 - Backing up shows guide lines by default (Easy, Guide lines and Pro levels).
 - Everything in a company is shared and visible to its drivers: money, loads, stats, log. Either driver can spend any amount.
 - Nothing is lost by being away. Playing alone always works.
@@ -32,6 +32,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Home screen: three saved games (solo or shared), Continue button, who is driving now, save and exit, free a slot, quit a company for good, delete a solo game.
 - Trailers part 1: hitch and unhitch anywhere, the cab alone (95 mph, stronger brakes), close-up hitch camera with guide lines, Easy backing that lines the cab up by itself, three load types, parked trailers shared between phones and listed on the pause screen (Take me there, Tow to a depot), split credit, and opening the board at any depot you stop at with no load.
 - Free driving (trailers part 2): loads at every depot from the pause screen, the map or any board; one load held per driver as the next pickup, even while hauling, with a Pick up button on arrival; no arrow or directions with nothing picked; a full map that drags, pinches and gives directions to any road, depot, trailer or teammate, with a blue marker in the 3D view; a teammate's spot on the map with Go there too.
+- Clock (clock and jobs part 1): game time and date while driving and on the pause screen, one clock per company shared by both phones, sunrise, sunset and moonlit nights with stars, lit windows and yard lights, automatic headlights with a brights button, and a teammate's lights on your phone.
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
@@ -49,6 +50,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - How smoothly it runs on an iPhone in the busiest spots: downtown Princeton and Timber Ridge.
 - How hitching feels by thumb on an iPhone, and whether 95 mph is fun or too much on Princeton's streets. Two drivers sharing a trailer was tested on two simulated phones only.
 - How dragging, pinching and tapping the full map feels on an iPhone. Holding loads and sharing a spot were tested on two simulated phones only.
+- How the night looks and how smoothly it runs on an iPhone, and whether the brights button is easy to reach. The two headlight lamps are always part of the scene, so they cost a little even by day.
 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
@@ -65,7 +67,7 @@ Work in this order, one or two chats per step. Mark items done here as they ship
    - Part 1, trailers: done, shipped December 26, 2026. See Built.
    - Part 2, free driving: done, shipped December 26, 2026. See Built.
 5. **Clock and jobs.** In progress. Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
-   - Part 1, clock, day and night, headlights: built December 26, 2026, in the private preview, waiting for the owner's yes to go live.
+   - Part 1, clock, day and night, headlights: done, shipped December 26, 2026. See Built.
    - Part 2, jobs: next, in its own chat. Early pay, deadline challenges, easier and harder deliveries, more load types.
 6. **Money and needs.** Gas stops; food stops; sleep and eating improve driving; repair shop; rent for the headquarters; realistic income and costs.
 7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features.
@@ -105,7 +107,7 @@ Watch out for:
 ## How it fits together
 - `public/sim.js` truck physics, depots, docking, collisions. No graphics.
 - `public/roads.js` road network, nearest road, routes, the overpass. `public/scenery.js` buildings, trees, what is solid. `public/world.js` draws both.
-- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/saves.js` the three slots and the move from the one-game version. `public/sounds.js` every sound, drawn in code. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/main.js` everything else on the phone.
+- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/saves.js` the three slots and the move from the one-game version. `public/sounds.js` every sound, drawn in code. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/clock.js` the calendar, shared by phone and server. `public/sky.js` sky, sun, moon, stars and headlights. `public/main.js` everything else on the phone.
 - `server/index.js` one Cloudflare Durable Object per company. It owns money and loads; each phone owns its own truck position.
 - Distances are game meters. Miles on screen are 4x the real distance. x is east, z is south. Princeton's zero point is Main and Peru.
 
@@ -140,8 +142,17 @@ Watch out for:
 - Leave room for trailers on tight corners. Cul-de-sacs need a paved circle.
 - Princeton's streets come from OpenStreetMap; keep the credit on the map screen.
 
+- Time is `G.time`, in game minutes since midnight on March 1. The company's clock is `c.clock` on the server: it runs while any phone is driving (`drive` messages) and is paused by a gap of 30 seconds without a report. After driving with no signal a phone sends its own time, and the server adds no more than has really passed. Use `minutes()` on the server for deadlines.
+- A parked phone also sends positions, so `clock.seen` may only move while the clock runs, or time driven with no signal is lost.
+- Never add, remove or hide a light while playing: the phone rebuilds every shader and stutters. `sky.js` keeps two lamps and turns their brightness to 0.
+- Headlights reach flat road because `sky.js` changes one line of the 3D library's light code when it loads. Check it after updating the library.
+- Materials that ignore light (signs, guide lanes, gauges) glow at night. Anything that should not needs dimming with `sky.night`, and things that light up go in `sky.glow`.
+- Windows are found by their color (`GLASS` in `world.js`). About half light up.
+- Flag 16 in the position message is brights. Low beams are worked out from the time on each phone.
+- In the private preview only, tapping the clock skips an hour.
+
 ## Before every push
 1. `node tests/routes.mjs`, `node tests/streets.mjs` and `node tests/hitch.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs` and `node tests/free.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs` and `node tests/clock.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change.

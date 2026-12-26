@@ -2,9 +2,10 @@
 // it keeps the money, loads and log, and passes live truck positions between phones.
 import { DurableObject } from 'cloudflare:workers';
 import { MOST, freshBoard, leaves, named, nextLoad, payFor, shares, tidy, towTrailer } from '../public/loads.js';
+import { START } from '../public/clock.js';
 import { SITES as DEPOTS, BAYS, parkSpot, toWorld } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 4, APP = 8, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 4, APP = 9, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -35,7 +36,7 @@ export default {
 export class Company extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    ctx.blockConcurrencyWhile(async () => { this.c = await ctx.storage.get('company'); if (this.c && this.c.map !== MAP) { this.boards(); await this.save(); } });
+    ctx.blockConcurrencyWhile(async () => { this.c = await ctx.storage.get('company'); if (this.c && this.c.map !== MAP) { this.boards(); await this.save(); } if (this.c?.clock?.at && !this.driving()) { this.settle(); await this.save(); } });
   }
 
   boards() { // new boards when the map grows. Money, stats and loads already on a truck are untouched.
@@ -53,7 +54,7 @@ export class Company extends DurableObject {
   async start(code, b) {
     if (this.c) return { error: 'Try again' };
     const old = b.solo || {};
-    this.c = { code, name: text(b.company, 22, 'Two Brothers Freight'), money: whole(old.money, 0, 1e7), runs: whole(old.runs, 0, 1e5), perfect: whole(old.perfect, 0, 1e5), n: 0, drivers: [], offers: {}, log: [] };
+    this.c = { code, name: text(b.company, 22, 'Two Brothers Freight'), money: whole(old.money, 0, 1e7), runs: whole(old.runs, 0, 1e5), perfect: whole(old.perfect, 0, 1e5), n: 0, drivers: [], offers: {}, log: [], clock: { m: Math.max(START, whole(old.time, 0, 1e8)), at: null, seen: Date.now() } };
     this.boards();
     const me = this.hire(b); me.solo = !!old.cab;
     Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home', odo: whole(old.odo, 0, 1e10) });
@@ -107,11 +108,18 @@ export class Company extends DurableObject {
     if (taken.includes(job.bay) && !taken.includes(3 - job.bay)) job.bay = 3 - job.bay;
   }
 
+  /* ---------- the clock: { m, at, seen }. m: game minutes at the moment at. at is null while nobody is driving. One second is one game minute ---------- */
+  clock() { return this.c.clock ||= { m: START, at: null, seen: Date.now() }; }
+  minutes() { const q = this.clock(); return q.m + (q.at ? Math.min(30, Math.max(0, Date.now() - q.at) / 1000) : 0); } // phones report at least every 9 seconds, so a longer gap means a lost phone or a restart, not driving
+  driving() { return this.ctx.getWebSockets().some(w => { const a = w.readyState === 1 && w.deserializeAttachment(); return a && a.drive && !a.gone; }); }
+  settle(m = this.minutes()) { const now = Date.now(), q = this.clock(); this.c.clock = { m, at: this.driving() ? now : null, seen: q.at ? now : q.seen }; } // seen: when the clock last ran
+  time() { return { m: Math.round(this.minutes() * 100) / 100, run: this.driving() }; }
+
   /* ---------- live link ---------- */
   driverOf(ws) { const id = ws.deserializeAttachment()?.id; return this.c?.drivers.find(d => d.id === id); }
   online() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && !w.deserializeAttachment()?.gone).map(w => w.deserializeAttachment()?.id); }
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch { /* already gone */ } }
-  tellAll() { const m = { t: 'state', c: this.c, online: this.online() }; for (const w of this.ctx.getWebSockets()) this.send(w, m); }
+  tellAll() { const m = { t: 'state', c: this.c, online: this.online(), time: this.time() }; for (const w of this.ctx.getWebSockets()) this.send(w, m); }
 
   async fetch(req) {
     if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'Live link only' }, 426);
@@ -122,7 +130,7 @@ export class Company extends DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id });
     const missed = this.c.log.filter(l => l.at > d.seen && l.driver !== d.name && l.amount);
-    this.send(server, { t: 'hello', v: APP, c: this.c, online: this.online(), missed });
+    this.send(server, { t: 'hello', v: APP, c: this.c, online: this.online(), time: this.time(), missed });
     this.tellAll();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -131,13 +139,17 @@ export class Company extends DurableObject {
     const d = this.driverOf(ws); let m;
     if (!d || typeof raw !== 'string' || raw.length > 2000 || ws.deserializeAttachment()?.gone) return;
     try { m = JSON.parse(raw); } catch { return; }
-    const state = () => this.send(ws, { t: 'state', c: this.c, online: this.online() }), no = why => { this.send(ws, { t: 'no', why }); state(); }, miles = () => { if (Number.isFinite(m.o)) d.odo = Math.max(d.odo || 0, whole(m.o, 0, 1e10)); };
+    const state = () => this.send(ws, { t: 'state', c: this.c, online: this.online(), time: this.time() }), no = why => { this.send(ws, { t: 'no', why }); state(); }, miles = () => { if (Number.isFinite(m.o)) d.odo = Math.max(d.odo || 0, whole(m.o, 0, 1e10)); };
     const rest = out => { const s = JSON.stringify(out); for (const w of this.ctx.getWebSockets()) if (w !== ws) try { w.send(s); } catch { /* gone */ } };
 
     if (m.t === 'pos') { // [x, z, heading, trailer heading, speed, wheel angle, gear, flags, cargo health, meters driven]
       if (!Array.isArray(m.p) || m.p.length < 9 || m.p.length > 10 || !m.p.every(Number.isFinite)) return;
       d.pos = m.p.slice(0, 9); d.odo = Math.max(d.odo || 0, whole(m.p[9], 0, 1e10)); if (this.c.trailers?.length && this.clean()) { await this.save(); this.tellAll(); } rest({ t: 'pos', id: d.id, p: m.p, s: Number(m.s) || 0 });
-      const now = Date.now(); if (m.keep || now - (this.kept || 0) > 20000) { this.kept = now; await this.save(); }
+      this.settle(); const now = Date.now(); if (m.keep || now - (this.kept || 0) > 20000) { this.kept = now; await this.save(); }
+    } else if (m.t === 'drive') { // this phone started or stopped driving. m: its own clock, after driving with no signal. That can add no more time than has really passed.
+      const q = this.clock(), was = this.minutes(), most = q.m + (Date.now() - q.seen) / 1000;
+      ws.serializeAttachment({ ...ws.deserializeAttachment(), drive: !!m.on }); this.settle(Number.isFinite(m.m) ? Math.max(was, Math.min(m.m, most)) : was); await this.save();
+      const time = { t: 'clock', ...this.time() }; for (const w of this.ctx.getWebSockets()) this.send(w, time);
     } else if (m.t === 'accept') {
       if (d.job) return state();
       miles(); if (SITES.includes(m.at) && m.at !== d.at) { d.at = m.at; d.bay = null; }
@@ -190,7 +202,7 @@ export class Company extends DurableObject {
   async bye(ws) {
     const a = ws.deserializeAttachment(), d = this.driverOf(ws);
     ws.serializeAttachment({ ...a, gone: true });
-    if (d && !a?.gone) { d.seen = Date.now(); this.clean(); await this.save(); }
+    if (d && !a?.gone) { d.seen = Date.now(); this.settle(); this.clean(); await this.save(); }
     this.tellAll();
   }
   async webSocketClose(ws) { try { ws.close(); } catch { /* closed */ } await this.bye(ws); }

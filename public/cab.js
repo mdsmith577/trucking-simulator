@@ -66,7 +66,7 @@ export function makeCab(parent, paint, { mat, box, labelTexture }) {
   /* motion: the toys hang on springs and feel the truck speed up, brake and turn */
   const spring = () => ({ a: 0, v: 0 }), sway = { nod: spring(), tilt: spring(), dx: spring(), dz: spring() }; let was = null;
   const pull = (s, force, stiff, damp, dt) => { s.v += (force - stiff * s.a - damp * s.v) * dt; s.a = Math.max(-0.9, Math.min(0.9, s.a + s.v * dt)); };
-  return { group: g, wheel, needles, head, dice, get miles() { return shown; },
+  return { group: g, mirror: M.sky, wheel, needles, head, dice, get miles() { return shown; },
     move(p, rpm, miles, dt) { // p is where the truck is drawn
       wheel.rotation.z = p.steer * 4; odometer(miles);
       const turn = (n, v) => { const to = SWEEP - Math.max(0, Math.min(1, v)) * SWEEP * 2; n.rotation.z = n.on ? n.rotation.z + (to - n.rotation.z) * (1 - Math.exp(-dt * 12)) : to; n.on = true; };

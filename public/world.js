@@ -5,20 +5,21 @@ import { EDGES, NODES, OVERPASS, TOWN, deck } from './roads.js';
 const SIZE = 260, col = new Map();
 const rgb = hex => { let c = col.get(hex); if (!c) { const q = new T.Color(hex); c = [q.r, q.g, q.b]; col.set(hex, c); } return c; };
 class Layer { // many colored triangles, grouped by map square
-  constructor(scene, order, solid) { this.scene = scene; this.order = order; this.solid = solid; this.cells = new Map(); }
+  constructor(scene, order, solid, glow = 0) { this.glow = glow; this.scene = scene; this.order = order; this.solid = solid; this.cells = new Map(); }
   tri(a, b, c, color) { const k = Math.floor(a[0] / SIZE) + ',' + Math.floor(a[2] / SIZE); let q = this.cells.get(k); if (!q) this.cells.set(k, q = { p: [], c: [] }); q.p.push(...a, ...b, ...c); const v = rgb(color); q.c.push(...v, ...v, ...v); }
   quad(a, b, c, d, color) { this.tri(a, b, c, color); this.tri(a, c, d, color); }
   finish() {
-    const m = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: this.solid ? T.FrontSide : T.DoubleSide, depthWrite: this.solid });
-    return [...this.cells.entries()].map(([k, q]) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(q.c, 3)); const o = new T.Mesh(g, m), [i, j] = k.split(',').map(Number); o.renderOrder = this.order; o.castShadow = this.solid; o.receiveShadow = true; o.userData = { x: (i + 0.5) * SIZE, z: (j + 0.5) * SIZE }; this.scene.add(o); return o; });
+    const m = this.material = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: this.solid ? T.FrontSide : T.DoubleSide, depthWrite: this.solid, emissive: this.glow, emissiveIntensity: 0 });
+    return [...this.cells.entries()].map(([k, q]) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(q.c, 3)); const o = new T.Mesh(g, m), [i, j] = k.split(',').map(Number); o.renderOrder = this.order; o.castShadow = this.solid && !this.glow; o.receiveShadow = true; o.userData = { x: (i + 0.5) * SIZE, z: (j + 0.5) * SIZE }; this.scene.add(o); return o; });
   }
 }
+const GLASS = [0x35505e, 0x3f5560]; // window colors. About half of the windows go in the layer that lights up at night.
 // A place to build at: positions are across, up, toward the front.
 class Spot {
   constructor(layer, f, y = 0) { this.l = layer; this.x = f.x; this.z = f.z; this.c = Math.cos(f.h || 0); this.s = Math.sin(f.h || 0); this.y = y; }
   p(x, y, z) { return [this.x + x * this.c + z * this.s, this.y + y, this.z - x * this.s + z * this.c]; }
   box(x, y, z, w, h, d, color, top = color) { // y is the bottom
-    const a = w / 2, b = d / 2, q = (i, j, k) => this.p(x + i * a, y + j * h, z + k * b), L = this.l;
+    const a = w / 2, b = d / 2, q = (i, j, k) => this.p(x + i * a, y + j * h, z + k * b), n = Math.sin((this.x + x) * 12.9 + (this.z + z) * 78.2 + y * 3.7) * 437.5, L = this.l.lit && GLASS.includes(color) && n - Math.floor(n) < 0.55 ? this.l.lit : this.l;
     L.quad(q(-1, 0, 1), q(1, 0, 1), q(1, 1, 1), q(-1, 1, 1), color); L.quad(q(1, 0, -1), q(-1, 0, -1), q(-1, 1, -1), q(1, 1, -1), color);
     L.quad(q(1, 0, 1), q(1, 0, -1), q(1, 1, -1), q(1, 1, 1), color); L.quad(q(-1, 0, -1), q(-1, 0, 1), q(-1, 1, 1), q(-1, 1, -1), color);
     L.quad(q(-1, 1, 1), q(1, 1, 1), q(1, 1, -1), q(-1, 1, -1), top);
@@ -34,7 +35,7 @@ class Spot {
 }
 
 export function buildWorld(scene, S, text) {
-  const C = S.scenery(), fields = new Layer(scene, -9, false), water = new Layer(scene, -8, false), pads = new Layer(scene, -7, false), road = new Layer(scene, -6, false), lines = new Layer(scene, -5, false), solid = new Layer(scene, 0, true);
+  const C = S.scenery(), fields = new Layer(scene, -9, false), water = new Layer(scene, -8, false), pads = new Layer(scene, -7, false), road = new Layer(scene, -6, false), lines = new Layer(scene, -5, false), solid = new Layer(scene, 0, true), windows = solid.lit = new Layer(scene, 0, true, 0xffc56a);
   const at = (L, f) => new Spot(L, f), P = C.PLACES;
 
   /* prairie: a patchwork of fields with a green town in the middle */
@@ -130,7 +131,8 @@ export function buildWorld(scene, S, text) {
   for (const [name, x] of [['7th St', 680], ['8th St', 736], ['9th St', 792], ['10th St', 848], ['IL 26', 610]]) { const p = W(x - 8, 9.5), f = at(solid, p); f.box(0, 0, 0, 0.16, 3.6, 0.16, 0x8a9094); for (const h of [PI / 2, -PI / 2]) text(name, { ...p, h }, 0, 3.3, 0.1, 3.6, 0.9, '#0a6248', '#ffffff'); }
   for (const [name, z] of [['Thompson St', 414], ['Park Ave', 175], ['Marion St', 80], ['Peru St   US 6', 0], ['Crown St', -100], ['Central Ave', -198], ['Farnham St', -303], ['Washington St', -399], ['Hudson St', -550], ['Elm Pl   US 34', -701]]) { const p = W(10.5, z + 9.5), f = at(solid, p); f.box(0, 0, 0, 0.16, 3.6, 0.16, 0x8a9094); text(name, { ...p, h: 0 }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff'); text(name, { ...p, h: PI }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff'); }
 
-  const meshes = [fields, water, pads, road, lines, solid].flatMap(l => l.finish());
+  const meshes = [fields, water, pads, road, lines, solid, windows].flatMap(l => l.finish());
   let cx = 1e9, cz = 1e9; // squares hidden by the haze are switched off
-  return (x, z) => { if (Math.hypot(x - cx, z - cz) < 40) return; cx = x; cz = z; for (const m of meshes) m.visible = Math.hypot(m.userData.x - x, m.userData.z - z) < 960; };
+  const near = (x, z) => { if (Math.hypot(x - cx, z - cz) < 40) return; cx = x; cz = z; for (const m of meshes) m.visible = Math.hypot(m.userData.x - x, m.userData.z - z) < 960; };
+  near.windows = windows.material; return near;
 }
