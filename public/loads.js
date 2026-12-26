@@ -4,6 +4,10 @@ const CARGO = {
   home: ['Tractor parts', 'Bottled water', 'Mail and parcels', 'Furniture'],
   mill: ['Pine lumber', 'Plywood', 'Fence posts', 'Paper rolls'],
   port: ['Frozen fish', 'Oranges', 'Ice cream', 'Fresh produce'],
+  grain: ['Sweet corn', 'Soybeans', 'Seed corn', 'Livestock feed'],
+  dist: ['Appliances', 'Bicycles', 'Canned goods', 'Truck tires'],
+  market: ['Antiques', 'Baked goods', 'Garden supplies', 'Hardware'],
+  timber: ['Firewood', 'Roof trusses', 'Landscape stone', 'Log siding'],
 };
 export const siteOf = id => S.SITES.find(s => s.id === id);
 export function makeLoad(from, to, n) {
@@ -15,3 +19,7 @@ export function payFor(job, health, dock) {
   const grade = S.gradeDock(dock), lost = Math.round(job.pay * (100 - health) / 100);
   return { grade, lost, total: job.pay - lost + grade.bonus };
 }
+export const label = s => s.place ? `${s.name}, ${s.place}` : s.name;
+// Four loads for a depot's board, each to a different place.
+export const freshBoard = (from, n) => { const to = others(from); return [0, 1, 2, 3].map(i => makeLoad(from, to[(n + i) % to.length], n + i)); };
+export const nextLoad = (from, board, n) => { const free = others(from).filter(id => !board.some(o => o.to === id)); return makeLoad(from, free[n % free.length], n); };

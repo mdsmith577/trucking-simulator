@@ -1,9 +1,10 @@
 // Tamarack Haul company server. One Company object per trucking company:
 // it keeps the money, loads and log, and passes live truck positions between phones.
 import { DurableObject } from 'cloudflare:workers';
-import { makeLoad, others, payFor } from '../public/loads.js';
+import { freshBoard, nextLoad, payFor } from '../public/loads.js';
+import { SITES as DEPOTS } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = ['home', 'mill', 'port'], LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 3, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -33,7 +34,12 @@ export default {
 export class Company extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    ctx.blockConcurrencyWhile(async () => { this.c = await ctx.storage.get('company'); });
+    ctx.blockConcurrencyWhile(async () => { this.c = await ctx.storage.get('company'); if (this.c && this.c.map !== MAP) { this.boards(); await this.save(); } });
+  }
+
+  boards() { // new boards when the map grows. Money, stats and loads already on a truck are untouched.
+    this.c.offers = {}; for (const from of SITES) { this.c.offers[from] = freshBoard(from, this.c.n); this.c.n += 4; }
+    this.c.map = MAP;
   }
 
   async save() {
@@ -47,7 +53,7 @@ export class Company extends DurableObject {
     if (this.c) return { error: 'Try again' };
     const old = b.solo || {};
     this.c = { code, name: text(b.company, 22, 'Two Brothers Freight'), money: whole(old.money, 0, 1e7), runs: whole(old.runs, 0, 1e5), perfect: whole(old.perfect, 0, 1e5), n: 0, drivers: [], offers: {}, log: [] };
-    for (const from of SITES) this.c.offers[from] = [...others(from), others(from)[0]].map(to => makeLoad(from, to, this.c.n++));
+    this.boards();
     const me = this.hire(b);
     Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home' });
     this.note(me.name, 'started the company');
@@ -85,7 +91,7 @@ export class Company extends DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id });
     const missed = this.c.log.filter(l => l.at > d.seen && l.driver !== d.name && l.amount);
-    this.send(server, { t: 'hello', c: this.c, online: this.online(), missed });
+    this.send(server, { t: 'hello', v: MAP, c: this.c, online: this.online(), missed });
     this.tellAll();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -104,7 +110,7 @@ export class Company extends DurableObject {
       if (d.job) return this.send(ws, { t: 'state', c: this.c, online: this.online() });
       const board = this.c.offers[d.at], i = board.findIndex(o => o.id === m.id);
       if (i < 0) { this.send(ws, { t: 'no', why: 'That load was just taken. Pick another.' }); return this.send(ws, { t: 'state', c: this.c, online: this.online() }); }
-      const job = board[i]; board[i] = makeLoad(d.at, job.to, this.c.n++);
+      const job = board[i]; board.splice(i, 1); board.push(nextLoad(d.at, board, this.c.n++));
       const busy = this.c.drivers.find(o => o !== d && (o.job ? o.job.to === job.to : o.at === job.to)); // keep the two trucks out of the same bay
       if (busy) { const taken = busy.job ? busy.job.bay : busy.bay; if (taken) job.bay = taken === 1 ? 2 : 1; }
       d.job = job; await this.save(); this.tellAll();

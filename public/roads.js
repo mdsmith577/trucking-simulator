@@ -1,0 +1,154 @@
+// The road network: every road is drawn as a line, and crossings are found automatically.
+// Princeton follows the real street layout at half scale (from OpenStreetMap data).
+export const TOWN = { x: -2600, z: 35 };            // Main St and Peru St, Princeton
+const P = (x, z) => [TOWN.x + x, TOWN.z + z];       // east, south, in game meters
+const KIND = { loop: 6.5, highway: 6.5, main: 7, street: 5.5, interstate: 11, ramp: 5.5, lane: 5, local: 5 };
+const R = (x, y) => P(1964 + (x - 652) * 0.964, 2461 + (y - 487) * 0.964); // Timber Ridge, read off the real map
+export const CORNERS = [[-420, -260], [260, -300], [480, -40], [330, 320], [-60, 250], [-380, 330]];
+
+function round(pts, R, closed) {
+  const out = [], n = pts.length;
+  const toward = (a, b, r) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(r, d * 0.48) / d; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+  for (let i = 0; i < n; i++) {
+    if (!closed && (i === 0 || i === n - 1)) { out.push(pts[i]); continue; }
+    const c = pts[i], a = toward(c, pts.at(i - 1), R), b = toward(c, pts[(i + 1) % n], R);
+    for (let k = 0; k <= 12; k++) { const t = k / 12, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); }
+  }
+  if (closed) out.push(out[0]);
+  return out;
+}
+
+/* ---------- where Main Street passes over I-80 ---------- */
+const m1 = P(-60, -1040), m2 = P(-240, -1805), i1 = P(-800, -1440), i2 = P(400, -1585);
+const unit = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+const cut = (a, b, c, d) => { const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], k = r[0] * s[1] - r[1] * s[0]; if (Math.abs(k) < 1e-9) return null; return { t: ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / k, u: ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / k }; };
+const X = cut(m1, m2, i1, i2).t;
+const uM = unit(m1, m2), uI = unit(i1, i2);
+export const OVERPASS = { x: m1[0] + (m2[0] - m1[0]) * X, z: m1[1] + (m2[1] - m1[1]) * X, ux: uM[0], uz: uM[1], top: 6.4, flat: 22, end: 140 };
+const O = OVERPASS, onM = s => [O.x + uM[0] * s, O.z + uM[1] * s], onI = s => [O.x + uI[0] * s, O.z + uI[1] * s];
+const ramp = (i, m) => { const a = onI(i), b = onM(m); return [a, [a[0] * 0.4 + b[0] * 0.4 + O.x * 0.2, a[1] * 0.4 + b[1] * 0.4 + O.z * 0.2], b]; };
+// Height of the bridge under a truck at x,z facing h. Zero anywhere else, including on I-80 below it.
+export function deck(x, z, h = null) {
+  const dx = x - O.x, dz = z - O.z, s = Math.abs(dx * O.ux + dz * O.uz);
+  if (s > O.end || Math.abs(dx * O.uz - dz * O.ux) > 9.5) return 0;
+  if (h !== null && Math.abs(Math.sin(h) * O.ux + Math.cos(h) * O.uz) < 0.7) return 0;
+  const k = Math.min(1, (O.end - s) / (O.end - O.flat)); return O.top * k * k * (3 - 2 * k);
+}
+
+const street = (name, pts, kind = 'street', more = {}) => ({ name, pts, kind, r: 60, ...more });
+const roads = [
+  street('Tamarack Loop', CORNERS, 'loop', { closed: true, r: 85 }),
+  // state and US routes
+  street('Main St', [P(-60, 645), P(-22, 480), P(0, 414), P(0, -860), P(-14, -915), m1, m2], 'main', { r: 45, over: 'I-80' }),
+  street('US 6', [P(0, 0), P(620, 0), P(2203, 0)], 'highway'),
+  street('Peru St', [P(0, 0), P(-420, 12), P(-620, 110), P(-800, 170)], 'main'),
+  street('Elm Pl', [P(0, -701), P(400, -701), P(490, -745), P(760, -1050)], 'highway', { label: 'US 34' }),
+  street('Bureau Valley Pkwy', [P(610, 0), P(610, 235), P(632, 300), P(700, 365), P(880, 600), P(1018, 883), P(1018, 1268), P(1230, 1519), R(326, 62), R(415, 147), R(515, 227), R(640, 312), R(865, 468), R(920, 520), R(1090, 715), R(1140, 760), P(2520, 2784)], 'highway', { label: 'IL 26', r: 110 }),
+  street('6th St', [P(646, 314), P(612, 345), P(610, 414)], 'street', { r: 30 }),
+  // east side of town, off US 6
+  street('7th St', [P(680, 0), P(680, 110), P(708, 110)], 'local', { r: 24 }), street('8th St', [P(736, 0), P(736, 110), P(708, 110)], 'local', { r: 24 }),
+  street('9th St', [P(792, 0), P(792, 160), P(820, 160)], 'local', { r: 24 }), street('10th St', [P(848, 0), P(848, 160), P(820, 160)], 'local', { r: 24 }), street('Marion St', [P(610, 62), P(680, 62)], 'local'),
+  // Timber Ridge
+  street('Timber Ridge Rd', [R(865, 468), R(812, 525), R(799, 590), R(818, 670), R(850, 715), R(848, 745), R(820, 768), R(788, 782), R(792, 815)], 'local'),
+  street('Timber Ridge Cir', [R(848, 745), R(955, 771)], 'local'), street('Timber Ridge Cir', [R(882, 753), R(893, 815), R(934, 851)], 'local'), street('Timber Ridge Dr', [R(774, 540), R(864, 563)], 'local'),
+  street('Ridgefield Rd', [R(865, 468), R(878, 447), R(876, 410), R(888, 375), R(868, 348), R(835, 333), R(790, 338), R(750, 297), R(722, 294), R(682, 341)], 'local', { r: 26 }), street('Ridgefield Rd', [R(878, 447), R(965, 464), R(990, 446)], 'local', { r: 20 }),
+  street('Sherwood Glen Dr', [R(637, 310), R(623, 370), R(632, 405), R(623, 440), R(623, 487), R(590, 545), R(570, 595), R(566, 640), R(592, 682)], 'local'), street('Nottingham Dr', [R(623, 487), R(632, 520), R(631, 575), R(655, 614)], 'local'), street('Saxon Dr', [R(570, 595), R(631, 572)], 'local'),
+  street('Fairway Dr', [R(515, 227), R(490, 255), R(493, 320), R(502, 385), R(525, 402), R(584, 402)], 'local', { r: 26 }),
+  street('Deerfield Rd', [R(515, 227), R(540, 199), R(590, 217), R(675, 214), R(740, 199), R(835, 201), R(851, 180), R(821, 121)], 'local', { r: 26 }), street('Deerfield Rd', [R(678, 214), R(693, 147)], 'local'),
+  street('Timberline Rd', [R(415, 147), R(460, 104), R(520, 94), R(570, 94), R(592, 116)], 'local', { r: 26 }),
+  street('I-80', [P(-930, -1424), i1, i2, P(1100, -1480), P(1700, -1010), P(2050, -500), P(2203, -275)], 'interstate', { r: 260 }),
+  ...[[-265, 175], [265, 175], [-215, -175], [215, -175]].map(([i, m]) => street('I-80 ramp', ramp(i, m), 'ramp', { r: 60, label: i > 0 ? 'I-80 East' : 'I-80 West' })),
+  street('Covered Bridge Rd', [onM(235), P(-420, onM(235)[1] - TOWN.z - 6), P(-640, onM(235)[1] - TOWN.z - 10)], 'lane', { bridge: true }),
+  // courthouse square
+  street('Park Ave', [P(0, 175), P(62, 175), P(62, 245), P(0, 245)], 'lane', { r: 16 }), street('Park Ave', [P(0, 175), P(-62, 175), P(-62, 245), P(0, 245)], 'lane', { r: 16 }),
+  street('Park Ave', [P(62, 210), P(610, 210)]), street('Park Ave', [P(-62, 210), P(-305, 210)]),
+  // cross streets
+  street('Thompson St', [P(-103, 414), P(610, 414)]), street('Marion St', [P(-103, 80), P(205, 80)]), street('Crown St', [P(-305, -100), P(205, -100)]),
+  street('Central Ave', [P(-305, -198), P(410, -198)]), street('Farnham St', [P(-305, -303), P(205, -303)]), street('Washington St', [P(-214, -399), P(205, -399)]),
+  street('Hudson St', [P(-214, -550), P(205, -550)]),
+  // north and south
+  street('First St', [P(-103, 414), P(-103, -550)]), street('Gosse Blvd', [P(-305, 210), P(-305, -303)]), street('Knox St', [P(-214, -303), P(-214, -550)]),
+  street('Church St', [P(103, 414), P(103, -701)]), street('Euclid Ave', [P(205, 414), P(205, -701)]), street('5th St', [P(410, 414), P(410, -198)]),
+];
+
+/* ---------- find crossings and split the roads into a network ---------- */
+export const NODES = [], EDGES = [];
+{
+  const lines = roads.map(r => ({ r, p: round(r.pts, r.r, r.closed), cuts: [] }));
+  const near = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))), x = a[0] + dx * t, z = a[1] + dz * t; return { t, x, z, d: Math.hypot(p[0] - x, p[1] - z) }; };
+  for (const l of lines) { l.s = [0]; for (let i = 1; i < l.p.length; i++) l.s.push(l.s[i - 1] + Math.hypot(l.p[i][0] - l.p[i - 1][0], l.p[i][1] - l.p[i - 1][1])); l.len = l.s.at(-1); l.box = [0, 1].map(k => [Math.min(...l.p.map(q => q[k])) - 10, Math.max(...l.p.map(q => q[k])) + 10]); }
+  const apart = (a, b) => [0, 1].some(k => a.box[k][0] > b.box[k][1] || b.box[k][0] > a.box[k][1]);
+  for (const a of lines) for (const b of lines) {
+    if (a === b || apart(a, b)) continue;
+    if (!a.r.closed) for (const end of [0, a.p.length - 1]) { // a road that ends on another road joins it
+      let best = null; for (let j = 1; j < b.p.length; j++) { const q = near(a.p[end], b.p[j - 1], b.p[j]); if (q.d < 9 && (!best || q.d < best.d)) best = { ...q, s: b.s[j - 1] + (b.s[j] - b.s[j - 1]) * q.t }; }
+      if (best) b.cuts.push([best.s, best.x, best.z]);
+    }
+    if (lines.indexOf(a) > lines.indexOf(b) || a.r.over === b.r.name || b.r.over === a.r.name) continue;
+    for (let i = 1; i < a.p.length; i++) for (let j = 1; j < b.p.length; j++) { const q = cut(a.p[i - 1], a.p[i], b.p[j - 1], b.p[j]); if (q && q.t >= 0 && q.t <= 1 && q.u >= 0 && q.u <= 1) { const x = a.p[i - 1][0] + (a.p[i][0] - a.p[i - 1][0]) * q.t, z = a.p[i - 1][1] + (a.p[i][1] - a.p[i - 1][1]) * q.t; a.cuts.push([a.s[i - 1] + (a.s[i] - a.s[i - 1]) * q.t, x, z]); b.cuts.push([b.s[j - 1] + (b.s[j] - b.s[j - 1]) * q.u, x, z]); } }
+  }
+  const node = (x, z) => { let n = NODES.find(q => Math.hypot(q.x - x, q.z - z) < 10); if (!n) { n = { i: NODES.length, x, z, edges: [] }; NODES.push(n); } return n; };
+  for (const l of lines) for (const c of l.cuts) node(c[1], c[2]);
+  for (const l of lines) {
+    const cuts = [[0, ...l.p[0]], ...l.cuts, [l.len, ...l.p.at(-1)]].sort((a, b) => a[0] - b[0]).filter((c, i, all) => !i || c[0] - all[i - 1][0] > 10);
+    if (l.len - cuts.at(-1)[0] > 0.1) cuts[cuts.length - 1] = [l.len, ...l.p.at(-1)];
+    if (l.r.closed && l.cuts.length) { cuts.pop(); cuts.shift(); cuts.push([cuts[0][0] + l.len, cuts[0][1], cuts[0][2]]); } if (0) cuts.shift();
+    const at = s0 => { const s = s0 > l.len ? s0 - l.len : s0; let i = 1; while (i < l.s.length - 1 && l.s[i] < s) i++; const k = (s - l.s[i - 1]) / (l.s[i] - l.s[i - 1] || 1); return { x: l.p[i - 1][0] + (l.p[i][0] - l.p[i - 1][0]) * k, z: l.p[i - 1][1] + (l.p[i][1] - l.p[i - 1][1]) * k }; };
+    for (let i = 1; i < cuts.length; i++) {
+      const a = node(cuts[i - 1][1], cuts[i - 1][2]), b = node(cuts[i][1], cuts[i][2]), s0 = cuts[i - 1][0], s1 = cuts[i][0], n = Math.max(2, Math.round((s1 - s0) / 4)), pts = [];
+      for (let k = 0; k <= n; k++) pts.push(at(s0 + (s1 - s0) * k / n));
+      pts[0] = { x: a.x, z: a.z }; pts[n] = { x: b.x, z: b.z };
+      let s = 0; pts.forEach((q, k) => { if (k) s += Math.hypot(q.x - pts[k - 1].x, q.z - pts[k - 1].z); q.s = s; });
+      const e = { i: EDGES.length, a, b, pts, len: s, name: l.r.name, label: l.r.label || l.r.name, kind: l.r.kind, half: KIND[l.r.kind], bridge: l.r.bridge };
+      EDGES.push(e); a.edges.push(e); b.edges.push(e);
+    }
+  }
+}
+
+/* ---------- nearest road, using a grid so it stays quick ---------- */
+const CELL = 50, grid = new Map(), key = (i, j) => i * 100003 + j;
+for (const e of EDGES) e.pts.forEach((p, k) => { const c = key(Math.floor(p.x / CELL), Math.floor(p.z / CELL)); (grid.get(c) || grid.set(c, []).get(c)).push([e, k]); });
+export function nearestRoad(x, z, h = null, line = 0) { // line: how much to favor the road the truck is lined up with
+  const i = Math.floor(x / CELL), j = Math.floor(z / CELL); let best = null, score = 1e9;
+  const look = r => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (r > 1 && Math.max(Math.abs(a), Math.abs(b)) < r) continue; for (const [e, k] of grid.get(key(i + a, j + b)) || []) { const p = e.pts[k]; let d = Math.hypot(p.x - x, p.z - z); if (d > score) continue; if (h !== null) { const q = e.pts[k ? k - 1 : 1], l = Math.hypot(p.x - q.x, p.z - q.z) || 1, along = Math.abs((p.x - q.x) * Math.sin(h) + (p.z - q.z) * Math.cos(h)) / l; if (line) d += line * (1 - along); else if (along < 0.6) d += 9; } if (d < score) { score = d; best = [e, k]; } } } };
+  look(1); for (let r = 2; !best && r < 60; r++) look(r);
+  if (!best) return { e: EDGES[0], off: 0, d: 1e4, over: 1e4, x: EDGES[0].pts[0].x, z: EDGES[0].pts[0].z };
+  const [e, k] = best; let out = null;
+  for (const m of [k, k + 1]) { const a = e.pts[m - 1], b = e.pts[m]; if (!a || !b) continue; const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz); if (!out || d < out.d) { const l = Math.hypot(dx, dz) || 1; out = { e, k: m, off: a.s + (b.s - a.s) * t, d, over: d - e.half, x: px, z: pz, dx: dx / l, dz: dz / l }; } }
+  return out;
+}
+
+/* ---------- routes ---------- */
+const plans = new Map();
+export function plan(place) { // distance from every crossing to a place that has .e and .off
+  if (plans.has(place.id)) return plans.get(place.id);
+  const cost = NODES.map(() => Infinity), dist = NODES.map(() => Infinity), via = NODES.map(() => null), todo = new Set();
+  const hard = { street: 1.35, lane: 1.8, local: 1.6 }, set = (n, c, d, e) => { if (c < cost[n.i]) { cost[n.i] = c; dist[n.i] = d; via[n.i] = e; todo.add(n); } };
+  set(place.e.a, place.off, place.off, place.e); set(place.e.b, place.e.len - place.off, place.e.len - place.off, place.e);
+  while (todo.size) { let n = null; for (const q of todo) if (!n || cost[q.i] < cost[n.i]) n = q; todo.delete(n); for (const e of n.edges) if (!e.bridge) set(e.a === n ? e.b : e.a, cost[n.i] + e.len * (hard[e.kind] || 1) + 18, dist[n.i] + e.len, e); }
+  const out = { dist, cost, via }; plans.set(place.id, out); return out;
+}
+export function route(t, place) {
+  const { dist, cost, via } = plan(place), n = nearestRoad(t.x, t.z, t.h, 60), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => face * f < -0.35 ? 90 : 0;
+  const ways = [{ dir: -1, left: n.off + dist[n.e.a.i], cost: n.off + cost[n.e.a.i] + wrong(-1) }, { dir: 1, left: n.e.len - n.off + dist[n.e.b.i], cost: n.e.len - n.off + cost[n.e.b.i] + wrong(1) }];
+  if (n.e === place.e) { const gap = place.off - n.off, dir = Math.sign(gap) || 1; ways.push({ dir, left: Math.abs(gap), cost: Math.abs(gap) + wrong(dir), direct: true }); }
+  ways.sort((a, b) => a.cost - b.cost);
+  const { dir, left, direct } = ways[0], back = wrong(dir) > 0 && n.over < 6;
+  // walk along the route to find the point to aim at and the next turn
+  let e = n.e, d = dir, s = n.off, gone = 0, aim = null, turn = null;
+  const AHEAD = 30 + Math.abs(t.v || 0) * 1.1;
+  for (let hop = 0; hop < 30; hop++) {
+    const last = direct || (hop && e === place.e && Math.abs(gone + Math.abs(place.off - s) - left) < 40), stop = last ? place.off : d > 0 ? e.len : 0, run = Math.abs(stop - s);
+    if (!aim && gone + run >= AHEAD) aim = along(e, s + d * (AHEAD - gone));
+    if (last) break;
+    gone += run; const node = d > 0 ? e.b : e.a, nextE = via[node.i]; if (!nextE) break;
+    const nd = nextE.a === node ? 1 : -1, inn = heading(e, d > 0 ? e.len : 0, d, -1), out = heading(nextE, nd > 0 ? 0 : nextE.len, nd, 1), bend = Math.atan2(Math.sin(out - inn), Math.cos(out - inn));
+    if (!turn && Math.abs(bend) > 0.45) turn = { in: gone, side: bend > 0 ? 'Left' : 'Right', on: nextE.kind === 'ramp' && e.kind === 'interstate' ? 'Exit 56' : nextE.label, bend };
+    e = nextE; d = nd; s = nd > 0 ? 0 : nextE.len;
+    if (aim && (turn || gone > 900)) break;
+  }
+  return { left, dir, aim: aim || { x: place.ix, z: place.iz }, turn, back, road: n.e.label };
+}
+function along(e, s) { s = Math.max(0, Math.min(e.len, s)); let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < s) i++; const a = e.pts[i - 1], b = e.pts[i], k = (s - a.s) / (b.s - a.s || 1); return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }; }
+const heading = (e, s, d, side) => { const p = along(e, s), q = along(e, s + d * side * 14); return side > 0 ? Math.atan2(q.x - p.x, q.z - p.z) : Math.atan2(p.x - q.x, p.z - q.z); };
+export const distance = (a, b) => { const p = plan(b); return a.e === b.e ? Math.abs(a.off - b.off) : a.off + p.cost[a.e.a.i] < a.e.len - a.off + p.cost[a.e.b.i] ? a.off + p.dist[a.e.a.i] : a.e.len - a.off + p.dist[a.e.b.i]; };

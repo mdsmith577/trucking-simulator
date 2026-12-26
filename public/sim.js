@@ -1,62 +1,33 @@
 // World layout and truck physics. No graphics in here, so it can be tested on its own.
 // Headings: forward = (sin h, cos h) in x,z. Turning right makes h smaller.
 
-export const REGION = 'Tamarack Basin';
-export const WHEELBASE = 5, TRAILER = 9.5, TRAILER_REAR = 12, DOCK_Z = 62, ROAD_HALF = 6.5;
+import { CORNERS, EDGES, TOWN, deck, nearestRoad, distance, route as findRoute } from './roads.js';
+import * as Scene from './scenery.js';
+export { deck, nearestRoad, EDGES, TOWN };
+export const WHEELBASE = 5, TRAILER = 9.5, TRAILER_REAR = 12, DOCK_Z = 62;
 const JACKKNIFE = 1.3;
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-/* ---------- road: a closed loop with rounded corners ---------- */
-const CORNERS = [[-420, -260], [260, -300], [480, -40], [330, 320], [-60, 250], [-380, 330]];
-export const ROAD = [];
-{
-  const n = CORNERS.length, R = 85, raw = [];
-  for (let i = 0; i < n; i++) {
-    const p = CORNERS.at(i - 1), c = CORNERS[i], q = CORNERS[(i + 1) % n];
-    const toward = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) / d * R, a[1] + (b[1] - a[1]) / d * R]; };
-    const a = toward(c, p), b = toward(c, q);
-    for (let k = 0; k <= 16; k++) {
-      const t = k / 16, u = 1 - t;
-      raw.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
-    }
-  }
-  // resample about every 4 m
-  let s = 0;
-  for (let i = 0; i < raw.length; i++) {
-    const a = raw[i], b = raw[(i + 1) % raw.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const m = Math.max(1, Math.round(d / 4));
-    for (let k = 0; k < m; k++) ROAD.push({ x: a[0] + (b[0] - a[0]) * k / m, z: a[1] + (b[1] - a[1]) * k / m, s: s + d * k / m });
-    s += d;
-  }
-  ROAD.length_m = s;
-}
-export const LOOP = ROAD.length_m;
-
-export function nearestRoad(x, z) {
-  let best = 1e9, bi = 0;
-  for (let i = 0; i < ROAD.length; i++) { const p = ROAD[i], d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) { best = d; bi = i; } }
-  return { i: bi, d: Math.sqrt(best), s: ROAD[bi].s };
-}
-
-/* ---------- three depots, each beside a straight piece of road ---------- */
-const site = (id, name, kind, edge, color) => {
+/* ---------- depots, each beside a straight piece of road ---------- */
+const loop = (id, name, edge, color) => {
   const p = CORNERS[edge], q = CORNERS[(edge + 1) % CORNERS.length];
   const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2;
   let nx = q[1] - p[1], nz = -(q[0] - p[0]); const l = Math.hypot(nx, nz); nx /= l; nz /= l;
   if (nx * (x - 40) + nz * (z - 20) < 0) { nx = -nx; nz = -nz; }
-  return { id, name, kind, x, z, h: Math.atan2(nx, nz), color };
+  return { id, name, x, z, h: Math.atan2(nx, nz), color };
 };
+const town = (id, name, x, z, east, color) => { const n = nearestRoad(TOWN.x + x, TOWN.z + z), k = (n.dz > 0 ? 1 : -1) * (east ? 1 : -1); return { id, name, place: 'Princeton', x: n.x, z: n.z, h: Math.atan2(n.dz * k, -n.dx * k), color }; };
 export const SITES = [
-  site('home', 'Pine Hollow Depot', 'Home yard', 0, 0x3d6f8e),
-  site('mill', 'Copper Ridge Mill', 'Lumber', 2, 0xb5532f),
-  site('port', 'Port Ansel Cold Dock', 'Groceries', 4, 0x2f7f86),
+  loop('home', 'Pine Hollow Depot', 0, 0x3d6f8e), loop('mill', 'Copper Ridge Mill', 2, 0xb5532f), loop('port', 'Port Ansel Cold Dock', 4, 0x2f7f86),
+  town('grain', 'Prairie Grain Elevator', -36, -972, false, 0xc08a2e), town('dist', 'I-80 Freight Center', -104, -1228, true, 0x4a5d8a), town('market', 'Main Street Market', 103, 146, true, 0x8a3f36),
+  town('timber', 'Timber Ridge Supply', 2083, 2383, false, 0x5d7a3a),
 ];
 export const BAYS = [-18, -6, 6, 18];
 export const toWorld = (s, x, z) => ({ x: s.x + x * Math.cos(s.h) + z * Math.sin(s.h), z: s.z - x * Math.sin(s.h) + z * Math.cos(s.h) });
 export const toLocal = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return { x: dx * Math.cos(s.h) - dz * Math.sin(s.h), z: dx * Math.sin(s.h) + dz * Math.cos(s.h) }; };
-for (const s of SITES) s.s = nearestRoad(s.x, s.z).s;
+for (const s of SITES) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
 
 // Solid boxes inside a depot: [minX, maxX, minZ, maxZ]
 export const BOXES = [
@@ -67,16 +38,8 @@ export const BOXES = [
 ];
 export const inYard = (x, z) => { for (const s of SITES) { const p = toLocal(s, x, z); if (Math.abs(p.x) < 42 && p.z > -2 && p.z < 88) return s; } return null; };
 
-/* ---------- trees, placed the same way on every phone ---------- */
-let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-export const TREES = [];
-for (let tries = 0; TREES.length < 620 && tries < 6000; tries++) {
-  const x = -640 + rnd() * 1340, z = -540 + rnd() * 1120, near = nearestRoad(x, z).d;
-  if (near < 17) continue;
-  if (near > 60 && rnd() < 0.45) continue;
-  if (SITES.some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < 50 && p.z > -26 && p.z < 98; })) continue;
-  TREES.push({ x, z, r: 0.8, size: 0.75 + rnd() * 0.8, tint: rnd() });
-}
+let ready = false; // scenery is only worked out when a truck needs it, so the server starts fast
+export const scenery = () => { if (!ready) { ready = true; Scene.build(SITES, toLocal); } return Scene; };
 
 /* ---------- truck ---------- */
 export function newTruck(siteId = 'home', lane = 0) {
@@ -97,14 +60,15 @@ const POINTS = t => [
   trailerAt(t, -8, 1.25), trailerAt(t, -8, -1.25), trailerAt(t, -TRAILER_REAR, 1.25), trailerAt(t, -TRAILER_REAR, -1.25), trailerAt(t, -TRAILER_REAR, 0),
 ];
 export function hits(t) {
-  for (const p of POINTS(t)) {
-    if (Math.abs(p.x - 30) > 740 || Math.abs(p.z - 20) > 640) return 'edge';
+  scenery();
+  const up = [deck(t.x, t.z, t.h) > 1, deck(t.x, t.z, t.th) > 1], pts = POINTS(t);
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (p.x < -3620 || p.x > 770 || p.z < -1880 || p.z > 2930) return 'edge';
     const s = inYard(p.x, p.z);
-    if (s) {
-      const q = toLocal(s, p.x, p.z);
-      for (const b of BOXES) if (q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]) return 'building';
-    }
-    for (const k of TREES) if (Math.abs(k.x - p.x) < 1 && Math.abs(k.z - p.z) < 1) return 'tree';
+    if (s) { const q = toLocal(s, p.x, p.z); for (const b of BOXES) if (q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]) return 'building'; }
+    const hit = Scene.solidAt(p.x, p.z, up[i < 4 ? 0 : 1]); if (hit) return hit;
+    if (Scene.treeAt(p.x, p.z)) return 'tree';
   }
   return null;
 }
@@ -115,7 +79,7 @@ const inside = (t, p) => {
   const part = (h, a, b) => { const f = dx * Math.sin(h) + dz * Math.cos(h), s = dx * Math.cos(h) - dz * Math.sin(h); return Math.abs(s) < 1.2 && f > a && f < b; };
   return part(t.h, 1.5, 6.2) || part(t.th, -TRAILER_REAR, 1);
 };
-export const overlap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 30 && (POINTS(a).some(p => inside(b, p)) || POINTS(b).some(p => inside(a, p)));
+export const overlap = (a, b) => Math.abs(deck(a.x, a.z, a.h) - deck(b.x, b.z, b.h)) < 3 && Math.hypot(a.x - b.x, a.z - b.z) < 30 && (POINTS(a).some(p => inside(b, p)) || POINTS(b).some(p => inside(a, p)));
 
 // Turns the thumb position (-1 left, 1 right) into a front wheel angle.
 export function wheelAngle(t, thumb, easy) {
@@ -135,7 +99,7 @@ export function step(t, input, dt, easy, mates = []) {
   const target = wheelAngle(t, input.steer, easy), rate = (t.gear < 0 && easy ? 1.6 : 1.3) * dt;
   t.steer += clamp(target - t.steer, -rate, rate);
 
-  const yard = inYard(t.x, t.z), paved = yard || nearestRoad(t.x, t.z).d < ROAD_HALF + 1.2;
+  const yard = inYard(t.x, t.z), paved = yard || nearestRoad(t.x, t.z, t.h).over < 1.8;
   const heavy = 1 - 0.25 * t.load, speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear;
   let a = 0;
   const wrongWay = t.v * t.gear < -0.05;
@@ -181,11 +145,14 @@ export function gradeDock(d) {
   return { name: 'Docked', bonus: 0 };
 }
 
-// Shortest way round the loop to a depot: distance left and which way to go.
-export function route(t, s) {
-  const near = nearestRoad(t.x, t.z), ahead = ((s.s - near.s) % LOOP + LOOP) % LOOP;
-  const dir = ahead <= LOOP / 2 ? 1 : -1, left = dir > 0 ? ahead : LOOP - ahead;
-  const j = ((near.i + dir * 12) % ROAD.length + ROAD.length) % ROAD.length;
-  return { left, dir, aim: left < 45 ? toWorld(s, 0, 30) : ROAD[j] };
+export const route = (t, s) => findRoute(t, s);
+export const roadBetween = (a, b) => distance(a, b);
+// A clear spot on the nearest road, facing the right way.
+export function towSpot(t, goal) {
+  const n = nearestRoad(t.x, t.z), fits = (e, off, dir) => { let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < off) i++; const a = e.pts[i - 1], b = e.pts[i], h = Math.atan2((b.x - a.x) * dir, (b.z - a.z) * dir), o = e.half / 2; const c = { x: a.x - Math.cos(h) * o, z: a.z + Math.sin(h) * o, h, th: h, v: 0, steer: 0, gear: 1 }; return hits(c) ? null : c; };
+  const dir = goal ? route({ ...t, v: 0 }, goal).dir : 1, tries = [];
+  for (let k = 0; k < 40; k++) for (const g of [1, -1]) tries.push([n.e, n.off + g * k * 6, dir]);
+  for (const e of [...EDGES].filter(e => e !== n.e && !e.bridge).sort((a, b) => Math.hypot(a.pts[0].x - t.x, a.pts[0].z - t.z) - Math.hypot(b.pts[0].x - t.x, b.pts[0].z - t.z)).slice(0, 12)) for (let k = 14; k < e.len - 14; k += 9) tries.push([e, k, 1]);
+  for (const [e, off, d] of tries) { if (off < 8 || off > e.len - 8 || e.bridge) continue; const c = fits(e, off, d); if (c) return c; }
+  return newTruck(goal?.id || 'home');
 }
-export const roadBetween = (a, b) => { const d = Math.abs(a.s - b.s); return Math.min(d, LOOP - d); };

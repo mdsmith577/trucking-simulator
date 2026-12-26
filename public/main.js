@@ -1,6 +1,7 @@
 import * as T from './three.module.min.js';
 import * as S from './sim.js';
-import { makeLoad, others, payFor, siteOf } from './loads.js';
+import { freshBoard, label, payFor, siteOf } from './loads.js';
+import { buildWorld } from './world.js';
 import * as Net from './net.js';
 
 const $ = id => document.getElementById(id);
@@ -10,12 +11,14 @@ const touch = matchMedia('(pointer:coarse)').matches;
 const KEY = 'tamarack-haul-1';
 const PAINT = ['#c8322b', '#1f5fa8', '#e8a317', '#2c7a4b', '#26292e', '#7a3f8f'];
 let G = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, saver: false, seen: {}, code: null, me: null, pending: null };
+const MAP = 3; // goes up when the map changes, so both phones stay on the same one
 let C = null; // the shared company, as last heard from the server
 try { G = { ...G, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* play without saving */ }
 try { if (G.code) C = JSON.parse(localStorage.getItem(KEY + '-company')); } catch { /* it arrives again on connect */ }
 const save = () => { G.truck = { ...t, v: 0 }; try { localStorage.setItem(KEY, JSON.stringify(G)); } catch { /* storage is off */ } };
 let t = G.truck || S.newTruck(G.at);
 t.gear ||= 1;
+if (window.TAMARACK_PREVIEW && !G.code && !G.job && !G.seen.preview) { G.at = window.TAMARACK_PREVIEW; t = S.newTruck(G.at); G.seen.preview = 1; } // a private preview can start in a new town
 
 /* ---------- scene ---------- */
 const renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
@@ -34,53 +37,25 @@ sun.shadow.bias = -0.0015;
 scene.add(sun, sun.target);
 
 const mat = (color, extra) => new T.MeshLambertMaterial({ color, flatShading: true, ...extra });
-const M = { asphalt: mat(0x555a5e), lot: mat(0x8b8f8e), white: mat(0xf4f4ee), yellow: mat(0xf2c230), dark: mat(0x22262a), chrome: mat(0xcfd6da), wall: mat(0xe9e6dc), glass: mat(0x35505e), wood: mat(0x8a6a48), tire: mat(0x1b1d1f) };
+const M = { asphalt: mat(0x555a5e), lot: mat(0x8b8f8e, { depthWrite: false }), white: mat(0xf4f4ee), yellow: mat(0xf2c230), dark: mat(0x22262a), chrome: mat(0xcfd6da), wall: mat(0xe9e6dc), glass: mat(0x35505e), wood: mat(0x8a6a48), tire: mat(0x1b1d1f) };
 const box = (w, h, d, m, x = 0, y = 0, z = 0, parent, cast = true) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; parent?.add(o); return o; };
 
-/* ground, fields and road */
-{
-  const ground = new T.Mesh(new T.PlaneGeometry(4000, 4000), mat(0x9fb765)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  const flat = (w, d, c, x, z, r, y = 0.03) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), mat(c, { polygonOffset: true, polygonOffsetFactor: -1 })); o.rotation.set(-Math.PI / 2, 0, r); o.position.set(x, y, z); o.receiveShadow = true; scene.add(o); };
-  flat(210, 130, 0xd9bf62, -190, -80, 0.1); flat(170, 110, 0xc4a94f, 40, -110, -0.2); flat(190, 120, 0xb7c46a, 190, 90, 0.4); flat(160, 130, 0xd2b75a, -250, 130, 0.25); flat(150, 90, 0x86a552, 40, 90, 0.05);
-  // the bay behind Port Ansel
-  const p = siteOf('port'), w = S.toWorld(p, 0, 420); flat(1500, 560, 0x4d9db5, w.x, w.z, p.h, 0.05);
-
-  const ribbon = (from, to, m, y) => {
-    const v = [], ix = [], n = S.ROAD.length;
-    for (let i = 0; i <= n; i++) { const a = S.ROAD[i % n], b = S.ROAD[(i + 1) % n], c = S.ROAD[(i + n - 1) % n], dx = b.x - c.x, dz = b.z - c.z, l = Math.hypot(dx, dz); for (const o of [from, to]) v.push(a.x + dz / l * o, y, a.z - dx / l * o); if (i < n) { const k = i * 2; ix.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals();
-    const o = new T.Mesh(g, m.clone()); o.material.side = T.DoubleSide; o.receiveShadow = true; scene.add(o);
-  };
-  ribbon(-S.ROAD_HALF, S.ROAD_HALF, M.asphalt, 0.09);
-  ribbon(-S.ROAD_HALF + 0.5, -S.ROAD_HALF + 0.75, M.white, 0.13); ribbon(S.ROAD_HALF - 0.75, S.ROAD_HALF - 0.5, M.white, 0.13);
-  const dash = new T.InstancedMesh(new T.BoxGeometry(0.28, 0.02, 3.4), M.yellow, Math.floor(S.ROAD.length / 2)), o = new T.Object3D();
-  for (let i = 0; i < dash.count; i++) { const a = S.ROAD[i * 2], b = S.ROAD[(i * 2 + 1) % S.ROAD.length]; o.position.set(a.x, 0.14, a.z); o.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); o.updateMatrix(); dash.setMatrixAt(i, o.matrix); }
-  scene.add(dash);
-}
-
-/* trees, hills, barns */
-{
-  const n = S.TREES.length, o = new T.Object3D(), c = new T.Color();
-  const low = new T.InstancedMesh(new T.ConeGeometry(2.7, 5.5, 7), mat(0xffffff), n), high = new T.InstancedMesh(new T.ConeGeometry(1.9, 4.8, 7), mat(0xffffff), n), trunk = new T.InstancedMesh(new T.CylinderGeometry(0.35, 0.45, 2.2, 5), M.wood, n);
-  S.TREES.forEach((k, i) => {
-    c.setHSL(0.3 + k.tint * 0.11, 0.34, 0.25 + k.tint * 0.09);
-    for (const [m, y] of [[low, 4.2], [high, 7.6], [trunk, 1]]) { o.position.set(k.x, y * k.size, k.z); o.scale.setScalar(k.size); o.rotation.y = k.tint * 6; o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (m !== trunk) m.setColorAt(i, c); }
-  });
-  for (const m of [low, high, trunk]) { m.castShadow = true; m.frustumCulled = false; scene.add(m); }
-  for (let i = 0; i < 26; i++) {
-    const a = i / 26 * Math.PI * 2, d = 980 + (i * 37 % 11) * 22, h = 110 + (i * 53 % 17) * 11, x = 30 + Math.cos(a) * d, z = 20 + Math.sin(a) * d;
-    const p = siteOf('port'); if (S.toLocal(p, x, z).z > 330) continue; // keep the bay open
-    const hill = new T.Mesh(new T.ConeGeometry(190 + (i * 29 % 13) * 9, h, 6), mat(i % 2 ? 0x6f9a7c : 0x7fa58c, { fog: false })); hill.position.set(x, h / 2 - 6, z); hill.rotation.y = i; scene.add(hill);
-  }
-  for (const [x, z, r] of [[-120, -30, 0.3], [150, 40, 1.2], [-230, 60, 2.1], [70, 150, 0.7]]) {
-    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = r; box(10, 6, 14, mat(0xa83c2e), 0, 3, 0, g);
-    const roof = new T.Mesh(new T.CylinderGeometry(6.2, 6.2, 14.6, 3), M.chrome); roof.rotation.set(Math.PI / 2, Math.PI / 6 * 3, 0); roof.scale.set(1, 1, 0.55); roof.position.y = 7.4; g.add(roof);
-    const silo = new T.Mesh(new T.CylinderGeometry(2.2, 2.2, 12, 10), M.chrome); silo.position.set(9, 6, -3); silo.castShadow = true; g.add(silo); scene.add(g);
-  }
+/* open ground follows the truck; everything else is drawn in world.js */
+const ground = new T.Mesh(new T.PlaneGeometry(4200, 4200), mat(0x9fb765, { depthWrite: false })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -10; scene.add(ground);
+for (let i = 0; i < 26; i++) {
+  const a = i / 26 * Math.PI * 2, d = 980 + (i * 37 % 11) * 22, h = 110 + (i * 53 % 17) * 11, x = 30 + Math.cos(a) * d, z = 20 + Math.sin(a) * d;
+  if (S.toLocal(siteOf('port'), x, z).z > 330 || x < -700 || S.nearestRoad(x, z).d < 330) continue; // keep the bay and the prairie open
+  const hill = new T.Mesh(new T.ConeGeometry(190 + (i * 29 % 13) * 9, h, 6), mat(i % 2 ? 0x6f9a7c : 0x7fa58c, { fog: false })); hill.position.set(x, h / 2 - 6, z); hill.rotation.y = i; scene.add(hill);
 }
 
 const labelTexture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return x; };
 const fitText = (g, s, w, size) => { do g.font = `900 ${size}px Overpass, Arial, sans-serif`; while (g.measureText(s).width > w && (size -= 4) > 16); };
+
+const words = (rows, f, x, y, z, w, h, bg, fg) => { // painted lettering on a building or sign
+  rows = [].concat(rows); const map = labelTexture(512, Math.max(48, Math.round(512 * h / w)), (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; rows.forEach((q, i) => { fitText(g, q, W - 40, H / rows.length * 0.74); g.fillText(q, W / 2, H * (i + 0.5) / rows.length + H * 0.03); }); });
+  const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map })), c = Math.cos(f.h || 0), n = Math.sin(f.h || 0); o.position.set(f.x + x * c + z * n, y, f.z - x * n + z * c); o.rotation.y = f.h || 0; scene.add(o);
+};
+let showNear = () => {};
 
 /* depots */
 const target = new T.Group(); scene.add(target);
@@ -91,7 +66,7 @@ const target = new T.Group(); scene.add(target);
 function buildDepots() {
   for (const s of S.SITES) {
     const g = new T.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = s.h; scene.add(g);
-    const lot = new T.Mesh(new T.PlaneGeometry(83, 86), M.lot); lot.rotation.x = -Math.PI / 2; lot.position.set(0, 0.07, 45); lot.receiveShadow = true; g.add(lot);
+    const lot = new T.Mesh(new T.PlaneGeometry(83, 86), M.lot); lot.rotation.x = -Math.PI / 2; lot.position.set(0, 0.07, 45); lot.receiveShadow = true; lot.renderOrder = -4; lot.material.depthWrite = false; g.add(lot);
     const c = mat(s.color);
     box(60, 9, 24, M.wall, 0, 4.5, 74, g); box(60.6, 1.6, 24.6, c, 0, 9, 74, g);
     for (const x of S.BAYS) {
@@ -143,7 +118,8 @@ function dress(color, company, truckName) {
   for (const m of doorMat) { m.map?.dispose(); m.map = door; m.needsUpdate = true; }
 }
 function pose(p, dt, braking) {
-  cab.position.set(p.x, 0.1, p.z); cab.rotation.y = p.h; trailer.position.set(p.x, 0.1, p.z); trailer.rotation.y = p.th;
+  const y = S.deck(p.x, p.z, p.h), nose = S.deck(p.x + Math.sin(p.h) * 5, p.z + Math.cos(p.h) * 5, p.h), tail = S.deck(p.x - Math.sin(p.th) * 9.5, p.z - Math.cos(p.th) * 9.5, p.th);
+  cab.position.set(p.x, y + 0.1, p.z); cab.rotation.set(-Math.atan((nose - y) / 5), p.h, 0, 'YXZ'); trailer.position.set(p.x, y + 0.1, p.z); trailer.rotation.set(-Math.atan((y - tail) / 9.5), p.th, 0, 'YXZ');
   for (const w of fronts) w.rotation.y = p.steer; for (const r of rollers) r.rotation.x += p.v / 0.52 * dt;
   tailMat.color.set(braking ? 0xff3b2e : 0x8c1d18);
 }
@@ -233,13 +209,13 @@ function engine() {
 let playing = false, camMode = 'chase', settled = 0, lastBump = 0, toastTimer;
 function toast(m, ms = 2200) { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), ms); }
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
-const sheets = ['setup', 'join', 'board', 'pause', 'crew'];
+const sheets = ['setup', 'join', 'board', 'pause', 'crew', 'atlas'];
 function show(id) { for (const s of sheets) $(s).hidden = s !== id; playing = !id; $('hud').hidden = !!id; $('cbs').hidden = true; if (id) $('toast').classList.remove('on'); letGo(); if (!id) last = 0; }
 const nextCam = () => { const o = ['chase', 'cab', 'top']; camMode = o[(o.indexOf(camMode) + 1) % 3]; };
 
 function setTarget() { const j = G.job; target.visible = !!j; if (j) { const s = siteOf(j.to), p = S.toWorld(s, S.BAYS[j.bay], 0); target.position.set(p.x, 0, p.z); target.rotation.y = s.h; } }
 
-const offers = () => C ? C.offers[G.at] : others(G.at).map((to, i) => makeLoad(G.at, to, G.runs * 3 + i));
+const offers = () => C ? C.offers[G.at] : freshBoard(G.at, G.runs * 3);
 let result = null, asking = false;
 function startJob(j) {
   asking = false; G.job = { ...j, health: j.health ?? 100 }; t.load = j.weight / 42; t.gear = 1; camMode = 'chase'; settled = 0; wakeSound(); showGear(); setTarget(); show(null); save();
@@ -249,7 +225,7 @@ function openBoard(done = null) { result = done; asking = false; drawBoard(); sh
 const line = ([a, b, c]) => { const d = document.createElement('div'), k = document.createElement('dt'), v = document.createElement('dd'); k.textContent = a; v.textContent = b; if (c) d.className = c; d.append(k, v); return d; };
 function drawBoard() {
   const here = siteOf(G.at), done = result, waiting = G.code && !link.up;
-  $('bTitle').textContent = done ? done.grade.name : `Dispatch at ${here.name}`;
+  $('bTitle').textContent = done ? done.grade.name : `Dispatch at ${label(here)}`;
   $('bSub').textContent = done ? `${done.job.cargo} delivered to ${here.name}` : `${G.company}, driver ${G.driver}`;
   $('bSum').replaceChildren(...(done ? [['Load pay', money(done.job.pay)], ...(done.grade.bonus ? [[done.grade.name + ' bonus', '+' + money(done.grade.bonus)]] : []), ...(done.lost ? [['Cargo damage', '-' + money(done.lost)]] : []), ['Company bank', money(G.money), 'tot']] : []).map(line));
   $('bSum').hidden = !done;
@@ -257,7 +233,7 @@ function drawBoard() {
   $('loads').replaceChildren(...offers().map(j => {
     const b = document.createElement('button'); b.className = 'load'; b.disabled = waiting || asking;
     const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; b.append(e); };
-    el('b', '', j.cargo); el('b', 'pay', money(j.pay)); el('span', '', `To ${siteOf(j.to).name}`); el('span', '', `${(j.dist / 1609 * 4).toFixed(1)} mi, ${j.weight} tons`);
+    el('b', '', j.cargo); el('b', 'pay', money(j.pay)); el('span', '', `To ${label(siteOf(j.to))}`); el('span', '', `${(j.dist / 1609 * 4).toFixed(1)} mi, ${j.weight} tons`);
     b.onclick = () => { wakeSound(); if (!G.code) return startJob(j); if (link.send({ t: 'accept', id: j.id })) { asking = true; drawBoard(); setTimeout(() => { if (asking) { asking = false; drawBoard(); } }, 6000); } };
     return b;
   }));
@@ -271,11 +247,13 @@ function delivered(d) {
   [523, 659, 784].forEach((f, i) => setTimeout(() => blip(f, 0.3, 0.06, 'triangle'), i * 120));
   openBoard({ job: j, ...p });
 }
+const WALLS = { edge: 'That is the edge of the map for now', closed: 'This road opens in a later update', bridge: 'Too low for trucks! Back out the way you came.' };
 function bump(r, now) {
   if (r.jack) { if (now - lastBump > 1200) toast('Trailer is folded too tight. Pull forward to straighten out.', 3000); lastBump = now; return; }
   if (r.hit === 'truck') { if (now - lastBump > 900) { toast('You bumped your teammate'); blip(90, 0.25, 0.15, 'sawtooth'); shake = 0.3; } lastBump = now; return; }
+  if (WALLS[r.hit] && r.speed <= 3) { if (now - lastBump > 1500) toast(WALLS[r.hit], 3000); lastBump = now; return; }
   if (r.speed > 0.9) { const dmg = Math.min(40, Math.round(r.speed * 2.2)); if (G.job) G.job.health = Math.max(20, G.job.health - dmg); toast(G.job ? `Bump! Cargo at ${G.job.health}%` : 'Bump!'); blip(70, 0.35, 0.25, 'sawtooth'); shake = Math.min(1, r.speed / 8); }
-  else if (now - lastBump > 1500 && r.speed > 0.25) toast(r.hit === 'edge' ? 'That is the edge of the Basin' : 'Touching something. Change direction.');
+  else if (now - lastBump > 1500 && r.speed > 0.25) toast(WALLS[r.hit] || 'Touching something. Change direction.', 3000);
   lastBump = now;
 }
 const NOTES = { easy: 'Slide toward where the trailer should go. The cab steers itself to get it there.', lines: 'You steer the front wheels. Yellow marks show where the trailer is heading.', pro: 'You steer the front wheels with no marks.' };
@@ -292,8 +270,7 @@ $('saver').onclick = () => { G.saver = !G.saver; resize(); openPause(); };
 $('resume').onclick = () => { wakeSound(); show(null); };
 $('menu').onclick = openPause; $('cam').onclick = nextCam;
 $('tow').onclick = () => {
-  const n = S.nearestRoad(t.x, t.z), dir = G.job ? S.route(t, siteOf(G.job.to)).dir : 1; let k = n.i;
-  for (let i = 0; i < 40; i++, k++) { const a = S.ROAD[k % S.ROAD.length], b = S.ROAD[(k + 1) % S.ROAD.length], h = Math.atan2((b.x - a.x) * dir, (b.z - a.z) * dir); Object.assign(t, { x: a.x - Math.cos(h) * 3, z: a.z + Math.sin(h) * 3, h, th: h, v: 0, steer: 0, gear: 1 }); if (!S.hits(t)) break; }
+  Object.assign(t, S.towSpot(t, G.job && siteOf(G.job.to)));
   camMode = 'chase'; showGear(); snap = true; show(null); save();
 };
 
@@ -324,6 +301,7 @@ function refresh() { if (!$('board').hidden) drawBoard(); if (!$('crew').hidden)
 function hear(m) {
   if (m.t === 'hello' || m.t === 'state') {
     if (m.t === 'hello') {
+      if (m.v > MAP) { let again = false; try { again = sessionStorage.getItem('fresh') === String(m.v); sessionStorage.setItem('fresh', m.v); } catch { again = true; } if (!again) { save(); location.reload(); return; } }
       tries = 0;
       if (m.missed?.length) { const who = [...new Set(m.missed.map(l => l.driver))].join(' and '), n = m.missed.length; missed = `While you were away, ${who} delivered ${n} ${n === 1 ? 'load' : 'loads'} for ${money(m.missed.reduce((a, l) => a + l.amount, 0))}.`; if (playing) toast(missed, 5000); setTimeout(() => { missed = ''; }, 60000); }
       if (G.pending) link.send(G.pending);
@@ -354,7 +332,7 @@ function moveMates(dt) {
     q.rig.pose(q.now, dt, !!(q.now.flags & 2));
     q.away = Math.hypot(q.now.x - t.x, q.now.z - t.z);
     const see = camera.position.distanceTo(q.rig.cab.position), size = Math.max(5, see * 0.13);
-    q.tag.position.set(q.now.x, 6 + size * 0.14, q.now.z); q.tag.scale.set(size, size / 4, 1); q.tag.material.opacity = on ? 1 : 0.55;
+    q.tag.position.set(q.now.x, S.deck(q.now.x, q.now.z, q.now.h) + 6 + size * 0.14, q.now.z); q.tag.scale.set(size, size / 4, 1); q.tag.material.opacity = on ? 1 : 0.55;
     q.sound.set(on && q.horn && now - q.heard < 3000, q.away);
   }
 }
@@ -447,14 +425,33 @@ addEventListener('online', () => link.dial());
 addEventListener('pagehide', () => { if (!leaving) save(); });
 
 /* ---------- on-screen info ---------- */
-const mapX = $('map').getContext('2d');
-function drawMap() {
-  const k = 0.2, X = x => 104 + (x - 30) * k, Y = z => 96 + (z - 20) * k * 0.98; mapX.clearRect(0, 0, 208, 192);
-  mapX.beginPath(); S.ROAD.forEach((p, i) => i % 6 ? 0 : mapX.lineTo(X(p.x), Y(p.z))); mapX.closePath(); mapX.lineWidth = 7; mapX.strokeStyle = '#8b9692'; mapX.stroke();
-  for (const s of S.SITES) { const on = G.job?.to === s.id, p = S.toWorld(s, 0, 25); mapX.fillStyle = on ? '#f0651f' : '#0a6248'; mapX.beginPath(); mapX.arc(X(p.x), Y(p.z), on ? 13 : 8, 0, 7); mapX.fill(); }
-  for (const q of mates.values()) if (q.now) { mapX.fillStyle = q.d.paint; mapX.globalAlpha = live(q) ? 1 : 0.5; mapX.strokeStyle = '#fff'; mapX.lineWidth = 4; mapX.beginPath(); mapX.arc(X(q.now.x), Y(q.now.z), 9, 0, 7); mapX.stroke(); mapX.fill(); mapX.globalAlpha = 1; }
-  mapX.save(); mapX.translate(X(t.x), Y(t.z)); mapX.rotate(Math.PI - t.h); mapX.fillStyle = '#17231f'; mapX.strokeStyle = '#fff'; mapX.lineWidth = 3; mapX.beginPath(); mapX.moveTo(0, -14); mapX.lineTo(10, 11); mapX.lineTo(-10, 11); mapX.closePath(); mapX.stroke(); mapX.fill(); mapX.restore();
+const mapX = $('map').getContext('2d'), atlasX = $('atlasMap').getContext('2d'); let wide = false;
+const roadPath = S.EDGES.map(e => { const p = new Path2D(); e.pts.forEach((q, i) => { if (i % 3 === 0 || i === e.pts.length - 1) p.lineTo(q.x, q.z); }); return { e, p, x0: Math.min(...e.pts.map(q => q.x)), x1: Math.max(...e.pts.map(q => q.x)), z0: Math.min(...e.pts.map(q => q.z)), z1: Math.max(...e.pts.map(q => q.z)) }; });
+function paintMap(c, W, H, cx, cz, k, dot) { // center, pixels per meter, marker size
+  const X = x => W / 2 + (x - cx) * k, Y = z => H / 2 + (z - cz) * k, hx = W / 2 / k, hz = H / 2 / k;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.setTransform(k, 0, 0, k, W / 2 - cx * k, H / 2 - cz * k); c.lineCap = c.lineJoin = 'round';
+  for (const pass of [0, 1]) for (const r of roadPath) { if (r.x1 < cx - hx || r.x0 > cx + hx || r.z1 < cz - hz || r.z0 > cz + hz) continue; const big = r.e.kind === 'interstate', small = ['street', 'lane', 'local'].includes(r.e.kind); if (pass !== (small ? 0 : 1)) continue; c.strokeStyle = big ? '#c8322b' : small ? '#c3cbc7' : '#7f8b86'; c.lineWidth = Math.max(big ? 24 : small ? 11 : 16, (big ? 6 : small ? 2.5 : 4.5) * dot / 10 / k); c.stroke(r.p); }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const goal = G.job && siteOf(G.job.to);
+  for (const s of S.SITES) { const on = goal === s, p = S.toWorld(s, 0, 25); let x = X(p.x), y = Y(p.z); const off = x < 0 || y < 0 || x > W || y > H; if (off && !on) continue; if (on) { x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 1.2, H - dot * 1.2); } c.fillStyle = on ? '#f0651f' : '#0a6248'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.25; c.beginPath(); c.arc(x, y, on ? dot * 1.15 : dot * 0.75, 0, 7); c.stroke(); c.fill(); }
+  for (const q of mates.values()) if (q.now) { const x = S.clamp(X(q.now.x), dot, W - dot), y = S.clamp(Y(q.now.z), dot, H - dot); c.fillStyle = q.d.paint; c.globalAlpha = live(q) ? 1 : 0.5; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.arc(x, y, dot * 0.85, 0, 7); c.stroke(); c.fill(); c.globalAlpha = 1; }
+  c.save(); c.translate(X(t.x), Y(t.z)); c.rotate(Math.PI - t.h); c.fillStyle = '#17231f'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.3; c.beginPath(); c.moveTo(0, -dot * 1.4); c.lineTo(dot, dot * 1.1); c.lineTo(-dot, dot * 1.1); c.closePath(); c.stroke(); c.fill(); c.restore();
+  return { X, Y };
 }
+const drawMap = () => paintMap(mapX, 208, 192, t.x, t.z, 0.17, 10);
+function drawAtlas() {
+  const el = $('atlasMap'), d = Math.min(devicePixelRatio, 2), W = el.width = el.clientWidth * d, H = el.height = el.clientHeight * d;
+  const box = wide ? [-3560, 640, -1840, 3060] : [t.x - 420, t.x + 420, t.z - 330, t.z + 330], k = Math.min(W / (box[1] - box[0]), H / (box[3] - box[2])) * 0.94;
+  const { X, Y } = paintMap(atlasX, W, H, (box[0] + box[1]) / 2, (box[2] + box[3]) / 2, k, 8 * d);
+  const used = [], put = (text, x, y, size, color) => { atlasX.font = `900 ${size * d}px Overpass, Arial`; const w = atlasX.measureText(text).width, a = S.clamp(x, w / 2 + 6 * d, W - w / 2 - 6 * d), q = [a - w / 2, y - size * d, a + w / 2, y + 4 * d]; if (used.some(u => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1]) || y < size * d || y > H) return; used.push(q); atlasX.textAlign = 'center'; atlasX.lineWidth = 4 * d; atlasX.strokeStyle = '#f3f6f1'; atlasX.strokeText(text, a, y); atlasX.fillStyle = color; atlasX.fillText(text, a, y); };
+  for (const q of mates.values()) if (q.now) put(q.d.name, X(q.now.x), Y(q.now.z) - 13 * d, 14, '#17231f');
+  const goal = G.job?.to; for (const s of [...S.SITES].sort((a, b) => (b.id === goal) - (a.id === goal))) { const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 13, s.id === goal ? '#b8440b' : '#0a6248'); }
+  if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
+  $('aZoom').textContent = wide ? 'Zoom in' : 'Whole region';
+}
+$('map').onclick = () => { wide = false; show('atlas'); drawAtlas(); };
+$('aZoom').onclick = () => { wide = !wide; drawAtlas(); }; $('aBack').onclick = () => show(null);
+const miles = m => { const q = m / 1609 * 4; return q < 0.1 ? 'now' : `${q.toFixed(1)} mi`; };
 function drawHud() {
   $('mph').textContent = Math.round(Math.abs(t.v) * 2.237);
   $('knob').style.transform = `translateX(${input.steer * ($('track').offsetWidth / 2 - 36)}px)`;
@@ -466,8 +463,9 @@ function drawHud() {
   const s = siteOf(G.job.to), r = S.route(t, s), yard = S.inYard(t.x, t.z) === s, bay = S.toWorld(s, S.BAYS[G.job.bay], 40), aim = yard ? bay : r.aim;
   const rel = S.wrap(t.h - Math.atan2(aim.x - t.x, aim.z - t.z));
   $('arrow').setAttribute('transform', `rotate(${(rel * 180 / Math.PI).toFixed(0)} 17 17)`);
-  $('gName').textContent = s.name;
-  $('gDist').textContent = yard ? 'Back into the green bay' : r.left < 60 ? 'Pull into the yard' : `${(r.left / 1609 * 4).toFixed(1)} mi`;
+  const turn = !yard && !r.back && r.turn && r.turn.in < 420 && r.turn;
+  $('gName').textContent = r.back && !yard ? 'Turn around when safe' : turn ? `${turn.side} ${turn.on.startsWith('Exit') ? 'at' : 'on'} ${turn.on}` : s.name;
+  $('gDist').textContent = yard ? 'Back into the green bay' : r.left < 60 ? 'Pull into the yard' : turn ? `${miles(turn.in)}, ${miles(r.left)} to go` : `${miles(r.left)}, on ${r.road}`;
   const d = S.dockState(t, s, G.job.bay), near = yard && t.gear < 0;
   $('dock').hidden = !near;
   if (near) { const set = (id, v, ok) => { $(id).textContent = v; $(id).className = ok ? 'ok' : ''; }; set('dSide', (Math.abs(d.side) * 3.28).toFixed(1) + ' ft', Math.abs(d.side) < 1.1); set('dAng', Math.abs(d.angle).toFixed(0) + '°', Math.abs(d.angle) < 7); set('dGap', Math.max(0, d.gap * 3.28).toFixed(0) + ' ft', d.gap < 1.1); }
@@ -480,11 +478,12 @@ function moveCamera(dt) {
   if (camMode === 'top') { const c = S.trailerAt(t, t.gear < 0 ? (tall ? -9 : -13) : -3), d = [Math.sin(t.th), Math.cos(t.th)], y = tall ? 54 : 50; wantLook.set(c.x, 0, c.z); wantEye.set(c.x - d[0] * 7, y, c.z - d[1] * 7); }
   else if (camMode === 'cab') { wantEye.set(t.x + f[0] * 4.9, 3.1, t.z + f[1] * 4.9); wantLook.set(t.x + f[0] * 40, 1.2, t.z + f[1] * 40); }
   else { const mid = t.th + S.wrap(t.h - t.th) * 0.6, b = [Math.sin(mid), Math.cos(mid)], back = yard ? 21 : tall ? 25 : 21, up = yard ? 21 : 8.6; wantEye.set(t.x - b[0] * back, up, t.z - b[1] * back); wantLook.set(t.x + b[0] * (yard ? 6 : 13), 1, t.z + b[1] * (yard ? 6 : 13)); }
+  const lift = S.deck(t.x, t.z, t.h); wantEye.y += lift; wantLook.y += lift;
   const k = snap ? 1 : 1 - Math.exp(-dt * (camMode === 'cab' ? 30 : 4.5)); eye.lerp(wantEye, k); look.lerp(wantLook, k); snap = false;
   camera.position.copy(eye); if (shake > 0) { camera.position.y += Math.sin(shake * 60) * shake * 0.5; shake = Math.max(0, shake - dt * 2); }
   camera.lookAt(look);
 }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, G.saver ? 1.25 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.9 ? 68 : 50; camera.updateProjectionMatrix(); }
+function resize() { if (!$('atlas').hidden) setTimeout(drawAtlas, 50); const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, G.saver ? 1.25 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.9 ? 68 : 50; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 
 /* ---------- main loop ---------- */
@@ -500,6 +499,7 @@ function tick(dt, now) {
 function pose(dt) {
   mine.pose(t, dt, input.brake > 0.1);
   sun.position.set(t.x - 45, 75, t.z - 38); sun.target.position.set(t.x, 0, t.z);
+  ground.position.set(t.x, 0, t.z); showNear(t.x, t.z);
 }
 export function render(dt = 0) { pose(dt); moveMates(dt); drawGuide(); moveCamera(dt); if (playing) drawHud(); renderer.render(scene, camera); }
 function loop(now) {
@@ -512,7 +512,7 @@ function loop(now) {
   report(); engine();
 }
 await Promise.race([Promise.all(['600 20px Overpass', '900 20px Overpass'].map(f => document.fonts.load(f))).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
-resize(); buildDepots(); dress(); showGear(); setTarget();
+resize(); showNear = buildWorld(scene, S, words); buildDepots(); dress(); showGear(); setTarget();
 const invited = location.hash.slice(1).toUpperCase().replace(Net.LETTERS, '');
 if (C) { for (const d of C.drivers) if (d.id !== G.me) mate(d); }
 if (G.code && !(invited.length === 8 && invited !== G.code)) { link.open(G.code, G.me); canJoin = true; G.job ? openPause() : C ? openBoard() : openPause(); }
@@ -520,5 +520,5 @@ else {
   if (G.company) G.job ? openPause() : openBoard(); else openSetup('new');
   Net.ping().then(ok => { canJoin = ok; if (!ok) return; if (invited.length === 8) return openJoin(invited); if (!$('setup').hidden && setupFor === 'new') $('sJoin').hidden = false; if (!$('pause').hidden) openPause(); });
 }
-window.rig = { S, G, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, get playing() { return playing; } };
+window.rig = { shot(a, b) { pose(0); showNear(...[a[0], a[2]]); marks.visible = target.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, G, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, get playing() { return playing; } };
 requestAnimationFrame(loop);
