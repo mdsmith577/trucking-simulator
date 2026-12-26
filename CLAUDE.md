@@ -46,6 +46,11 @@ Work in this order, one or two chats per step. Mark items done here as they ship
    - Stuck steering: the newest touch always takes the wheel, every touch checks which fingers are really down, and past full turn the center follows the thumb.
    - Jitter: reproduced. The fixed 60 Hz steps drifted against the screen, so some frames moved zero steps and the next moved two. The truck is now drawn between steps, and the camera easing is exact for any frame length.
 2. **Quick wins.** Custom and funny engine sounds and horns; air brake hiss when stopped; Jake brake; tire marks on hard braking; sporadic backup horn (a steady beep exists); pop-up when the other driver delivers; miles driven; look left and right; better in-cab view (a basic one exists).
+   Decided December 26, 2026 (not built yet):
+   - Engine and horn choices cover four groups: realistic big rigs, funny vehicles, animals, and rude and silly.
+   - Backing up always beeps. Random surprise horn sounds and other funny effects play on top of the beeps.
+   - Look around by dragging the open part of the 3D view. It springs back on release.
+   - The cab gets a dashboard with working gauges, a turning steering wheel and dash toys. No working mirrors for now.
 3. **Home screen.** New landing page; better save and exit; three active games per person.
 4. **Trailers and free driving.** Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
 5. **Clock and jobs.** Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
