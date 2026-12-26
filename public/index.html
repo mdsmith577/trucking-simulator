@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Tamarack Haul</title>
+<meta name="claude:search" content="A 3D semi-truck delivery driving game for phones. Name a trucking company, driver and truck, choose loads, drive a tractor-trailer around a made-up region, and back into loading docks for pay and bonuses. Bright low-poly landscape with green highway-sign menus. Also known as a trucking simulator or trailer parking game.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Tamarack Haul"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0a6248">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<style>
+@font-face{font-family:Overpass;font-weight:600;src:url(overpass-600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Overpass;font-weight:900;src:url(overpass-900.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--sign:#0a6248;--sign-deep:#074a37;--paper:#fff;--ink:#17231f;--soft:#5a6964;--line:#d9e0dc;--go:#f0651f;--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--t:max(12px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#a9d3e6;color:var(--ink);font:600 16px/1.35 Overpass,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+[hidden]{display:none!important}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#hud>*{position:fixed}
+#guide{left:var(--l);top:var(--t);display:flex;align-items:center;gap:10px;padding:9px 14px 7px 10px;background:var(--sign);color:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px var(--sign),inset 0 0 0 4px #fff;max-width:min(56vw,330px)}
+#guide svg{width:34px;height:34px;flex:none}
+#guide b{display:block;font-weight:900;font-size:17px;line-height:1.1}
+#guide span{font-size:14px}
+#tools{right:var(--r);top:var(--t);display:flex;gap:8px;align-items:flex-start}
+#tools button{width:48px;height:48px;background:#fffffff0;display:grid;place-items:center}
+#tools svg{width:24px;height:24px}
+#map{width:104px;height:96px;background:#fffffff0;border-radius:10px;pointer-events:none}
+#speed{left:calc(var(--l) + min(210px,40vw) + 12px);bottom:calc(var(--b) + 8px);text-align:center;color:#fff;background:#17231fd9;border-radius:12px;padding:9px 12px 4px;min-width:74px;font-size:14px;pointer-events:none}
+#speed b{font-weight:900;font-size:34px;line-height:.9;font-variant-numeric:tabular-nums;display:block}
+#pad{left:0;bottom:0;width:46vw;height:min(52vh,260px);touch-action:none}
+#track{position:absolute;left:var(--l);bottom:calc(var(--b) + 4px);width:min(210px,40vw);height:72px;border-radius:36px;background:#ffffff8c;box-shadow:inset 0 0 0 2px #fff}
+#track::after{content:"";position:absolute;left:50%;top:16px;bottom:16px;width:2px;background:#17231f55}
+#knob{position:absolute;left:50%;top:6px;width:60px;height:60px;margin-left:-30px;border-radius:50%;background:var(--ink);box-shadow:0 2px 8px #0005;z-index:1}
+#pedals{right:var(--r);bottom:var(--b);display:flex;gap:10px;align-items:flex-end}
+.pedal{touch-action:none;border-radius:14px;color:#fff;font-weight:900;background:#17231fd9}
+#gas{width:78px;height:116px;background:var(--go)}
+#brake{width:78px;height:84px}
+#horn{right:calc(var(--r) + 88px);bottom:calc(var(--b) + 94px);width:78px;height:50px;font-size:15px;background:#fffffff0;color:var(--ink)}
+.pedal.on{filter:brightness(.8);transform:translateY(3px)}
+#gear{right:calc(var(--r) + 176px);bottom:var(--b);width:52px;height:96px;background:#fffffff0;border-radius:14px;padding:0;touch-action:none;display:grid;grid-template-rows:1fr 1fr;font-weight:900;font-size:20px;overflow:hidden;color:var(--soft)}
+#gear i{font-style:normal;display:grid;place-items:center}
+#gear i.on{background:var(--ink);color:#fff}
+#dock{left:50%;top:var(--t);transform:translateX(-50%);background:#fffffff2;border-radius:10px;padding:8px 14px;display:flex;gap:16px;white-space:nowrap;font-size:14px;color:var(--soft)}
+#dock b{display:block;font-size:18px;color:var(--ink);font-weight:900;font-variant-numeric:tabular-nums}
+#dock b.ok{color:var(--sign)}
+#toast{left:50%;top:calc(var(--t) + 62px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:8px 14px 6px;font-size:15px;width:max-content;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;max-width:min(80vw,330px);z-index:5;position:fixed}
+#toast.on{opacity:1}
+@media (orientation:portrait){#gear{right:var(--r);bottom:calc(var(--b) + 128px);width:78px}#speed{left:var(--l);bottom:calc(var(--b) + 90px)}#dock{top:calc(var(--t) + 146px)}#toast{top:calc(var(--t) + 210px)}#map{width:84px;height:80px}#guide{max-width:52vw}#tools{flex-wrap:wrap;justify-content:flex-end;width:112px}}
+
+.sheet{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:var(--t) var(--r) var(--b) var(--l)}
+.card{flex:none;margin:auto;width:min(560px,100%);background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px #0b2a2055}
+.card header{background:var(--sign);color:#fff;padding:16px 20px 12px;margin:6px 6px 0;border-radius:11px;box-shadow:inset 0 0 0 2px #fff8}
+.card h1,.card h2{margin:0;font-weight:900;font-size:30px;line-height:1.05}
+.card h2{font-size:24px}
+.card header p{margin:4px 0 0}
+.body{padding:16px 20px 20px;display:grid;gap:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radius:10px;padding:2px 12px 0;font-size:17px;color:var(--ink);background:#fff;-webkit-user-select:text;user-select:text}
+.paint{display:flex;gap:10px;flex-wrap:wrap}
+.paint button{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 3px #fff,0 0 0 2px var(--line)}
+.paint button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff,0 0 0 3px var(--ink)}
+.main{background:var(--go);color:#fff;font-weight:900;font-size:19px;min-height:52px;width:100%;padding-top:3px}
+.plain{background:#eef2f0;padding:3px 16px 0}
+.load{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;width:100%;background:#eef4f1;padding:12px 16px 10px;border-radius:12px}
+.load b{font-weight:900;font-size:19px}.load .pay{color:var(--sign);font-size:22px}
+.load span{color:var(--soft);font-size:15px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#eef2f0;border-radius:10px;padding:3px}
+.seg button{background:none;padding-top:3px}.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0003}
+.sum{display:grid;gap:6px;margin:0}.sum div{display:flex;justify-content:space-between}.sum dt,.sum dd{margin:0}.sum .tot{border-top:2px solid var(--line);padding-top:8px;font-weight:900;font-size:21px}
+.hint{margin:0;color:var(--soft);font-size:15px}
+@media (max-height:430px){.card{width:min(720px,100%)}.body{gap:10px;padding:12px 18px 14px}.card header{padding:10px 18px 7px}.card h1{font-size:25px}#setup .two{grid-template-columns:repeat(3,1fr)}#gas{height:104px}}
+#mate{left:var(--l);top:calc(var(--t) + 64px);background:#fffffff0;border-radius:9px;padding:6px 12px 3px 28px;font-size:15px}
+#mate::before{content:"";position:absolute;left:11px;top:11px;width:10px;height:10px;border-radius:50%;background:#9aa6a1}#mate.on::before{background:#1fa866}
+#tools #cb{font-weight:900;padding-top:4px}
+#cbs{left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,minmax(104px,1fr));gap:8px;background:#fffffff5;border-radius:14px;padding:10px;width:min(94vw,440px)}
+#cbs button{background:#eef4f1;padding:3px 6px 0}
+.err{margin:0;min-height:21px;color:#a3321c;font-size:15px}.load:disabled{opacity:.5}
+.code{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff4e9;border-radius:12px;padding:10px 14px}.code b{display:block;font-weight:900;font-size:23px;letter-spacing:1px;-webkit-user-select:text;user-select:text}.code span{font-size:14px;color:var(--soft)}
+#jCode{font-size:24px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
+.list div{gap:14px;font-size:15px}.list dd{text-align:right;color:var(--soft)}h3{margin:0;font-size:17px;font-weight:900}
+@media (orientation:portrait){#mate{top:calc(var(--t) + 106px)}#toast{max-width:88vw}#cbs{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of your truck"></canvas>
+
+<div id="hud" hidden>
+  <div id="guide"><svg viewBox="0 0 34 34" aria-hidden="true"><path id="arrow" d="M17 3l10 12h-6v16h-8V15H7z" fill="#fff"/></svg><div><b id="gName"></b><span id="gDist"></span></div></div>
+  <div id="tools"><canvas id="map" width="208" height="192" aria-hidden="true"></canvas>
+    <button id="cam" aria-label="Change camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    <button id="cb" aria-label="CB radio messages" hidden>CB</button>
+    <button id="menu" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+  <div id="dock" hidden><div>Off center<b id="dSide"></b></div><div>Angle<b id="dAng"></b></div><div>To dock<b id="dGap"></b></div></div>
+  <div id="speed"><b id="mph">0</b>mph</div>
+  <div id="pad" aria-label="Steering"><div id="track"><div id="knob"></div></div></div>
+  <button id="gear" aria-label="Switch between drive and reverse"><i id="gD" class="on">D</i><i id="gR">R</i></button>
+  <div id="pedals"><button class="pedal" id="brake">Brake</button><button class="pedal" id="gas">Gas</button></div>
+  <button class="pedal" id="horn">Horn</button>
+  <div id="mate" hidden></div>
+  <div id="cbs" hidden></div>
+</div>
+<div id="toast" role="status"></div>
+
+<div class="sheet" id="setup" hidden><form class="card" id="form">
+  <header><h1 id="sTitle">Tamarack Haul</h1><p id="sSub">Start your trucking company</p></header>
+  <div class="body">
+    <div class="two">
+      <label id="fCoBox">Company name<input type="text" id="fCo" maxlength="22" autocomplete="off" required placeholder="Two Brothers Freight"></label>
+      <label>Driver name<input type="text" id="fDr" maxlength="16" autocomplete="off" required placeholder="Your CB handle"></label>
+      <label>Truck name<input type="text" id="fTr" maxlength="14" autocomplete="off" required placeholder="Big Red"></label>
+    </div>
+    <div class="paint" id="paint" role="group" aria-label="Truck color"></div>
+    <p class="err" id="sErr" role="status"></p>
+    <button class="main" id="sGo">Hit the road</button>
+    <button type="button" class="plain" id="sJoin" hidden>Join a company with a code</button>
+    <button type="button" class="plain" id="sBack" hidden>Back</button>
+  </div></form></div>
+
+<div class="sheet" id="join" hidden><form class="card" id="jForm">
+  <header><h2>Join a company</h2><p>Enter the code from your teammate</p></header>
+  <div class="body">
+    <label>Company code<input type="text" id="jCode" maxlength="9" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD EFGH"></label>
+    <p class="err" id="jErr" role="status"></p>
+    <div id="jWhoBox" hidden><h3 id="jName" style="margin-bottom:8px"></h3><div id="jWho" style="display:grid;gap:10px"></div></div>
+    <button class="main">Find company</button>
+    <button type="button" class="plain" id="jBack">Back</button>
+  </div></form></div>
+
+<div class="sheet" id="crew" hidden><div class="card">
+  <header><h2 id="cName"></h2><p id="cSub"></p></header>
+  <div class="body">
+    <div class="code"><div><span>Company code</span><b id="cCode"></b></div><button class="plain" id="cSend" style="background:#fff">Send invite</button></div>
+    <h3>Drivers</h3><dl class="sum list" id="cDrivers"></dl>
+    <h3>Company log</h3><dl class="sum list" id="cLog"></dl>
+    <button class="main" id="cBack">Back</button><button class="plain" id="cLeave">Leave company</button>
+  </div></div></div>
+
+<div class="sheet" id="board" hidden><div class="card">
+  <header><h2 id="bTitle"></h2><p id="bSub"></p></header>
+  <div class="body"><dl class="sum" id="bSum"></dl><div class="code" id="bInvite" hidden><div><span>Bring in your teammate</span><b id="bCode"></b></div><button class="plain" id="bSend" style="background:#fff">Send invite</button></div><div id="loads" style="display:grid;gap:10px"></div><p class="hint" id="bHint"></p></div></div></div>
+
+<div class="sheet" id="pause" hidden><div class="card">
+  <header><h2>Paused</h2><p id="pStats"></p></header>
+  <div class="body">
+    <div><p class="hint" style="margin-bottom:6px">Backing up</p><div class="seg" id="assist"><button data-v="easy">Easy</button><button data-v="lines">Guide lines</button><button data-v="pro">Pro</button></div><p class="hint" id="assistNote" style="margin-top:6px"></p></div>
+    <div class="two"><button class="plain" id="sound"></button><button class="plain" id="saver"></button><button class="plain" id="tow">Tow to the road</button><button class="plain" id="rename">Change names</button></div>
+    <button class="plain" id="team"></button>
+    <button class="main" id="resume">Keep driving</button>
+  </div></div></div>
+
+<script src="config.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
