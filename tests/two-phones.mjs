@@ -1,5 +1,6 @@
 // Two simulated phones against the real server. Start 'npx wrangler dev --port 8787' first. Needs playwright and Chrome.
 import {chromium} from 'playwright';
+import { fresh, go } from './helpers.mjs';
 const U='http://localhost:8787/';
 const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--no-proxy-server','--autoplay-policy=no-user-gesture-required']});
 const phone=async n=>{const c=await b.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:.6,serviceWorkers:'block'});const p=await c.newPage();p.on('pageerror',e=>console.log(n,'PAGEERR',e.message,e.stack?.split('\n')[1]));p.on('console',m=>m.type()==='error'&&console.log(n,m.text().slice(0,160)));return p};
@@ -7,7 +8,7 @@ let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,x)};co
 const until=async(p,f,arg,ms=15000)=>{try{await p.waitForFunction(f,arg,{timeout:ms,polling:100});return true}catch{return false}};
 const A=await phone('A'),B=await phone('B');
 await A.goto(U);await A.waitForFunction('window.rig');
-await until(A,()=>!document.querySelector('#sJoin').hidden);
+await fresh(A,'nShared');
 await A.fill('#fCo','Two Brothers Freight');await A.fill('#fDr','Mike');await A.fill('#fTr','Big Red');await A.click('#sGo');
 ok('A company created',await until(A,()=>rig.G.code&&rig.link.up&&!document.querySelector('#board').hidden));await w(300);await A.screenshot({path:'/tmp/d1.png'});
 const code=await A.evaluate(()=>rig.G.code);
@@ -48,15 +49,15 @@ const dock=p=>p.evaluate(()=>{const S=rig.S,s=S.SITES.find(q=>q.id===rig.G.job.t
 const m0=await B.evaluate(()=>rig.C.money);
 await A.evaluate(()=>{rig.link.stopped=true;rig.link.hang()});await dock(A);ok('A delivers with no signal',await until(A,()=>!rig.G.job&&!!rig.G.pending));await w(300);await A.screenshot({path:'/tmp/d6.png'});ok('board waits',await A.evaluate(()=>document.querySelector('#loads .load').disabled));ok('B sees A offline',await until(B,()=>rig.online.length===1));
 const due=await A.evaluate(()=>rig.G.pending.total);
-await A.reload();await A.waitForFunction('window.rig');ok('paid after reconnect + reload',await until(B,m=>rig.C.money===m,m0+due),`+$${due}`);ok('A settled',await until(A,m=>!rig.G.pending&&rig.G.money===m,m0+due));
+await A.reload();await go(A);ok('paid after reconnect + reload',await until(B,m=>rig.C.money===m,m0+due),`+$${due}`);ok('A settled',await until(A,m=>!rig.G.pending&&rig.G.money===m,m0+due));
 await A.evaluate(()=>{for(let i=0;i<3;i++)rig.link.send({t:'deliver',id:'home-0',health:100,side:0,angle:0})});await w(600);ok('never paid twice',await B.evaluate(()=>rig.C.money)===m0+due);
 // B delivers while A is away
-await A.goto('about:blank');await until(B,()=>rig.online.length===1);await dock(B);ok('B delivers alone',await until(B,()=>!rig.G.job&&!rig.G.pending));await A.goto(U);await A.waitForFunction('window.rig');
+await A.goto('about:blank');await until(B,()=>rig.online.length===1);await dock(B);ok('B delivers alone',await until(B,()=>!rig.G.job&&!rig.G.pending));await A.goto(U);await go(A);
 ok('while you were away',await until(A,()=>/While you were away, Dave/.test(document.querySelector('#bHint').textContent)),await A.evaluate(()=>document.querySelector('#bHint').textContent));
 await A.evaluate(()=>document.querySelector('#team').onclick());await w(300);await A.setViewportSize({width:390,height:844});await w(500);await A.screenshot({path:'/tmp/d7.png'});
 // same driver from another phone takes over
 const C2=await phone('C');await C2.goto(U+'#'+code);await C2.waitForFunction('window.rig');await until(C2,()=>!document.querySelector('#jWhoBox').hidden);await C2.click('text=I am Dave');ok('B restored on a new phone',await until(C2,()=>rig.link.up&&rig.G.driver==='Dave'));ok('old phone told',await until(B,()=>/another phone/.test(document.querySelector('#toast').textContent)));
 ok('A still fine',await until(A,()=>rig.online.length===2));
-await C2.evaluate(()=>{document.querySelector('#cLeave').click();document.querySelector('#cLeave').click()});ok('leave works',await until(C2,()=>window.rig&&!rig.G.code));
+await C2.evaluate(()=>{document.querySelector('#cLeave').click();document.querySelector('#mActs button').click();document.querySelector('#mActs button').click()});ok('leave works',await until(C2,()=>!rig.slot&&!rig.Saves.game(1)));
 await A.close();
 console.log(bad?`${bad} FAILED`:'ALL PASSED');await b.close();process.exit();

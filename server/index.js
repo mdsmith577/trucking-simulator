@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { freshBoard, nextLoad, payFor } from '../public/loads.js';
 import { SITES as DEPOTS } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 3, APP = 5, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 3, APP = 6, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -19,7 +19,7 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (req.method === 'OPTIONS') return new Response(null, { headers: HEADERS });
     if (url.pathname === '/api/ping') return json({ game: 'tamarack-haul' });
-    const parts = url.pathname.split('/'); // /api/company[/CODE[/join|/live]]
+    const parts = url.pathname.split('/'); // /api/company[/CODE[/join|/quit|/live]]
     if (parts[2] !== 'company') return json({ error: 'Not found' }, 404);
     const code = parts[3] || (req.method === 'POST' ? newCode() : '');
     if (!/^[A-Z2-9]{8}$/.test(code)) return json({ error: 'Company codes are 8 letters and numbers' }, 400);
@@ -27,7 +27,7 @@ export default {
     const company = env.COMPANY.get(env.COMPANY.idFromName(code));
     if (parts[4] === 'live') return company.fetch(req);
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : null;
-    const out = parts[4] === 'join' ? await company.join(body || {}) : parts[3] ? await company.look() : await company.start(code, body);
+    const out = parts[4] === 'join' ? await company.join(body || {}) : parts[4] === 'quit' ? await company.quit(body || {}) : parts[3] ? await company.look() : await company.start(code, body);
     return json(out, out.error ? 404 : 200);
   },
 };
@@ -61,12 +61,14 @@ export class Company extends DurableObject {
     await this.save();
     return { code, me: me.id, company: this.c };
   }
+  lastId() { return Math.max(this.c.hired || 0, ...this.c.drivers.map(d => Number(d.id.slice(1)))); }
   hire(b) {
-    const d = { id: 'd' + (this.c.drivers.length + 1), name: text(b.driver, 16, 'Driver'), truckName: text(b.truckName, 14, 'Big Red'), paint: paint(b.paint), runs: 0, perfect: 0, earned: 0, odo: 0, horn: sound(b.horn, 'air'), engine: sound(b.engine, 'stock'), at: 'home', job: null, pos: null, seen: Date.now() };
+    this.c.hired = this.lastId() + 1; // never reused, even after someone quits
+    const d = { id: 'd' + this.c.hired, name: text(b.driver, 16, 'Driver'), truckName: text(b.truckName, 14, 'Big Red'), paint: paint(b.paint), runs: 0, perfect: 0, earned: 0, odo: 0, horn: sound(b.horn, 'air'), engine: sound(b.engine, 'stock'), at: 'home', job: null, pos: null, seen: Date.now() };
     this.c.drivers.push(d);
     return d;
   }
-  async look() { return this.c ? { code: this.c.code, name: this.c.name, full: this.c.drivers.length >= MAX_DRIVERS, drivers: this.c.drivers.map(d => ({ id: d.id, name: d.name, truckName: d.truckName, paint: d.paint })) } : { error: 'No company has that code' }; }
+  async look() { return this.c ? { code: this.c.code, name: this.c.name, full: this.c.drivers.length >= MAX_DRIVERS, money: this.c.money, runs: this.c.runs, online: this.online(), drivers: this.c.drivers.map(d => ({ id: d.id, name: d.name, truckName: d.truckName, paint: d.paint })) } : { error: 'No company has that code' }; }
   async join(b) {
     if (!this.c) return { error: 'No company has that code' };
     let d = this.c.drivers.find(q => q.id === b.id);
@@ -75,6 +77,19 @@ export class Company extends DurableObject {
       d = this.hire(b); this.note(d.name, 'joined the company'); await this.save(); this.tellAll();
     }
     return { code: this.c.code, me: d.id, company: this.c };
+  }
+
+  // Removes a driver for good. The company keeps the money, deliveries and miles. Asking twice is fine, in case the first answer never arrived.
+  async quit(b) {
+    if (!this.c) return { error: 'No company has that code' };
+    const d = this.c.drivers.find(q => q.id === b.id);
+    if (d) {
+      this.c.hired = this.lastId(); this.c.past = (this.c.past || 0) + (d.odo || 0);
+      this.c.drivers = this.c.drivers.filter(q => q !== d); this.note(d.name, 'quit the company'); await this.save();
+      for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.id === d.id) { w.serializeAttachment({ id: d.id, gone: true }); try { w.close(4004, 'Quit'); } catch { /* closed */ } }
+      this.tellAll();
+    }
+    return { ok: true };
   }
 
   /* ---------- live link ---------- */

@@ -1,5 +1,6 @@
 // Real touches and frame-by-frame smoothness on one simulated phone. Start 'npx wrangler dev --port 8787' first. Needs playwright and Chrome.
 import { chromium } from 'playwright';
+import { fresh, setup } from './helpers.mjs';
 const U = process.env.GAME || 'http://localhost:8787/';
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--no-proxy-server'] });
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
@@ -9,7 +10,7 @@ for (const [name, width, height] of [['iPhone 16', 852, 393], ['iPhone 16 Pro Ma
   p.on('pageerror', e => { ok('no page errors', false, e.message); });
   await p.addInitScript(() => { window.hand = false; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => { if (window.hand) { window.nextFrame = f; return 0; } return raf(q => { if (window.hand) window.nextFrame = f; else f(q); }); }; });
   await p.goto(U); await p.waitForFunction('window.rig');
-  await p.evaluate(() => { fCo.value = 'Test'; fDr.value = 'T'; fTr.value = 'T'; Object.assign(rig.G, { company: 'Test', driver: 'T', truckName: 'T' }); });
+  await fresh(p, 'nSolo'); await setup(p, 'Test', 'T', 'T'); await p.waitForFunction('rig.slot');
   await p.evaluate(() => { document.querySelector('#menu').onclick(); document.querySelector('#resume').onclick(); }); await p.waitForFunction('rig.playing');
   const cdp = await c.newCDPSession(p), touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
   const thumb = () => p.evaluate(() => ({ on: rig.thumb.on, v: +rig.thumb.value.toFixed(2) })), y = height - 60;
@@ -30,6 +31,12 @@ for (const [name, width, height] of [['iPhone 16', 852, 393], ['iPhone 16 Pro Ma
   s = await p.evaluate(() => rig.press.gas && rig.thumb.value); ok(name + ': steer and gas together', s === 0.5, s);
   await touch('touchEnd', [186, y, 1]); s = await p.evaluate(() => [rig.press.gas, rig.thumb.on]); ok(name + ': lifting the steering thumb keeps the gas on', s[0] && !s[1], s.join()); await touch('touchEnd');
   ok(name + ': gas lets go', !(await p.evaluate(() => rig.press.gas)));
+  // fingers the phone loses track of, and thumbs that land beside a pedal
+  await touch('touchStart', [gx, gy, 2]); await touch('touchStart', [gx, gy, 2], [150, y, 1]); await touch('touchMove', [gx + 9, gy - 30, 2], [186, y - 40, 1]); s = await p.evaluate(() => [rig.press.gas, rig.thumb.value]); ok(name + ': gas first, then steer, with both thumbs drifting', s[0] && s[1] === 0.5, s.join());
+  await p.evaluate(() => { for (const q of ['#gas', '#pad']) document.querySelector(q).dispatchEvent(new PointerEvent('pointercancel', { pointerId: 2, pointerType: 'touch', bubbles: true })); dispatchEvent(new Event('blur')); }); s = await p.evaluate(() => rig.press.gas); await touch('touchMove', [gx + 8, gy - 30, 2], [187, y - 40, 1]); await touch('touchMove', [gx + 8, gy - 30, 2], [223, y - 40, 1]); const s2 = await p.evaluate(() => [rig.press.gas, rig.thumb.value]); ok(name + ': dropped fingers that are still down are picked up again', !s && s2[0] && s2[1] === 0.5, s2.join());
+  await touch('touchStart', [gx + 8, gy - 30, 2], [223, y - 40, 1], [120, y, 3]); await touch('touchMove', [gx + 8, gy - 30, 2], [223, y - 40, 1], [84, y, 3]); s = await p.evaluate(() => rig.thumb.value); await touch('touchEnd', [84, y, 3]); const s3 = await p.evaluate(() => [rig.press.gas, rig.thumb.value]); ok(name + ': a stray second touch on the steering side does not lose the first', s === -0.5 && s3[0] && s3[1] === 0.5, [s, ...s3].join()); await touch('touchEnd');
+  const brake = await p.locator('#brake').boundingBox(), hits = []; for (const [n, x, q] of [['gas', gas.x + gas.width + 6, gas.y + 50], ['gas', gas.x + 40, gas.y - 9], ['gas', gas.x + 40, height - 26], ['brake', brake.x + 30, height - 26], ['brake', brake.x + 30, brake.y + 50]]) { await touch('touchStart', [x, q, 4]); hits.push(await p.evaluate(n => rig.press[n] && !rig.gaze.on && Object.values(rig.press).filter(Boolean).length === 1, n)); await touch('touchEnd'); } ok(name + ': a thumb just off a pedal still presses it', hits.every(Boolean), hits.join());
+  s = await p.evaluate(() => ['#track', '#gas', '#brake', '#gear'].map(q => Math.round(innerHeight - document.querySelector(q).getBoundingClientRect().bottom))); ok(name + ': controls stay clear of the swipe-up strip', s.every(q => q >= 40), s.join());
   // long press must be blocked on driving controls and still work as a tap up top
   s = await p.evaluate(() => { const go = q => { const el = document.querySelector(q), e = new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [] }); el.dispatchEvent(e); return e.defaultPrevented; }; return { blocked: ['#pad', '#track', '#gas', '#brake', '#horn', '#gear', '#gD', '#speed', '#view'].filter(q => !go(q)), taps: ['#cam', '#menu', '#map', '#cbs'].filter(go) }; });
   ok(name + ': long press blocked, top buttons still tap', !s.blocked.length && !s.taps.length, JSON.stringify(s));

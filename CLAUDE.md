@@ -29,14 +29,18 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Map: Princeton at half scale (Main St, both downtowns, courthouse square, 7th to 10th St, I-80 Exit 56 with overpass, US 6, IL 26, Timber Ridge), four Princeton depots, turn-by-turn directions, full-screen map.
 - Quick wins part 1: sound shop (6 engines, 13 horns), horns shared between phones, surprise sounds over the backup beeps, air brake hiss, Jake brake (sound only), delivery pop-up, miles driven per driver and company.
 - Quick wins part 2: tire marks that fade after 25 seconds and show on both phones, look around by dragging, cab interior with working gauges, turning wheel, bobblehead moose, fuzzy dice and coffee.
+- Home screen: three saved games (solo or shared), Continue button, who is driving now, save and exit, free a slot, quit a company for good, delete a solo game.
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
 - The owner tried the bug fixes in the private preview and approved them (December 26, 2026).
 - Phones in use: iPhone 16 and iPhone 16 Pro Max.
 - Seen on the version before the bug fixes: jitter on the driver's own truck, now and then while moving; steering stuck full left or right; the iOS magnifier when holding a control.
+- The owner tried the home screen in the private preview and liked it (December 26, 2026). He found that holding a pedal while steering sometimes dropped a finger or set off the iOS swipe up.
 
 ## Not confirmed yet
+- That the new touch code and raised controls fix the dropped fingers and the iOS swipe up on a real iPhone. Chrome cannot show the iOS gesture.
+- The move of old saves on the two real iPhones. Tested in Chrome only, with saves made by the live version.
 - How smoothly the cab view runs on an iPhone, and whether looking around feels right by thumb.
 - How the new sounds come across to a person. They were checked by measurement and in Chrome, never by ear or on an iPhone speaker.
 - That the three bug fixes hold in longer drives on the live game, on both phones. The magnifier cannot be tested in Chrome.
@@ -52,8 +56,8 @@ Work in this order, one or two chats per step. Mark items done here as they ship
 2. **Quick wins.** Done, shipped December 26, 2026. Custom and funny engine sounds and horns; air brake hiss when stopped; Jake brake; tire marks on hard braking; sporadic backup horn (a steady beep exists); pop-up when the other driver delivers; miles driven; look left and right; better in-cab view (a basic one exists).
    - Part 1, sounds and stats: done, shipped December 26, 2026. See Built. Engine and horn choices cover realistic big rigs, funny vehicles, animals, and rude and silly. Backing up always beeps; a random surprise plays on top every 4 to 12 seconds, and the other driver hears it.
    - Part 2, views: done, shipped December 26, 2026. See Built. Dragging right looks right. It works outside and in the cab, not in the overhead view. The cab's mirrors are for looks only for now. The mph badge hides in the cab because the dashboard shows it.
-3. **Home screen.** Next. New landing page; better save and exit; three active games per person.
-4. **Trailers and free driving.** Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
+3. **Home screen.** Done, shipped December 26, 2026. New landing page; better save and exit; three active games per person.
+4. **Trailers and free driving.** Next. Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
 5. **Clock and jobs.** Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
 6. **Money and needs.** Gas stops; food stops; sleep and eating improve driving; repair shop; rent for the headquarters; realistic income and costs.
 7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features.
@@ -68,6 +72,10 @@ Earlier ideas not yet placed in a step:
 
 Roadmap decisions:
 - The three games are separate companies, each solo or shared.
+- Home screen (decided December 26, 2026): the app always opens on it, with a big Continue button for the last game. Solo games live only on the phone, and sharing one is how it moves to a new phone. Leaving a shared company offers two choices: free the slot but keep the driver, so the code brings it all back, or quit for good, which removes the driver. The home screen shows who is driving in a shared game without showing you as online.
+- An invite to a company already in a slot opens that game. If all slots are full the invite waits until one is freed. Sharing a solo game converts it in its slot and drops the current load.
+- Sound, silly sounds, battery saver, backing-up help and seen tips apply to all three games. Engine and horn are per game.
+- The pause screen has a Silly sounds switch, on by default. Off means no surprise sounds from your truck, and you do not hear a teammate's. The backup beep, engines and horns stay.
 - The clock, rent and hired helpers stop when nobody is playing (for now).
 - Real brands and shows become parodies with made-up names.
 - The faster speed is for the cab alone. Speed with a trailer stays as it is.
@@ -84,7 +92,7 @@ Watch out for:
 ## How it fits together
 - `public/sim.js` truck physics, depots, docking, collisions. No graphics.
 - `public/roads.js` road network, nearest road, routes, the overpass. `public/scenery.js` buildings, trees, what is solid. `public/world.js` draws both.
-- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/sounds.js` every sound, drawn in code. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/main.js` everything else on the phone.
+- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/saves.js` the three slots and the move from the one-game version. `public/sounds.js` every sound, drawn in code. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/main.js` everything else on the phone.
 - `server/index.js` one Cloudflare Durable Object per company. It owns money and loads; each phone owns its own truck position.
 - Distances are game meters. Miles on screen are 4x the real distance. x is east, z is south. Princeton's zero point is Main and Peru.
 
@@ -97,16 +105,22 @@ Watch out for:
 - Tire marks travel as flag 8 in the position message (1 horn, 2 brake lights, 4 driving). Each phone draws its own.
 - Buttons cover the lower corners and top right of the screen. In landscape, put cab details people should see between them.
 - Draw the truck from the `seen` position passed to `render`, not from `t`, or the jitter comes back. `t` is only for physics, saving and the live link.
+- Touch is read from the list of all fingers on every touch event (`read` in `main.js`), never from one control's own pointer events. Pointer events are for the mouse only. A new held control needs a job there.
+- iOS holds back or cancels touches that start at the bottom edge, and a web page cannot turn that off. Keep driving controls above `--low` in `index.html`.
 - New driving controls go inside `#hud`. Long presses are blocked there, which also stops `click`, so use `pointerdown` or add the control to the exceptions in `main.js`.
 - Adding a file to `public`: also add it to the list in `public/sw.js`.
-- Keep the saved-game keys that start with `tamarack-haul-1`, or players lose progress.
+- Keep the saved-game keys that start with `tamarack-haul-1`, or players lose progress. The slots are `-slot-1` to `-slot-3`, each with a `-company` copy, and `-home` holds the last game and shared settings. The older `tamarack-haul-1`, `-company` and `-solo` are a backup from the one-game version: never write or delete them.
+- `slot` in `main.js` is the game being played, 0 on the home screen. At 0 nothing may save or connect. `load()` must reset anything that belongs to one game, or it leaks into the next. `G` is replaced there, so never keep a copy of it.
+- An invite link opened in a tab that already has the game reloads the page, so tests must not also reload.
+- Driver ids are never reused after someone quits (`hired` on the server). `past` holds the miles of drivers who quit.
+- Unsent pay stays in its own game and is sent only when that game is opened with signal.
 - The name in `wrangler.jsonc` must stay `trucking-simulator`.
-- Company data must survive every update. When the server changes, test an upgrade from the live version with `tests/upgrade.mjs` (steps are at the top of the file).
+- Company data must survive every update. When the server changes, test an upgrade from the live version with `tests/upgrade.mjs` (steps are at the top of the file). When saved games change, also run `tests/save-upgrade.mjs`.
 - Leave room for trailers on tight corners. Cul-de-sacs need a paved circle.
 - Princeton's streets come from OpenStreetMap; keep the credit on the map screen.
 
 ## Before every push
 1. `node tests/routes.mjs` and `node tests/streets.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs` and `node tests/views.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs` and `node tests/games.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change.

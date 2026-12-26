@@ -1,12 +1,13 @@
 // Looking around, the cab view and tire marks, on two simulated phones. Start 'npx wrangler dev --port 8787' first. Needs playwright and Chrome.
 import { chromium } from 'playwright';
+import { fresh } from './helpers.mjs';
 const U = process.env.GAME || 'http://localhost:8787/';
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, w = ms => new Promise(r => setTimeout(r, ms));
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--no-proxy-server'] });
 const phone = async (n, width, height) => { const c = await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 0.6, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => ok(n + ' no page errors', false, e.message)); const cdp = await c.newCDPSession(p); p.touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) }); return p; };
 const until = async (p, f, arg, ms = 15000) => { try { await p.waitForFunction(f, arg, { timeout: ms, polling: 60 }); return true; } catch { return false; } };
 const A = await phone('A', 852, 393), B = await phone('B', 956, 440);
-await A.goto(U); await until(A, () => window.rig && !document.querySelector('#sJoin').hidden);
+await A.goto(U); await fresh(A,'nShared');
 await A.fill('#fCo', 'Two Brothers Freight'); await A.fill('#fDr', 'Mike'); await A.fill('#fTr', 'Big Red'); await A.click('#sGo'); await until(A, () => rig.link.up);
 await B.goto(U + '#' + await A.evaluate(() => rig.G.code)); await until(B, () => window.rig && !document.querySelector('#jWhoBox').hidden);
 await B.click('#jWho .load >> nth=0'); await B.fill('#fDr', 'Dave'); await B.fill('#fTr', 'Blue Jay'); await B.click('#sGo'); await until(B, () => rig.link.up);

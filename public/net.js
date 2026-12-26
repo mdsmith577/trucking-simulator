@@ -11,10 +11,11 @@ export const ping = () => ask('ping').then(r => r.game === 'tamarack-haul').catc
 export const startCompany = b => ask('company', b);
 export const lookUp = code => ask('company/' + code);
 export const join = (code, b) => ask(`company/${code}/join`, b);
+export const quit = (code, id) => ask(`company/${code}/quit`, { id });
 
 export class Link {
   constructor(on) { this.on = on; this.wait = 1000; this.up = false; }
-  open(code, me) { this.code = code; this.me = me; this.stopped = false; this.dial(); }
+  open(code, me) { this.code = code; this.me = me; this.hang(); this.stopped = false; this.over = 0; this.wait = 1000; this.dial(); } // over: why the server ended it, if it did
   dial() {
     clearTimeout(this.timer);
     if (this.stopped || !this.code || document.hidden || this.ws) return;
@@ -23,7 +24,7 @@ export class Link {
     this.ws = ws;
     const giveUp = setTimeout(() => ws.readyState === 0 && ws.close(), 9000);
     ws.onmessage = e => { if (this.ws !== ws) return; const m = JSON.parse(e.data); if (m.t === 'hello') { clearTimeout(giveUp); this.up = true; this.wait = 1000; } this.on(m); };
-    ws.onclose = e => { clearTimeout(giveUp); if (this.ws !== ws) return; this.ws = null; this.up = false; if (e.code === 4001 || e.code === 4004) this.stopped = true; this.on({ t: 'down', code: e.code }); this.again(); };
+    ws.onclose = e => { clearTimeout(giveUp); if (this.ws !== ws) return; this.ws = null; this.up = false; if (e.code === 4001 || e.code === 4004) { this.stopped = true; this.over = e.code; } this.on({ t: 'down', code: e.code }); this.again(); };
   }
   again() { if (this.stopped) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.dial(), this.wait); this.wait = Math.min(this.wait * 2, 15000); }
   hang() { clearTimeout(this.timer); const ws = this.ws; this.ws = null; this.up = false; try { ws?.close(1000); } catch { /* closed */ } }

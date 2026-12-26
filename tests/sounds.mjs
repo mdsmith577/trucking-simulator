@@ -1,5 +1,6 @@
 // Sound shop, surprises, brakes, miles and the delivery pop-up, on two simulated phones. Start 'npx wrangler dev --port 8787' first. Needs playwright and Chrome.
 import { chromium } from 'playwright';
+import { fresh, go } from './helpers.mjs';
 import * as Snd from '../public/sounds.js';
 const U = process.env.GAME || 'http://localhost:8787/';
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, w = ms => new Promise(r => setTimeout(r, ms));
@@ -9,7 +10,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bi
 const phone = async (n, width, height) => { const c = await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => ok(n + ' no page errors', false, e.message)); return p; };
 const until = async (p, f, arg, ms = 15000) => { try { await p.waitForFunction(f, arg, { timeout: ms, polling: 60 }); return true; } catch { return false; } };
 const A = await phone('A', 852, 393), B = await phone('B', 956, 440), text = (p, q) => p.evaluate(q => document.querySelector(q).textContent, q);
-await A.goto(U); await until(A, () => window.rig && !document.querySelector('#sJoin').hidden);
+await A.goto(U); await fresh(A,'nShared');
 await A.fill('#fCo', 'Two Brothers Freight'); await A.fill('#fDr', 'Mike'); await A.fill('#fTr', 'Big Red'); await A.click('#sGo'); await until(A, () => rig.link.up);
 await B.goto(U + '#' + await A.evaluate(() => rig.G.code)); await until(B, () => window.rig && !document.querySelector('#jWhoBox').hidden);
 await B.click('#jWho .load >> nth=0'); await B.fill('#fDr', 'Dave'); await B.fill('#fTr', 'Blue Jay'); await B.click('#sGo'); await until(B, () => rig.link.up);
@@ -34,6 +35,9 @@ await put(B, 49, -1.5, -1); await B.evaluate(() => { rig.press.gas = true; rig.h
 ok('and reaches the other phone', await until(A, f => got.includes(f), first), first); // Slow computers draw few frames, so count the game's own seconds. The truck is put back often so it never backs into a tree.
 await B.evaluate(() => { window.away = { ...rig.t }; window.secs = 0; let l = performance.now(); window.back = setInterval(() => { const n = performance.now(); if (Math.abs(rig.t.v) > 0.15) secs += (n - l) / 1000; l = n; if (Math.hypot(rig.t.x - away.x, rig.t.z - away.z) > 6) Object.assign(rig.t, away); }, 50); });
 const two = await until(B, f => rig.surprise !== f, first, 40000), secs = await B.evaluate(() => { clearInterval(back); return secs; }); ok('the next one is different, 4 to 12 seconds later', two && secs > 3 && secs < 16, `${await B.evaluate(() => rig.surprise)} after ${secs.toFixed(1)} s`); await B.evaluate(() => { rig.press.gas = false; });
+// the silly sounds switch
+await B.click('#menu'); await B.click('#silly'); ok('silly sounds can be turned off', /off/.test(await text(B, '#silly')) && !(await B.evaluate(() => rig.G.silly))); await B.click('#resume'); const was = await B.evaluate(() => { Object.assign(rig.t, away); rig.t.gear = -1; rig.press.gas = true; window.quiet = setInterval(() => { rig.hurry(); if (Math.hypot(rig.t.x - away.x, rig.t.z - away.z) > 6) Object.assign(rig.t, away); }, 50); return rig.surprise; }), n0 = await A.evaluate(() => got.length); await w(4000);
+ok('off: no surprises on either phone', await B.evaluate(q => rig.t.v < -0.15 && rig.surprise === q, was) && await A.evaluate(() => got.length) === n0); await B.evaluate(() => { clearInterval(quiet); rig.press.gas = false; }); ok('the switch is kept for every game', await B.evaluate(() => rig.Saves.settings().silly === false));
 // jake brake: off the gas at speed, never on it, sound only
 await put(B, 49, 20); ok('Jake brake off the gas', await until(B, () => rig.Snd.heard.jake > 0)); await B.evaluate(() => { rig.press.gas = true; }); ok('quiet on the gas', await until(B, () => rig.Snd.heard.jake === 0)); await B.evaluate(() => { rig.press.gas = false; rig.press.brake = true; });
 ok('stops', await until(B, () => rig.t.v === 0)); await B.evaluate(() => { rig.press.brake = false; });
@@ -48,5 +52,5 @@ await A.tap('#menu'); await A.click('#team'); await w(200); await A.screenshot({
 // sound off means silent
 await A.click('#cBack'); if (!await A.locator('#pause').isVisible()) await A.evaluate(() => document.querySelector('#menu').onclick()); await A.click('#sound'); await A.click('#shopOpen'); await A.click('#horns [data-id=train]'); await w(200);
 ok('sound off stays silent', await A.evaluate(() => !rig.sample.level && !rig.Snd.running() && rig.G.horn === 'train')); ok('and says so', /Sound is off/.test(await text(A, '#shopNote')));
-await B.reload(); await until(B, () => window.rig?.link.up); ok('choices and miles survive a restart', await B.evaluate(o => rig.G.horn === 'goat' && rig.G.engine === 'mower' && rig.odo >= o, odo));
+await B.reload(); await go(B); await until(B, () => rig.link.up); ok('choices and miles survive a restart', await B.evaluate(o => rig.G.horn === 'goat' && rig.G.engine === 'mower' && rig.odo >= o, odo));
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); await b.close(); process.exit(bad ? 1 : 0);

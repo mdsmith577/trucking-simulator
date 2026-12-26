@@ -24,5 +24,6 @@ export class Skids {
   patch(corners, now) { const i = this.next; this.next = (i + 1) % MAX; this.count = Math.min(MAX, this.count + 1); this.born[i] = now; this.geo.attributes.position.array.set(corners, i * 12); this.geo.attributes.position.needsUpdate = true; this.ink(i, now); this.mesh.visible = true; }
   ink(i, now) { const a = DARK * Math.max(0, Math.min(1, (LIFE - (now - this.born[i])) / (LIFE * 0.6))), c = this.geo.attributes.color; for (let k = 0; k < 4; k++) c.array[i * 16 + k * 4 + 3] = a; c.needsUpdate = true; return a > 0; }
   fade(now) { if (!this.mesh.visible || now - this.faded < 0.2) return; this.faded = now; let any = false; for (let i = 0; i < this.count; i++) if (this.born[i] > 0 && this.ink(i, now)) any = true; else this.born[i] = -1e9; if (!any) this.mesh.visible = false; }
+  clear() { this.born.fill(-1e9); this.mesh.visible = false; for (let i = 0; i < this.count; i++) this.ink(i, 0); }
   get alive() { return this.born.reduce((n, b) => n + (b > -1e8), 0); }
 }
