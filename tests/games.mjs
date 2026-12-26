@@ -12,7 +12,7 @@ const look = code => fetch(`${U}api/company/${code}`).then(r => r.json()), soon 
 const atHome = p => until(p, () => !document.querySelector('#home').hidden), exit = async p => { if (await p.evaluate(() => rig.playing)) await p.click('#menu'); await p.click(await p.locator('#board').isVisible() ? '#bExit' : '#exit'); await atHome(p); };
 const open = (p, n) => p.click(`.slot[data-slot="${n}"] .go`), card = (p, n) => p.locator(`.slot[data-slot="${n}"]`).innerText(), G = p => p.evaluate(() => JSON.parse(JSON.stringify(rig.G)));
 const take = async p => { await p.click('#loads .load:not(:disabled) >> nth=0'); return until(p, () => rig.playing && rig.G.job); };
-const dock = async p => { await p.evaluate(() => { const S = rig.S, s = S.SITES.find(q => q.id === rig.G.job.to), q = S.toWorld(s, S.BAYS[rig.G.job.bay], 49.3), h = S.wrap(s.h + Math.PI); Object.assign(rig.t, { x: q.x, z: q.z, h, th: h, v: 0, steer: 0, gear: -1 }); }); return until(p, () => !rig.G.job); };
+const dock = async p => { await p.evaluate(() => { const S = rig.S, s = S.SITES.find(q => q.id === rig.G.job.to), q = S.toWorld(s, (S.PLACES?.[rig.G.job.bay] || { x: S.BAYS[rig.G.job.bay] }).x, (S.PLACES?.[rig.G.job.bay]?.back || 62) - 12.7), h = S.wrap(s.h + Math.PI); Object.assign(rig.t, { x: q.x, z: q.z, h, th: h, v: 0, steer: 0, gear: -1 }); }); return until(p, () => !rig.G.job); };
 const seated = async (p, who) => { await until(p, () => !document.querySelector('#jWhoBox').hidden); await p.click(who ? `#jWho >> text=I am ${who}` : '#jWho .load >> nth=0'); };
 
 const A = await phone('A', 393, 852), B = await phone('B', 956, 440);

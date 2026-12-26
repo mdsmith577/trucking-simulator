@@ -45,7 +45,7 @@ await B.evaluate(()=>document.querySelector('#cb').click());await B.screenshot({
 // bump, then not stuck
 await B.evaluate(()=>rig.t.v=0);await put(A,40);await put(B,46);await w(1200);await A.evaluate(()=>{rig.press.gas=true});ok('bump stops truck, no cargo damage',await until(A,()=>/bumped/.test(document.querySelector('#toast').textContent))&&await A.evaluate(()=>rig.G.job.health===100));await A.evaluate(()=>{rig.press.gas=false});
 // deliver with signal lost on A
-const dock=p=>p.evaluate(()=>{const S=rig.S,s=S.SITES.find(q=>q.id===rig.G.job.to),q=S.toWorld(s,S.BAYS[rig.G.job.bay],49.3),h=S.wrap(s.h+Math.PI);Object.assign(rig.t,{x:q.x,z:q.z,h,th:h,v:0,steer:0,gear:-1})});
+const dock=p=>p.evaluate(()=>{const S=rig.S,s=S.SITES.find(q=>q.id===rig.G.job.to),q=S.toWorld(s, (S.PLACES?.[rig.G.job.bay] || { x: S.BAYS[rig.G.job.bay] }).x, (S.PLACES?.[rig.G.job.bay]?.back || 62) - 12.7),h=S.wrap(s.h+Math.PI);Object.assign(rig.t,{x:q.x,z:q.z,h,th:h,v:0,steer:0,gear:-1})});
 const m0=await B.evaluate(()=>rig.C.money);
 await A.evaluate(()=>{rig.link.stopped=true;rig.link.hang()});await dock(A);ok('A delivers with no signal',await until(A,()=>!rig.G.job&&!!rig.G.pending));await w(300);await A.screenshot({path:'/tmp/d6.png'});ok('board waits',await A.evaluate(()=>document.querySelector('#loads .load').disabled));ok('B sees A offline',await until(B,()=>rig.online.length===1));
 const due=await A.evaluate(()=>rig.G.pending.total);

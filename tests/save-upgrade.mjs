@@ -10,7 +10,7 @@ const phone = async (storageState, noSignal) => { const c = await b.newContext({
 const raw = p => p.evaluate(() => ({ ...localStorage }));
 if (process.argv[2] === 'before') {
   const fill = async (p, co, dr, tr) => { if (co) await p.fill('#fCo', co); await p.fill('#fDr', dr); await p.fill('#fTr', tr); await p.click('#sGo'); };
-  const deliver = async p => { await p.evaluate(() => { const S = rig.S, s = S.SITES.find(q => q.id === rig.G.job.to), q = S.toWorld(s, S.BAYS[rig.G.job.bay], 49.3), h = S.wrap(s.h + Math.PI); if (!rig.playing) document.querySelector('#resume').onclick(); Object.assign(rig.t, { x: q.x, z: q.z, h, th: h, v: 0, steer: 0, gear: -1 }); }); await until(p, () => !rig.G.job); };
+  const deliver = async p => { await p.evaluate(() => { const S = rig.S, s = S.SITES.find(q => q.id === rig.G.job.to), q = S.toWorld(s, (S.PLACES?.[rig.G.job.bay] || { x: S.BAYS[rig.G.job.bay] }).x, (S.PLACES?.[rig.G.job.bay]?.back || 62) - 12.7), h = S.wrap(s.h + Math.PI); if (!rig.playing) document.querySelector('#resume').onclick(); Object.assign(rig.t, { x: q.x, z: q.z, h, th: h, v: 0, steer: 0, gear: -1 }); }); await until(p, () => !rig.G.job); };
   const load = async p => { await p.click('#loads .load:not(:disabled) >> nth=0'); await until(p, () => rig.playing && rig.G.job); };
   const move = p => p.evaluate(() => { Object.assign(rig.t, { x: rig.t.x + 1.25, v: 0 }); rig.G.odo = Math.max(rig.G.odo, 4321); });
   const solo = async (co, busy) => { const p = await phone(undefined, true); await fill(p, co, 'Mike', 'Big Red'); await load(p); await deliver(p); if (busy) { await load(p); await move(p); } return p; };

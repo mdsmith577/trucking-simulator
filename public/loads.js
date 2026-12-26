@@ -3,7 +3,7 @@ import * as S from './sim.js';
 const CARGO = {
   home: ['Tractor parts', 'Bottled water', 'Mail and parcels', 'Furniture'],
   mill: ['Pine lumber', 'Plywood', 'Fence posts', 'Paper rolls'],
-  port: ['Frozen fish', 'Oranges', 'Ice cream', 'Fresh produce'],
+  port: ['Canned tuna', 'Oranges', 'Boat parts', 'Fresh produce'],
   grain: ['Sweet corn', 'Soybeans', 'Seed corn', 'Livestock feed'],
   dist: ['Appliances', 'Bicycles', 'Canned goods', 'Truck tires'],
   market: ['Antiques', 'Baked goods', 'Garden supplies', 'Hardware'],
@@ -13,22 +13,55 @@ export const named = cargo => cargo === 'Empty trailer' ? 'an empty trailer' : c
 export const siteOf = id => S.SITES.find(s => s.id === id);
 // How a load ends. reload: dock, unload and keep the trailer. drop: back in and leave the trailer. empty: the same, with nothing in it.
 // Loads from before this have no kind and work like reload.
-export const KINDS = ['reload', 'reload', 'drop', 'empty'];
 export const leaves = j => j.kind === 'drop' || j.kind === 'empty';
-export function makeLoad(from, to, n, kind = 'reload') {
-  const dist = S.roadBetween(siteOf(from), siteOf(to)), list = CARGO[from], empty = kind === 'empty', rate = empty ? 0.55 : kind === 'drop' ? 1.15 : 1;
-  return { id: `${from}-${n}`, from, to, kind, cargo: empty ? 'Empty trailer' : list[n % list.length], bay: 1 + n % 2, pay: Math.round((350 + dist * 0.55 + (n * 37 % 90)) * rate / 10) * 10, weight: empty ? 7 : 18 + n * 11 % 24, dist: Math.round(dist) };
+/* ---------- the mix on a board: one load for each role, easy ones first ---------- */
+export const ROLES = ['easy', 'empty', 'plain', 'rush', 'special', 'hard'];
+// type: what is special about the cargo. rate: pay compared with a plain load.
+export const TYPES = {
+  fragile: { name: 'Fragile', note: 'Bumps cost double. 15% extra with no damage.', rate: 1.15, cargo: ['Wedding cakes', 'Window glass', 'Grandfather clocks', 'Chandeliers', 'Fresh eggs'] },
+  frozen: { name: 'Frozen', note: 'It thaws on the way, and pay drops as it does.', rate: 1.25, cargo: ['Ice cream', 'Frozen pizza', 'Frozen fish', 'Ice sculptures', 'Popsicles'] },
+  heavy: { name: 'Extra heavy', note: 'Slow to get going and slow to stop.', rate: 1.3, cargo: ['Steel coils', 'Bank vaults', 'Concrete beams', 'Bulldozer parts', 'Anvils'] },
+  weird: { name: 'Weird', note: 'Do not ask. Just drive.', rate: 1.1, cargo: ['Bouncy castles', 'Garden gnomes', 'A giant chili pot', 'Rubber ducks', 'Disco balls', 'Inflatable dinosaurs', 'Used mannequins'] },
+};
+// hard: a delivery that takes more skill. squeeze: trailers stand close on both sides of the bay. spot: a painted spot beside the building. blind: set up in a yellow box and back in toward the blind side.
+export const HARD = {
+  squeeze: { name: 'Hard: between two trailers', note: 'Trailers are parked close on both sides of your bay.', rate: 1.25 },
+  spot: { name: 'Hard: tight parking spot', note: 'Leave the trailer in the painted spot beside the building.', rate: 1.3 },
+  blind: { name: 'Hard: blind side', note: 'Stop in the yellow box, then back in from there. No overhead view.', rate: 1.4 },
+};
+const pickBy = (list, n, salt) => list[((n * 2654435761 + salt * 40503) >>> 9) % list.length];
+export function makeLoad(from, to, n, role = 'easy') {
+  const dist = S.roadBetween(siteOf(from), siteOf(to)), at = S.SITES.findIndex(s => s.id === from), empty = role === 'empty';
+  const type = role === 'special' ? pickBy(Object.keys(TYPES), n, at) : null, hard = role === 'hard' ? pickBy(Object.keys(HARD), n, at + 9) : null, list = type ? TYPES[type].cargo : CARGO[from];
+  const kind = empty ? 'empty' : role === 'plain' || hard === 'spot' ? 'drop' : 'reload', rate = (empty ? 0.55 : kind === 'drop' ? 1.15 : 1) * (TYPES[type]?.rate || 1) * (HARD[hard]?.rate || 1);
+  const pay = Math.round((350 + dist * 0.55 + (n * 37 % 90)) * rate / 10) * 10, rush = role === 'rush';
+  return {
+    id: `${from}-${n}`, from, to, role, kind, cargo: empty ? 'Empty trailer' : list[n % list.length], bay: (hard === 'spot' ? S.SPOT : 1) + n % 2, pay, weight: empty ? 7 : type === 'heavy' ? 58 + n % 5 : 18 + n * 11 % 24, dist: Math.round(dist),
+    par: Math.round((rush ? 55 + dist / 17 : 60 + dist / 14 + (hard ? 45 : 0)) / 5) * 5, // seconds of hauling. The deadline of a rush job, the early pay target of any other
+    ...(rush ? { rush: Math.round(pay * 0.5 / 10) * 10 } : {}), ...(type ? { type } : {}), ...(hard ? { hard } : {}),
+  };
 }
+export const span = n => { const q = Math.max(0, Math.ceil(n)); return `${Math.floor(q / 60)}:${String(q % 60).padStart(2, '0')}`; }; // 200 is 3:20
+export const otherBay = bay => (bay >= S.SPOT ? S.SPOT * 2 + 1 : 3) - bay; // each job has two places it can end, so two drivers never need the same one
+export const worth = j => j.pay + (j.rush || 0); // what the board shows
 export const others = from => S.SITES.map(s => s.id).filter(id => id !== from);
-export function payFor(job, health, dock) {
-  const grade = S.gradeDock(dock), lost = Math.round(job.pay * (100 - health) / 100);
-  return { grade, lost, total: job.pay - lost + grade.bonus };
+// How much of the early pay is left: all of it up to 65% of the target time, none at the target.
+export const earlyLeft = (job, used) => job.par ? Math.min(1, Math.max(0, (job.par - used) / (job.par * 0.35))) : 0;
+// Percent still frozen, 100 to 60. Fine for the first half of the target time, then it thaws slowly.
+export const frozen = (job, used) => job.type === 'frozen' ? Math.round(100 - 40 * Math.min(1, Math.max(0, used / job.par - 0.5) / 1.5)) : 100;
+// used: seconds the load has been hauled. It only counts while the driver with the load is driving.
+export function payFor(job, health, dock, used = 0) {
+  const grade = S.gradeDock(dock), part = (n, of = job.pay) => Math.round(of * n), lost = part((100 - health) / 100), thaw = part((100 - frozen(job, used)) / 100);
+  const early = part(0.2 * earlyLeft(job, used)), rush = job.rush && used <= job.par ? job.rush : 0, care = job.type === 'fragile' && health === 100 ? part(0.15) : 0;
+  return { grade, lost, thaw, early, rush, care, late: !!job.rush && !rush, total: Math.max(0, job.pay - lost - thaw) + early + rush + care + grade.bonus };
 }
 export const label = s => s.place ? `${s.name}, ${s.place}` : s.name;
-// Four loads for a depot's board, each to a different place.
-export const freshBoard = (from, n) => { const to = others(from); return [0, 1, 2, 3].map(i => makeLoad(from, to[(n + i) % to.length], n + i, KINDS[i])); };
-// Fills the gap on a board with the kind of load that is missing.
-export const nextLoad = (from, board, n) => { const free = others(from).filter(id => !board.some(o => o.to === id)), kind = ['drop', 'empty'].find(k => !board.some(o => o.kind === k)) || 'reload'; return makeLoad(from, free[n % free.length], n, kind); };
+// Six loads for a depot's board, one for each role and each to a different place.
+export const freshBoard = (from, n) => { const to = others(from); return ROLES.map((role, i) => makeLoad(from, to[(n + i) % to.length], n + i, role)); };
+// Fills the gap on a board with the role that is missing. No more than two loads go to the same place.
+export const nextLoad = (from, board, n) => { const free = others(from).filter(id => board.filter(o => o.to === id).length < 2); return makeLoad(from, pickBy(free, n, 3), n, ROLES.find(r => !board.some(o => o.role === r)) || 'easy'); };
+// Puts a held load back on a new board, in place of the one going to the same depot.
+export const keepHeld = (board, h) => { const i = board.findIndex(o => o.to === h.to); board[i] = { ...h, role: board[i].role }; return board; };
 // Splits the pay for a load by how far each driver hauled it. legs: { driver: meters }. The one who delivers gets any rounding, and all of it if nobody went far.
 export function shares(legs, me, total) {
   const far = Object.entries(legs).filter(([id, m]) => id === me || m >= 50), sum = far.reduce((a, [, m]) => a + m, 0), out = {}; let left = total;

@@ -1,11 +1,11 @@
 // Tamarack Haul company server. One Company object per trucking company:
 // it keeps the money, loads and log, and passes live truck positions between phones.
 import { DurableObject } from 'cloudflare:workers';
-import { MOST, freshBoard, leaves, named, nextLoad, payFor, shares, tidy, towTrailer } from '../public/loads.js';
+import { MOST, freshBoard, keepHeld, leaves, named, nextLoad, otherBay, payFor, shares, tidy, towTrailer } from '../public/loads.js';
 import { START } from '../public/clock.js';
-import { SITES as DEPOTS, BAYS, parkSpot, toWorld } from '../public/sim.js';
+import { SITES as DEPOTS, PLACES, parkSpot, toWorld } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 4, APP = 9, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 5, APP = 10, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -39,8 +39,8 @@ export class Company extends DurableObject {
     ctx.blockConcurrencyWhile(async () => { this.c = await ctx.storage.get('company'); if (this.c && this.c.map !== MAP) { this.boards(); await this.save(); } if (this.c?.clock?.at && !this.driving()) { this.settle(); await this.save(); } });
   }
 
-  boards() { // new boards when the map grows. Money, stats and loads already on a truck are untouched.
-    this.c.offers = {}; for (const from of SITES) { this.c.offers[from] = freshBoard(from, this.c.n); this.c.n += 4; }
+  boards() { // new boards when the map grows or load types change. Money, stats, held loads and loads already on a truck are untouched.
+    const was = this.c.offers; this.c.offers = {}; for (const from of SITES) { const l = this.c.offers[from] = freshBoard(from, this.c.n); this.c.n += l.length + 1; for (const h of was[from] || []) if (h.by) keepHeld(l, h); }
     this.c.map = MAP;
   }
 
@@ -102,10 +102,10 @@ export class Company extends DurableObject {
   park(d, at, job, legs) { this.c.parked = (this.c.parked || 0) + 1; const r = { id: 't' + this.c.parked, x: at.x, z: at.z, h: at.h, job, legs: legs || {}, paint: d.paint }; this.trailers().push(r); return r; }
   clean() { const now = this.trailers(), kept = tidy(now, this.trucks()); if (kept.length === now.length) return false; this.c.trailers = kept; return true; }
   legsOf(d) { const l = { ...d.legs }; l[d.id] = (l[d.id] || 0) + Math.max(0, (d.odo || 0) - (d.since ?? d.odo ?? 0)); return l; }
-  haul(d, job, legs) { d.job = job; d.legs = legs || {}; d.since = d.odo || 0; d.aim = null; }
+  haul(d, job, legs) { d.job = job; d.used = job?.used || 0; d.legs = legs || {}; d.since = d.odo || 0; d.aim = null; }
   bayFor(job, d) { // keep the trucks and any trailer left in a bay apart
     const taken = [...this.c.drivers.filter(o => o !== d).map(o => o.job ? [o.job.to, o.job.bay] : [o.at, o.bay]), ...this.trailers().filter(r => r.job && r.job !== job).map(r => [r.job.to, r.job.bay])].filter(q => q[0] === job.to).map(q => q[1]);
-    if (taken.includes(job.bay) && !taken.includes(3 - job.bay)) job.bay = 3 - job.bay;
+    const free = otherBay(job.bay); if (taken.includes(job.bay) && !taken.includes(free)) job.bay = free;
   }
 
   /* ---------- the clock: { m, at, seen }. m: game minutes at the moment at. at is null while nobody is driving. One second is one game minute ---------- */
@@ -142,9 +142,9 @@ export class Company extends DurableObject {
     const state = () => this.send(ws, { t: 'state', c: this.c, online: this.online(), time: this.time() }), no = why => { this.send(ws, { t: 'no', why }); state(); }, miles = () => { if (Number.isFinite(m.o)) d.odo = Math.max(d.odo || 0, whole(m.o, 0, 1e10)); };
     const rest = out => { const s = JSON.stringify(out); for (const w of this.ctx.getWebSockets()) if (w !== ws) try { w.send(s); } catch { /* gone */ } };
 
-    if (m.t === 'pos') { // [x, z, heading, trailer heading, speed, wheel angle, gear, flags, cargo health, meters driven]
-      if (!Array.isArray(m.p) || m.p.length < 9 || m.p.length > 10 || !m.p.every(Number.isFinite)) return;
-      d.pos = m.p.slice(0, 9); d.odo = Math.max(d.odo || 0, whole(m.p[9], 0, 1e10)); if (this.c.trailers?.length && this.clean()) { await this.save(); this.tellAll(); } rest({ t: 'pos', id: d.id, p: m.p, s: Number(m.s) || 0 });
+    if (m.t === 'pos') { // [x, z, heading, trailer heading, speed, wheel angle, gear, flags, cargo health, meters driven, seconds the load has been hauled]
+      if (!Array.isArray(m.p) || m.p.length < 9 || m.p.length > 11 || !m.p.every(Number.isFinite)) return;
+      d.pos = m.p.slice(0, 9); d.odo = Math.max(d.odo || 0, whole(m.p[9], 0, 1e10)); if (d.job && m.p.length > 10) d.used = whole(m.p[10], 0, 1e6); if (this.c.trailers?.length && this.clean()) { await this.save(); this.tellAll(); } rest({ t: 'pos', id: d.id, p: m.p, s: Number(m.s) || 0 });
       this.settle(); const now = Date.now(); if (m.keep || now - (this.kept || 0) > 20000) { this.kept = now; await this.save(); }
     } else if (m.t === 'drive') { // this phone started or stopped driving. m: its own clock, after driving with no signal. That can add no more time than has really passed.
       const q = this.clock(), was = this.minutes(), most = q.m + (Date.now() - q.seen) / 1000;
@@ -171,7 +171,7 @@ export class Company extends DurableObject {
       d.spot = [m.x, m.z].every(Number.isFinite) ? { x: whole(m.x, -1e4, 1e4), z: whole(m.z, -1e4, 1e4) } : null; await this.save(); this.tellAll();
     } else if (m.t === 'unhitch') {
       if (d.solo || ![m.x, m.z, m.h].every(Number.isFinite)) return state();
-      miles(); const r = this.park(d, m, d.job && { ...d.job, health: whole(m.health, 20, 100) }, d.job ? this.legsOf(d) : {}); Object.assign(d, { job: null, legs: {}, solo: true, aim: r.job ? r.id : null }); this.clean(); await this.save(); this.tellAll();
+      miles(); const r = this.park(d, m, d.job && { ...d.job, health: whole(m.health, 20, 100), used: whole(m.used, 0, 1e6) }, d.job ? this.legsOf(d) : {}); Object.assign(d, { job: null, legs: {}, solo: true, aim: r.job ? r.id : null }); this.clean(); await this.save(); this.tellAll();
     } else if (m.t === 'hitch') {
       const r = this.trailers().find(q => q.id === m.id); if (!d.solo) return state(); if (!r) return no('That trailer is gone.');
       miles(); this.c.trailers = this.trailers().filter(q => q !== r); d.solo = false; if (r.job) { this.bayFor(r.job, d); if (d.pos) d.pos[8] = r.job.health; } this.haul(d, r.job, r.legs); if (d.pos) d.pos[3] = r.h; await this.save(); this.tellAll();
@@ -181,15 +181,15 @@ export class Company extends DurableObject {
     } else if (m.t === 'at') { if (!d.job && SITES.includes(m.id) && m.id !== d.at) { d.at = m.id; d.bay = null; await this.save(); this.tellAll(); }
     } else if (m.t === 'deliver') {
       if (d.job && d.job.id === m.id) { // paid once: the job is gone after this
-        const dock = { side: Number(m.side) || 0, angle: Number(m.angle) || 0 }, p = payFor(d.job, whole(m.health, 20, 100), dock);
+        const dock = { side: Number(m.side) || 0, angle: Number(m.angle) || 0 }, p = payFor(d.job, whole(m.health, 20, 100), dock, Number.isFinite(m.used) ? whole(m.used, 0, 1e6) : d.used);
         miles(); const part = shares(this.legsOf(d), d.id, p.total), help = this.c.drivers.filter(o => o !== d && part[o.id] !== undefined); part[d.id] = p.total - help.reduce((a, o) => a + part[o.id], 0);
         this.c.money += p.total; this.c.runs++; for (const o of [d, ...help]) { o.runs++; o.earned += part[o.id]; }
         if (p.grade.bonus === 250) { this.c.perfect++; d.perfect++; }
         this.note(d.name, `${help.length ? `and ${help.map(o => o.name).join(' and ')} ` : ''}delivered ${named(d.job.cargo)}`, p.total);
-        rest({ t: 'drop', id: d.id, cargo: d.job.cargo, to: d.job.to, pay: p.total, grade: p.grade.name, ...(help.length ? { part } : {}) });
+        rest({ t: 'drop', id: d.id, cargo: d.job.cargo, to: d.job.to, pay: p.total, grade: p.grade.name, ...(p.rush ? { rush: p.rush } : {}), ...(help.length ? { part } : {}) });
         const job = d.job; d.at = job.to; d.bay = job.bay; this.haul(d, null);
         if (leaves(job)) { // the trailer stays in the bay
-          const s = DEPOTS.find(q => q.id === job.to), at = m.drop && [m.drop.x, m.drop.z, m.drop.h].every(Number.isFinite) ? m.drop : { ...toWorld(s, BAYS[job.bay], 49.4), h: s.h + Math.PI }; this.park(d, at, null); d.solo = true;
+          const s = DEPOTS.find(q => q.id === job.to), { x, back } = PLACES[job.bay], at = m.drop && [m.drop.x, m.drop.z, m.drop.h].every(Number.isFinite) ? m.drop : { ...toWorld(s, x, back - 12.6), h: s.h + Math.PI }; this.park(d, at, null); d.solo = true;
         }
         await this.save();
       }

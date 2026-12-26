@@ -25,6 +25,8 @@ export const SITES = [
   town('timber', 'Timber Ridge Supply', 2083, 2383, false, 0x5d7a3a),
 ];
 export const BAYS = [-18, -6, 6, 18];
+// Where a trailer can be left: the four bays, then the painted spots on both sides of the building. back: where its rear end belongs.
+export const SPOT = 4, PLACES = [...BAYS.map(x => ({ x, back: DOCK_Z })), { x: 36, back: 82 }, { x: -36, back: 82 }];
 export const toWorld = (s, x, z) => ({ x: s.x + x * Math.cos(s.h) + z * Math.sin(s.h), z: s.z - x * Math.sin(s.h) + z * Math.cos(s.h) });
 export const toLocal = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return { x: dx * Math.cos(s.h) - dz * Math.sin(s.h), z: dx * Math.sin(s.h) + dz * Math.cos(s.h) }; };
 for (const s of SITES) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
@@ -35,6 +37,7 @@ export const BOXES = [
   [-19.4, -16.6, 48, DOCK_Z], [16.6, 19.4, 48, DOCK_Z], // parked trailers
   [-42, -41, 9, 88], [41, 42, 9, 88],    // fences
   [-39, -35, 14, 19],                    // gatehouse
+  [34.4, 37.6, 83.2, 83.7], [-37.6, -34.4, 83.2, 83.7], // concrete stops behind the painted spots
 ];
 export const inYard = (x, z) => { for (const s of SITES) { const p = toLocal(s, x, z); if (Math.abs(p.x) < 42 && p.z > -2 && p.z < 88) return s; } return null; };
 
@@ -92,7 +95,7 @@ export function hitchState(t, r) {
 }
 // The parked trailer a cab on its own is closest to backing up to.
 export function nearHitch(t, parked, far = 35) {
-  let best = null, d = far; if (t.solo) for (const r of parked) { const q = Math.hypot(t.x - r.x, t.z - r.z); if (q < d) { d = q; best = r; } }
+  let best = null, d = far; if (t.solo) for (const r of parked) { if (r.prop) continue; const q = Math.hypot(t.x - r.x, t.z - r.z); if (q < d) { d = q; best = r; } }
   return best;
 }
 const middle = t => t.solo ? cabAt(t, 2, 0) : trailerAt(t, -5.5);
@@ -141,7 +144,8 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
   t.steer += clamp(target - t.steer, -rate, rate);
 
   const yard = inYard(t.x, t.z), paved = yard || nearestRoad(t.x, t.z, t.h).over < 1.8;
-  const heavy = solo ? 1 : 1 - 0.25 * t.load, speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear;
+  const extra = solo ? 0 : Math.max(0, t.load - 1), heavy = solo ? 1 : (1 - 0.25 * t.load) * (1 - 0.35 * extra), // extra: only the extra heavy loads are over 1
+    speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear;
   let a = 0;
   const wrongWay = t.v * t.gear < -0.05;
   if (input.gas > 0 && !wrongWay) {
@@ -149,7 +153,7 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
     if (speed < top) a += t.gear * input.gas * (t.gear < 0 ? 1.3 : solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heavy;
   }
   let drag = 0.35 + 0.0009 * speed * speed;
-  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5) * Math.max(input.brake, wrongWay ? input.gas : 0);
+  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5 * (1 - 0.6 * extra)) * Math.max(input.brake, wrongWay ? input.gas : 0);
   if (!paved && speed > 8) drag += 5;
   if (t.gear < 0 && !input.gas) drag += 1.6;
   let v = t.v + a * dt;
@@ -168,7 +172,7 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
   if (v) {
     const at = hook && hitchState(t, hook);
     if (at?.lined && at.gap <= 0) { Object.assign(t, old); t.v = 0; return { latch: true }; } // the plate has reached the pin
-    let hit = hits(t) || (touches(t, old, parked, at?.lined ? hook : solo && parked.find(r => hitchState(t, r).lined)) ? 'trailer' : null);
+    let hit = hits(t) || (touches(t, old, parked, at?.lined ? hook : solo && parked.find(r => !r.prop && hitchState(t, r).lined)) ? 'trailer' : null);
     if (!hit) for (const m of mates) if (overlap(t, m) && !overlap(old, m)) hit = 'truck';
     if (hit) { Object.assign(t, old); t.v = 0; return { hit, speed: Math.abs(v) }; }
   }
@@ -177,10 +181,21 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
 
 /* ---------- docking ---------- */
 export function dockState(t, s, bay) {
-  const p = trailerAt(t, -TRAILER_REAR), q = toLocal(s, p.x, p.z);
-  const side = q.x - BAYS[bay], gap = DOCK_Z - q.z, angle = wrap(t.th - s.h - Math.PI) * 180 / Math.PI;
-  return { side, gap, angle, ok: Math.abs(side) < 1.1 && Math.abs(angle) < 7 && gap < 1.1 && gap > -0.2 };
+  const p = trailerAt(t, -TRAILER_REAR), q = toLocal(s, p.x, p.z), { x, back } = PLACES[bay], park = bay >= SPOT;
+  const side = q.x - x, gap = back - q.z, angle = wrap(t.th - s.h - Math.PI) * 180 / Math.PI;
+  return { side, gap, angle, ok: Math.abs(side) < (park ? 0.9 : 1.1) && Math.abs(angle) < 7 && gap < 1.1 && gap > (park ? -1.1 : -0.2) };
 }
+// The trailers standing close to the bay of a squeeze delivery. They are there on every phone while somebody hauls that load.
+export function props(job) {
+  if (job?.hard !== 'squeeze') return []; const s = SITES.find(q => q.id === job.to);
+  return [-1, 1].map(k => ({ id: `prop ${job.id} ${k}`, prop: true, ...toWorld(s, BAYS[job.bay] + k * 3.9, 49.6), h: wrap(s.h + Math.PI), job: null, legs: {} }));
+}
+// The yellow box for a blind side delivery. The cab stops in it pointing along the building, with the dock on its right.
+export const BOX = { x: 24, z: 20, turn: Math.PI / 2 };
+export const boxAt = job => { const s = SITES.find(q => q.id === job.to); return { ...toWorld(s, BAYS[job.bay] + BOX.x, BOX.z), h: wrap(s.h + BOX.turn) }; };
+export function inBox(t, job) { const b = boxAt(job), dx = t.x - b.x, dz = t.z - b.z, f = dx * Math.sin(b.h) + dz * Math.cos(b.h), c = dx * Math.cos(b.h) - dz * Math.sin(b.h); return Math.abs(f) < 4 && Math.abs(c) < 3 && Math.abs(wrap(t.h - b.h)) < 0.6 && Math.abs(wrap(t.th - b.h)) < 0.6; }
+// Swinging around to the easy side gives up the setup.
+export const leftSide = (t, job) => { const s = SITES.find(q => q.id === job.to); return inYard(t.x, t.z) !== s || toLocal(s, t.x, t.z).x < BAYS[job.bay] - 7; };
 export function gradeDock(d) {
   const side = Math.abs(d.side), a = Math.abs(d.angle);
   if (side < 0.3 && a < 2) return { name: 'Perfect dock', bonus: 250 };
