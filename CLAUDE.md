@@ -47,7 +47,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 
 - Road diesel (December 27, 2026): the default engine is now a big straight six rebuilt from measurements of a real truck, with its own gears and shifts. The rev needle in the cab follows what is heard.
 - Player help and engine volume (shipped December 27, 2026, version 18): How to play with five practice lessons, from the home and pause screens, offered once to a new driver; a Features page with 12 game pictures and Show me how buttons; the version on the home, pause and How to play screens, with a tap to update; each driver's version on the crew screen; five engine volumes on the pause screen. Blinker tick 10% quieter (the owner asked for 5 to 10%).
-- Headquarters (step 8, push 1, version 19): a lodge on its own lot on US 34 with four pull-through parking places and the company's name on it; directions from the pause screen and the map (a red house); Go inside when stopped on the lot. Inside, a 3D room to look around in, with a couch for naps and four upgrades from the bank: coffee maker, trophy wall, TV with six channels, and a kitchen for chili. Teammates inside show up and move to what they use. A sixth practice lesson.
+- Headquarters (step 8, push 1, shipped December 27, 2026, version 19): a lodge on its own lot on US 34 with four pull-through parking places and the company's name on it; directions from the pause screen and the map (a red house); Go inside when stopped on the lot. Inside, a 3D room to look around in, with a couch for naps and four upgrades from the bank: coffee maker, trophy wall, TV with six channels, and a kitchen for chili. Teammates inside show up and move to what they use. A sixth practice lesson.
 - Pause, camera, map and CB buttons work with other fingers down, and sit under the clock when the phone is sideways (December 27, 2026).
 
 ## Tested on real phones
@@ -91,7 +91,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 Work in this order, one or two chats per step. Mark items done here as they ship.
 Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. It is split into four parts, listed under step 9. Parts 1 and 2 are done.
 Order change (decided December 27, 2026): next is **Player help and engine volume**, one chat, before anything else. Construction zones and road closures (step 9, part 3) move to a later step, not placed yet. What follows Player help is still the owner's choice.
-Order change (decided December 27, 2026): next is the **headquarters** half of step 8. Two pushes, plan approved December 27, 2026. Push 1 (lot, room, upgrades, chili) is built as version 19. Push 2 is cornhole. Decals, outfits and hats get their own chat later, unless he says otherwise.
+Order change (decided December 27, 2026): next is the **headquarters** half of step 8. Two pushes, plan approved December 27, 2026. Push 1 (lot, room, upgrades, chili) shipped December 27, 2026 as version 19. Push 2, cornhole, is next. Decals, outfits and hats get their own chat later, unless he says otherwise.
 
 **Player help and engine volume.** Done, shipped December 27, 2026 as version 18. The owner said yes to the push before reporting anything from the preview, so nothing in it is confirmed on a real iPhone yet. See Built, and Player help and Engine volume under Roadmap decisions.
 
@@ -117,7 +117,7 @@ Order change (decided December 27, 2026): next is the **headquarters** half of s
    - Push 1, quick fixes: done, shipped December 26, 2026. Jake brake removed, cruise control added. See Built.
    - Push 2, goals: done, shipped December 26, 2026. See Built.
    - Push 3, weird unlocks: done, shipped December 26, 2026. See Built.
-8. **Style and headquarters.** Under way. The headquarters is first, in two pushes: push 1 built, push 2 is cornhole. Style comes after, in its own chat. Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
+8. **Style and headquarters.** Under way. The headquarters is first, in two pushes: push 1 shipped December 27, 2026, push 2 is cornhole. Style comes after, in its own chat. Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
 9. **Living world.** Under way. Four parts, one chat each. Every feature gets its own on/off switch. Parts 2 to 4 are the suggested order and still need his questions and a plan.
    - Part 1, traffic and stoplights: done, shipped December 27, 2026. See Built. A few cars on the roads, now and then heavier inside towns at rush hour; working stoplights; damage and a fine for hitting a car; a cost for running a red light; a switch for traffic. See Traffic under Roadmap decisions.
    - Part 2, weather and blinkers: done, shipped December 27, 2026. See Built, and Weather and Blinkers under Roadmap decisions.
