@@ -50,6 +50,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Phones in use: iPhone 16, iPhone 16 Pro Max, and an iPhone 14 Pro Max (the owner's dad, who opened the game from a link).
 - On the iPhone 14 Pro Max the Pause button did not work while driving held sideways (reported December 26, 2026). Reproduced in Chrome: the top buttons waited for a `click`, which never comes while another finger is on the screen. iPhones are also known to ignore taps along the top edge when held sideways (WebKit bugs 261053 and 207458). Not known which one he hit. Fix for both shipped December 27, 2026: the top buttons act when the finger lands, and sideways the clock sits above them. Waiting to hear that it works on his phone.
 - The owner tuned the new road diesel by ear on the listening page and said it sounds great (December 27, 2026).
+- After the diesel and Pause update went live, the owner played it and said the live game seems great so far (December 27, 2026). No word yet from the iPhone 14 Pro Max about Pause.
 - Seen on the version before the bug fixes: jitter on the driver's own truck, now and then while moving; steering stuck full left or right; the iOS magnifier when holding a control.
 - The owner tried the home screen in the private preview and liked it (December 26, 2026). He found that holding a pedal while steering sometimes dropped a finger or set off the iOS swipe up.
 
