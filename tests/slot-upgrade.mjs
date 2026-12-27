@@ -3,7 +3,7 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
 import { fresh, setup, go } from './helpers.mjs';
-const U = 'http://localhost:8787/', F = '/tmp/slot-upgrade.json'; let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
+const U = 'http://localhost:8787/', F = '/tmp/slot-upgrade.json'; let bad = 0, asked = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--no-proxy-server'] });
 const until = async (p, f, arg, ms = 20000) => { try { await p.waitForFunction(f, arg, { timeout: ms, polling: 60 }); return true; } catch { return false; } };
 const before = process.argv[2] === 'before', was = before ? null : JSON.parse(fs.readFileSync(F)), c = await b.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 0.4, serviceWorkers: 'block', storageState: was?.state }), p = await c.newPage(); p.on('pageerror', e => ok('no page errors', false, e.message)); await p.goto(U); await p.waitForFunction('window.rig');
@@ -15,9 +15,10 @@ if (before) {
   await fresh(p, 'nSolo'); await setup(p, 'At The Dock', 'Mike', 'Big Red'); await take(); await dock(); out.push(await G()); await leave(); ok('three games saved', out[0].job && out[1].job && !out[2].job);
   fs.writeFileSync(F, JSON.stringify({ out, state: await c.storageState() }));
 } else for (const [i, o] of was.out.entries()) {
-  await p.click(`.slot[data-slot="${i + 1}"] .go`); await until(p, n => rig.slot === n, i + 1); if (o.code) await until(p, () => rig.link.up); await p.waitForTimeout(700); const g = await G();
+  await p.click(`.slot[data-slot="${i + 1}"] .go`); await until(p, n => rig.slot === n, i + 1); if (o.code) await until(p, () => rig.link.up); await p.waitForTimeout(700); if (await p.evaluate(() => !document.querySelector('#ask').hidden)) { asked++; await p.click('#askNo'); await p.waitForTimeout(300); } const g = await G();
   ok(`${o.company}: money, deliveries and miles`, g.money === o.money && g.runs === o.runs && g.perfect === o.perfect && g.odo >= o.odo, `$${g.money}, ${g.runs}`); ok('trailer still on', await p.evaluate(() => !rig.t.solo && !rig.lot().length));
   if (o.job) { ok('load, damage and place', g.job?.id === o.job.id && g.job.health === 77 && await p.evaluate(q => rig.playing && Math.hypot(rig.t.x - q[0], rig.t.z - q[1]) < 1, o.spot), g.job?.health); ok('old load is delivered as before', await dock() && (await G()).money > o.money && await p.evaluate(() => !rig.t.solo)); } else ok('opens on the board', await p.evaluate(() => !document.querySelector('#board').hidden));
   ok('then the new load types', await until(p, () => document.querySelectorAll('#loads .kind.drop').length === 1)); await leave();
 }
+if (!before) ok('asked about traffic once, not in every game', asked === 1, asked);
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); await b.close(); process.exit(bad ? 1 : 0);

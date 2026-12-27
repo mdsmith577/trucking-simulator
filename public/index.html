@@ -131,6 +131,7 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
 @media (orientation:portrait){#home{grid-template-rows:auto 1fr;align-items:end}#home header{text-align:center;align-self:start}#home main{max-height:100%}}
 @media (orientation:landscape){#home{grid-template-columns:1fr minmax(300px,46%)}#home main{justify-content:center}}
 @media (orientation:portrait){#atlasLow{flex-direction:column;align-items:stretch}#aPick{max-width:none}#atlasBar button{flex:1 1 auto;padding:3px 8px 0}#news{top:calc(var(--t) + 210px)}#mate{top:calc(var(--t) + 106px)}#toast{max-width:88vw}#cbs{grid-template-columns:1fr 1fr}}
+#ask .load{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -231,6 +232,7 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
     <button class="plain" id="loadsOpen">Loads at every depot</button>
     <button class="plain" id="pumpGo"></button>
     <button class="plain" id="napGo"></button>
+    <div class="goal" id="world"><h3>Living world</h3><div id="worldList" style="display:grid;gap:8px"></div></div>
     <div><p class="hint" style="margin-bottom:6px">Backing up</p><div class="seg" id="assist"><button data-v="easy">Easy</button><button data-v="lines">Guide lines</button><button data-v="pro">Pro</button></div><p class="hint" id="assistNote" style="margin-top:6px"></p></div>
     <div class="two"><button class="plain" id="sound"></button><button class="plain" id="silly"></button><button class="plain" id="odd"></button><button class="plain" id="shopOpen">Sound shop</button><button class="plain" id="saver"></button><button class="plain" id="tow">Tow to the road</button><button class="plain" id="rename">Change names</button></div>
     <button class="plain" id="lotOpen"></button>
@@ -244,6 +246,13 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
   <div class="body"><p id="stSay" style="margin:0"></p><div id="stParts" style="display:grid;gap:10px"></div><button class="main" id="stBack"></button></div></div></div>
 
 <div class="sheet" id="nap" hidden><div><h2>Taking a nap</h2><p>Your load can wait.</p><div id="napBar"></div><button class="plain" id="napUp">Get up early</button></div></div>
+
+<div class="sheet" id="ask" hidden><div class="card">
+  <header><h2 id="askName"></h2></header>
+  <div class="body">
+    <button class="load" id="askYes"><b>Yes, turn it on</b><span id="askOn"></span></button>
+    <button class="load" id="askNo"><b>No, keep it relaxed</b><span id="askOff"></span></button>
+    <p class="hint">This is only for you. Change it any time from the pause screen.</p></div></div></div>
 
 <div class="sheet" id="lot" hidden><div class="card">
   <header><h2>Parked trailers</h2><p id="lotSub"></p></header>

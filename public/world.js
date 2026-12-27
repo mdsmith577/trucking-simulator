@@ -1,6 +1,7 @@
 // Draws the roads and everything beside them. Shapes are merged into map squares so phones stay fast.
 import * as T from './three.module.min.js';
 import { EDGES, NODES, OVERPASS, TOWN, deck } from './roads.js';
+import { LIGHTS, LINE, POLES } from './traffic.js';
 
 const SIZE = 260, col = new Map();
 const rgb = hex => { let c = col.get(hex); if (!c) { const q = new T.Color(hex); c = [q.r, q.g, q.b]; col.set(hex, c); } return c; };
@@ -129,6 +130,10 @@ export function buildWorld(scene, S, text) {
     f.box(24, 0, 23, 7, 3.4, 7, white); f.box(24, 3.4, 23, 8, 0.4, 8, blue); f.box(24, 1.3, 19.45, 4, 1.4, 0.1, 0x35505e); text(['SCALE'], face(s, 24, 19.4), 0, 3, 0, 3, 0.6, '#1f5f8a', '#ffffff');
     for (const x of [-44, 6]) { f.box(x, -0.2, 143, 44, 2.6, 10, 0x7a3f30, 0x5b3026); f.box(x, 2.4, 143, 38, 0.9, 7, 0xb9c1c3); } f.box(-14, 0, 127, 3, 8, 3, gray2); f.pipe([-31, 30, 80], [-14, 8, 127], 0.7, gray2);
     sign(['BARON ETHANOL', 'Hennepin'], S.toWorld(s, 0, 7), s.h + Math.PI, 11, 3.6, 1.4, '#1f5f8a'); sign(['Welcome to', 'HENNEPIN'], { x: TOWN.x + 2700, z: TOWN.z + 2885 }, 0.95 + Math.PI, 8, 4, 1.4); }
+
+  /* stoplights: poles, the backs of the lamps and the painted lines. The lamps themselves are in cars.js. Nothing here is solid */
+  for (const p of POLES) { const f = at(solid, p), dark = 0x2a3034; f.tube(0, 0, 0, 0.24, 0.17, 7.4, 6, 0x8f989b); f.pipe([0, 7, 0], [-p.arm - 0.3, 7.25, 0], 0.1, 0x8f989b); for (const [x, y] of [[-p.arm, 6.1], [-0.1, 3.4]]) f.box(x, y - 1.35, 0, 1.05, 2.7, 0.5, dark); }
+  for (const l of LIGHTS) for (const w of l.ways) { const s = Math.sin(w.h), c = Math.cos(w.h), d = Math.min(LINE, w.e.len * 0.45), o = -w.e.half / 2 - 0.1; at(lines, { x: l.x + s * d - c * o, z: l.z + c * d + s * o, h: w.h }).flat(0, 0, w.e.half - 0.9, 0.7, 0xf4f4ee, 0.14); }
 
   /* truck stops: a store and a repair shop behind two lanes of pumps under a roof */
   for (const s of S.PUMPS) {

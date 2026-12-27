@@ -106,6 +106,14 @@ const inside = (t, p) => {
 };
 export const overlap = (a, b) => Math.abs(deck(a.x, a.z, a.h) - deck(b.x, b.z, b.h)) < 3 && Math.hypot(a.x - b.x, a.z - b.z) < 30 && (points(a).some(p => inside(b, p)) || points(b).some(p => inside(a, p)));
 
+// Does this truck touch a car? c: { x, z, h }, the middle of the car.
+export function strikes(t, c) {
+  const dx = t.x - c.x, dz = t.z - c.z; if (dx * dx + dz * dz > 400 || Math.abs(deck(t.x, t.z, t.h) - deck(c.x, c.z, c.h)) > 3) return false;
+  const s = Math.sin(c.h), k = Math.cos(c.h), at = (f, w) => ({ x: c.x + s * f + k * w, z: c.z + k * f - s * w });
+  for (const f of [-2.2, 0, 2.2]) for (const w of [-0.9, 0.9]) if (inside(t, at(f, w))) return true;
+  return points(t).some(p => { const x = p.x - c.x, z = p.z - c.z; return Math.abs(x * s + z * k) < 2.2 && Math.abs(x * k - z * s) < 0.9; });
+}
+
 /* ---------- parked trailers ---------- */
 // A parked trailer is { id, x, z, h, job }: x and z are its hitch pin, h the way its nose points. job is the load on it, or null when it is empty.
 export const asParked = r => ({ x: r.x, z: r.z, h: r.h, th: r.h, bare: true });

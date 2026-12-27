@@ -1,5 +1,6 @@
 // Loads on the dispatch board. Used by the phone (solo) and by the company server (two drivers).
 import * as S from './sim.js';
+import { BONUS } from './living.js';
 const CARGO = {
   home: ['Tractor parts', 'Bottled water', 'Mail and parcels', 'Furniture'],
   mill: ['Pine lumber', 'Plywood', 'Fence posts', 'Paper rolls'],
@@ -61,7 +62,8 @@ export const frozen = (job, used) => job.type === 'frozen' ? Math.round(100 - 40
 export function payFor(job, health, dock, used = 0) {
   const grade = job.kind === 'corn' ? { name: 'Dumped and done', bonus: 0 } : S.gradeDock(dock), part = (n, of = job.pay) => Math.round(of * n), lost = part((100 - health) / 100), thaw = part((100 - frozen(job, used)) / 100);
   const early = part(0.2 * earlyLeft(job, used)), rush = job.rush && used <= job.par ? job.rush : 0, care = job.type === 'fragile' && health === 100 ? part(0.15) : 0;
-  return { grade, lost, thaw, early, rush, care, late: !!job.rush && !rush, total: Math.max(0, job.pay - lost - thaw) + early + rush + care + grade.bonus };
+  const traffic = job.traffic ? part(BONUS) : 0; // hauled with traffic on all the way
+  return { grade, lost, thaw, early, rush, care, traffic, late: !!job.rush && !rush, total: Math.max(0, job.pay - lost - thaw) + early + rush + care + traffic + grade.bonus };
 }
 export const label = s => s.place ? `${s.name}, ${s.place}` : s.name;
 // Seven loads for a depot's board, one for each role and each to a different place. The elevator and the plant only have corn.

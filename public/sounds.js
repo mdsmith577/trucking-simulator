@@ -75,6 +75,7 @@ const DRAW = {
   cuckoo: () => { let p = 0; return clip(1.7, t => { const u = t % 0.85, f = u < 0.3 ? 784 : 622; p += f / R; return (Math.sin(TAU * p) + 0.15 * Math.sin(TAU * 2 * p)) * Math.max(hump(u, 0, 0.2, 0.03), hump(u, 0.3, 0.62, 0.04)); }); },
   trombone: () => voice(2.3, t => (t < 0.4 ? 233 : t < 0.8 ? 220 : t < 1.2 ? 208 : 196 + 7 * Math.sin(TAU * 5.5 * t) - 14 * Math.max(0, t - 1.8)), t => { const w = t % 0.4 < 0.1 || t > 1.2 ? 0.7 + 0.3 * Math.sin(TAU * 5.5 * t) : 1; return [[480 * w + 120, 180, 1], [1050 * w + 100, 250, 0.7], [2000, 400, 0.25]]; }, t => t < 1.2 ? hump(t % 0.4, 0, 0.36, 0.04) : hump(t, 1.2, 2.25, 0.1), {}),
   squeak: () => { let p = 0; const f = path([[0, 900], [0.09, 1900], [0.16, 1500], [0.24, 950], [0.34, 2100], [0.46, 1300]]); return clip(0.5, t => { p += f(t) / R; return (Math.sin(TAU * p) + 0.4 * Math.sin(TAU * 2 * p)) * Math.max(hump(t, 0, 0.18, 0.02), hump(t, 0.23, 0.47, 0.02)); }); },
+  beep: () => clip(0.8, t => (saw(t * 392 % 1, 392 / R) + saw(t * 494 % 1, 494 / R)) * Math.max(hump(t, 0, 0.16, 0.015), hump(t, 0.24, 0.78, 0.02))), // a car horn
   // brakes
   hiss: () => { const r = dice(9); let a = 0; return clip(0.95, t => { const n = r() * 2 - 1; a += (n - a) * 0.35; return (n - a) * Math.min(1, t * 60) * Math.exp(-t * 4.2) * clamp((0.95 - t) * 12, 0, 1); }); },
   grain: () => { const r = dice(17); let a = 0, b = 0; return clip(1.3, t => { const n = r() * 2 - 1; a += (n - a) * 0.5; b += (a - b) * 0.12; return (a - b + (r() < 0.006 ? n * 2 : 0)) * hump(t, 0, 1.28, 0.3); }); }, // corn pouring
