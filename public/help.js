@@ -60,6 +60,15 @@ export const LESSONS = [
       { say: 'Scroll down and eat something', tip: 'Food gives you better pickup and brakes until it wears off.', point: '[data-buy=meal]', allow: ['pump'], done: x => Cost.fed(x.G) > 0 },
       { say: 'Go back on the road, tap Pause, then take a nap', tip: x => x.screen === 'nap' ? 'Ten seconds. A teammate honking close by would wake you.' : 'It works anywhere the truck is stopped, and gives the same bonus.', point: x => x.screen === 'stop' ? '#stBack' : x.screen === 'pause' ? '#napGo' : '#menu', allow: ['pump'], done: x => Cost.rested(x.G) > 0 },
     ], end: () => 'Run dry or break down and you can still limp along at 20 mph. The pause screen leads you to the nearest truck stop.' },
+  { id: 'hq', name: 'The headquarters', about: 'Park, go inside, and spend some practice money on the place.',
+    begin: x => { const s = S.BASE, q = S.PARK[0], p = S.toWorld(s, q.x - 14, q.z), h = S.wrap(s.h + Math.PI / 2); x.G.money = 9000; x.G.hq = null; put(x, { x: p.x, z: p.z, h, th: h, solo: false }); },
+    steps: [
+      { say: 'Roll into a parking place and stop', tip: 'Anywhere on this lot works. On the map it is the red house.', point: '#gas', set: x => { x.m.x = x.t.x; x.m.z = x.t.z; }, done: x => Math.hypot(x.t.x - x.m.x, x.t.z - x.m.z) > 5 && S.inBase(x.t.x, x.t.z) && still(x), skip: x => { put(x, {}); } },
+      { say: 'Tap Go inside', tip: 'It shows whenever you stop on the lot.', point: '#acts [data-do=inside]', allow: ['inside'], done: x => x.inside, skip: x => { x.t.v = 0; x.goInside(); } },
+      { say: 'Drag to look around the room', tip: 'It is a bit bare for now. The labels show what is here and what is for sale.', set: x => { if (x.room) x.room.looked = false; }, done: x => x.room?.looked },
+      { say: 'Tap Coffee, then buy the coffee maker', tip: 'Real upgrades come out of the company bank, and everyone gets to use them.', point: x => x.hq === 'coffee' ? '#hqActs .go' : '[data-thing=coffee]', done: x => !!x.G.hq?.got.coffee, skip: x => { x.pickThing('coffee'); x.buyThing('buy', { id: 'coffee' }); } },
+      { say: 'Drink a cup', tip: 'Coffee is free. It keeps you rested for 9 miles, and the couch is good for a full nap.', point: x => x.hq === 'coffee' ? '#hqActs .go' : '[data-thing=coffee]', done: x => Cost.rested(x.G) > 0, skip: x => x.sip() },
+    ], end: () => 'Later you can add a trophy wall, a TV and a kitchen. A pot of chili cooks while anyone is driving, then feeds four.' },
 ];
 function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
 export const lessonOf = id => LESSONS.find(l => l.id === id);
@@ -94,6 +103,7 @@ export const FEATURES = [
   { name: 'Truck and driver', items: [
     { name: 'Truck stops', text: 'Four of them, with fuel, repairs, a snack or a hot meal.', pic: 'stop', lesson: 'needs', covers: ['screen:stop', '#pumpGo'] },
     { name: 'Naps', text: 'Ten seconds in the sleeper for better pickup and brakes. A teammate can honk you awake.', lesson: 'needs', covers: ['screen:nap', '#napGo'] },
+    { name: 'Headquarters', text: 'Your own lodge on US 34. Go inside, look around, nap on the couch, and buy a coffee maker, a trophy wall, a TV and a kitchen for slow-cooked chili. Teammates inside show up in the room.', pic: 'hq', lesson: 'hq', covers: ['screen:hq', '#hqGo'] },
     { name: 'Rent and rescues', text: 'The headquarters costs $1,000 each game morning. Out of fuel? Limp along, or pay for a rescue.', lesson: null, covers: [] },
     { name: 'Sound shop', text: 'Six engines and thirteen horns, from an air horn to a goat.', lesson: null, covers: ['screen:shop', '#shopOpen', '#horn'] },
     { name: 'Sound settings', text: 'Five engine volumes, a switch for all sound, and one for the silly surprises while you back up.', lesson: null, covers: ['#volume', '#sound', '#silly'] },
@@ -106,7 +116,7 @@ export const FEATURES = [
   { name: 'Goals and extras', items: [
     { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },
     { name: 'Weird stuff', text: 'Twelve silly secrets to win by delivering. We are not saying what they are.', lesson: null, covers: ['screen:weird', '#weirdOpen', '#odd', '#boost'] },
-    { name: 'Practice lessons', text: 'Five short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
+    { name: 'Practice lessons', text: 'Six short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
   ] },
 ];
 export const PLAIN = ['screen:pause', '#menu', '#resume', '#version', '#again']; // nothing to explain

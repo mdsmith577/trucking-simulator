@@ -6,7 +6,7 @@ import { frost } from './storm.js';
 
 const SIZE = 260, col = new Map();
 const rgb = hex => { let c = col.get(hex); if (!c) { const q = new T.Color(hex); c = [q.r, q.g, q.b]; col.set(hex, c); } return c; };
-class Layer { // many colored triangles, grouped by map square
+export class Layer { // many colored triangles, grouped by map square
   constructor(scene, order, solid, glow = 0) { this.glow = glow; this.scene = scene; this.order = order; this.solid = solid; this.cells = new Map(); }
   tri(a, b, c, color) { const k = Math.floor(a[0] / SIZE) + ',' + Math.floor(a[2] / SIZE); let q = this.cells.get(k); if (!q) this.cells.set(k, q = { p: [], c: [] }); q.p.push(...a, ...b, ...c); const v = rgb(color); q.c.push(...v, ...v, ...v); }
   quad(a, b, c, d, color) { this.tri(a, b, c, color); this.tri(a, c, d, color); }
@@ -17,7 +17,7 @@ class Layer { // many colored triangles, grouped by map square
 }
 const GLASS = [0x35505e, 0x3f5560]; // window colors. About half of the windows go in the layer that lights up at night.
 // A place to build at: positions are across, up, toward the front.
-class Spot {
+export class Spot {
   constructor(layer, f, y = 0) { this.l = layer; this.x = f.x; this.z = f.z; this.c = Math.cos(f.h || 0); this.s = Math.sin(f.h || 0); this.y = y; }
   p(x, y, z) { return [this.x + x * this.c + z * this.s, this.y + y, this.z - x * this.s + z * this.c]; }
   box(x, y, z, w, h, d, color, top = color) { // y is the bottom
@@ -152,6 +152,18 @@ export function buildWorld(scene, S, text) {
     if (s.id === 'moose') { const m = at(solid, { ...S.toWorld(s, -21, 11), h: s.h + Math.PI }), fur = 0x7a5236, horn = 0xe2cda0; m.box(0, 0, 0, 6, 0.8, 3.4, 0xb9b3a6); for (const x of [-0.7, 0.7]) for (const z of [-1, 1]) m.box(x, 0.8, z, 0.5, 2.6, 0.5, 0x5b3d29); m.box(0, 3.2, 0, 2.2, 2.2, 3.4, fur); m.box(0, 4.6, 1.8, 1.3, 1.8, 1.4, fur); m.box(0, 5.7, 2.6, 1.3, 1.3, 1.6, fur); m.box(0, 5.5, 3.7, 1.1, 0.9, 0.9, 0xb98a5c); for (const k of [-1, 1]) { m.box(k * 1.5, 7, 2.4, 1.9, 0.35, 0.5, horn); for (const x of [1.2, 1.8, 2.4]) m.box(k * x, 7.2, 2.4, 0.28, 1, 0.4, horn); m.box(k * 0.66, 6.2, 3.1, 0.05, 0.25, 0.25, 0x1b1d1f); } }
     if (s.id === 'lug') { f.tube(0, 15, 11.5, 2, 2, 1.5, 6, tin, 0x8f989b); f.tube(0, 16.5, 11.5, 0.9, 0.9, 0.1, 12, 0x22262a); f.box(0, 14, 11.5, 0.8, 1, 0.8, 0x55595c); } // a giant lug nut
   }
+
+  /* the headquarters on US 34: a lodge with a garage, a patio and a place to park four trucks. The company's name on it is drawn in main.js */
+  { const s = S.BASE, f = at(solid, s), g = at(road, s), l = at(lines, s), p = at(pads, s), logs = 0xb98a5c, dark = 0x8a6440, green = 0x2f5d50, cream = 0xf1ece0, stone = 0xa9a498; p.flat(0, s.d / 2 + 3, s.w * 2 - 4, s.d - 8, 0x8fae66, 0.055); p.flat(0, 44, 92, 34, 0xb4b1a7, 0.06);
+    for (const x of [-38, 38]) g.flat(x, 24, 13, 50, 0x7d8183, 0.07); g.flat(0, S.LANE, 89, 29, 0x7d8183, 0.07);
+    for (const q of S.PARK) { for (const k of [-1, 1]) l.flat(q.x, q.z + k * 2.6, 22, 0.2, 0xf4f4ee, 0.1); for (const k of [-1, 1]) l.flat(q.x + k * 11, q.z, 0.2, 5.2, 0xf4f4ee, 0.1); }
+    f.box(0, 0, 44, 10, 0.45, 2.6, 0xd8d5ca, 0x7fae5c); f.tube(0, 0.4, 44, 0.12, 0.08, 13, 6, 0xe6e9ea); f.box(1.5, 11.2, 44, 2.9, 1.8, 0.06, green); f.box(1.5, 11.95, 44, 2.92, 0.3, 0.08, 0xf2c230); for (const x of [-3.4, 3.4]) { f.tube(x, 0.4, 44, 0.9, 0.5, 0.8, 7, 0x5b8a50); f.tube(x, 1, 44, 0.55, 0.1, 0.6, 7, 0x6b9a48); } // the island and its flag
+    f.box(-10, 0, 72, 40, 0.9, 15, stone); f.box(-10, 0.9, 72, 39.6, 4.3, 14.6, logs); for (let y = 1.6; y < 5; y += 0.72) f.box(-10, y, 72, 39.9, 0.12, 14.9, dark); f.roof(-10, 5.2, 72, 42, 17, 4.6, green, logs); // the lodge
+    { const w = new Spot(solid, face(s, -10, 63.4)); w.box(0, 5, 0, 13, 0.3, 3.4, dark); w.roof(0, 5.2, -1.6, 13, 6.4, 3.4, green, cream, true); for (const x of [-6, -2.6, 2.6, 6]) { w.box(x, 0.9, 1.2, 0.42, 4.2, 0.42, dark); w.box(x, 0, 1.2, 0.8, 0.95, 0.8, stone); } w.box(0, 0, 0.9, 13, 0.35, 3, 0xb08a5e); w.box(0, 0.35, -1.15, 1.7, 2.7, 0.14, 0x9b2f2a); w.box(0, 1.7, -1.05, 0.9, 0.9, 0.1, 0x35505e); for (const x of [-4.2, 4.2]) { w.box(x, 1.2, -1.14, 2.5, 1.9, 0.12, cream); w.box(x, 1.35, -1.06, 2.2, 1.6, 0.1, 0x35505e); w.box(x, 1.35, -1, 0.1, 1.6, 0.08, cream); } for (const x of [-15, -10.5, 10.5, 15]) { w.box(x, 1.7, -1.14, 2.4, 2, 0.12, cream); w.box(x, 1.85, -1.06, 2.1, 1.7, 0.1, 0x35505e); w.box(x, 1.85, -1, 0.1, 1.7, 0.08, cream); } }
+    f.box(-24, 0, 77, 2.6, 12.4, 2.2, 0x9c5a44, 0x6d4a3c); f.box(-24, 12.4, 77, 3, 0.4, 2.6, stone); // chimney
+    f.box(22, 0, 71.6, 24, 6.4, 16, 0xc3b79c, 0x8f989b); f.box(22, 5.9, 71.5, 24.5, 0.9, 16.5, green, 0x8f989b); for (const x of [16, 28]) { f.box(x, 0, 63.5, 8, 4.9, 0.14, cream); for (const y of [1.2, 2.4, 3.6]) f.box(x, y, 63.42, 8, 0.1, 0.1, 0xb9b2a0); f.box(x, 3.7, 63.4, 6, 0.6, 0.08, 0x35505e); } // garage
+    p.flat(43.5, 70, 14, 13, 0xc4a77e, 0.07); f.box(43, 0.75, 70, 4.2, 0.14, 1.7, 0xa06f42); for (const k of [-1, 1]) { f.box(43, 0.42, 70 + k * 1.35, 4.2, 0.12, 0.5, 0xa06f42); f.box(43 + k * 1.6, 0, 70, 0.2, 0.8, 2.6, dark); } f.box(47.8, 0, 74, 1.7, 1, 0.9, 0x2b2f33); f.tube(47.8, 1, 74, 0.55, 0.5, 0.5, 8, 0xc8322b); for (const [x, z] of [[38, 65], [49, 65], [38, 75.4], [49, 75.4]]) f.box(x, 0, z, 0.18, 3.4, 0.18, dark); for (const z of [65, 75.4]) f.box(43.5, 3.3, z, 11.2, 0.08, 0.08, 0x22262a); for (let i = 0; i < 9; i++) for (const z of [65, 75.4]) f.box(38.8 + i * 1.18, 3.1, z, 0.2, 0.22, 0.2, 0x3f5560); // the patio, with a grill and a string of lights
+    for (const x of [-4.55, 4.55]) f.box(x, 0, 11.5, 0.5, 4.7, 0.5, dark); f.box(0, 1.7, 11.5, 8.6, 3, 0.4, cream); f.box(0, 4.7, 11.5, 10, 0.3, 0.8, green); } // the sign by the road
 
   /* rail crossing on Main Street */
   { const z = C.RAIL[3].z; for (const [x, dz, h] of [[-9.5, 9, 0], [9.5, -9, Math.PI]]) { const f = at(solid, { x: TOWN.x + x, z: z + dz, h }); f.box(0, 0, 0, 0.25, 4.4, 0.25, 0xcfd6da); f.box(0, 3.4, 0.2, 2.6, 0.4, 0.1, 0xf4f4ee); f.box(0, 2.6, 0.2, 0.4, 2, 0.1, 0xf4f4ee); for (const k of [-0.8, 0.8]) f.tube(k, 2.1, 0.1, 0.35, 0.35, 0.5, 8, 0xc8322b); f.box(1.2, 1, 0, 0.4, 6.5, 0.3, 0xf4f4ee); }

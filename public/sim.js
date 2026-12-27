@@ -40,12 +40,15 @@ export const PUMPS = [
   pumps('moose', 'Moose Juice Fuel', 'Tamarack Loop', loop('', '', 3, 0x7a4a1f), [[-24, -18, 9.5, 13]]), // and a moose
 ];
 export const PUMP_LANES = [36.5, 51.5];
+// The headquarters: a lot of its own with four pull-through parking places, two in each lane. No loads and no pumps, so it is in neither list above. The rules for it are in hq.js, the inside in room.js.
+export const BASE = { id: 'hq', name: 'Headquarters', place: 'US 34', x: TOWN.x + 308, z: TOWN.z - 701, h: Math.PI, color: 0x2f5d50, w: 58, d: 84, boxes: [[-5, 5, 42.6, 45.4], [-0.9, 0.9, 10.6, 12.4], [-34, 34, 63, 80], [37, 50, 64, 76]] }; // the island, the sign, the building and the patio
+export const PARK = PUMP_LANES.flatMap(z => [-13, 13].map(x => ({ x, z }))); // the middle of each parking place
 export const BAYS = [-18, -6, 6, 18];
 // Where a trailer can be left: the four bays, then the painted spots on both sides of the building. back: where its rear end belongs.
 export const SPOT = 4, PLACES = [...BAYS.map(x => ({ x, back: DOCK_Z })), { x: 36, back: 82 }, { x: -36, back: 82 }];
 export const toWorld = (s, x, z) => ({ x: s.x + x * Math.cos(s.h) + z * Math.sin(s.h), z: s.z - x * Math.sin(s.h) + z * Math.cos(s.h) });
 export const toLocal = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return { x: dx * Math.cos(s.h) - dz * Math.sin(s.h), z: dx * Math.sin(s.h) + dz * Math.cos(s.h) }; };
-for (const s of [...ALL, ...PUMPS]) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
+for (const s of [...ALL, ...PUMPS, BASE]) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
 
 // Solid boxes inside a depot: [minX, maxX, minZ, maxZ]
 export const BOXES = [
@@ -57,14 +60,15 @@ export const BOXES = [
 ];
 const within = (list, x, z) => { for (const s of list) { const p = toLocal(s, x, z); if (Math.abs(p.x) < (s.w || 42) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
 export const inYard = (x, z) => within(ALL, x, z), inStop = (x, z) => within(PUMPS, x, z); // a depot with loads, or a truck stop
-export const inLot = (x, z) => inYard(x, z) || inStop(x, z);
+export const inBase = (x, z) => within([BASE], x, z); // on the headquarters lot
+export const inLot = (x, z) => inYard(x, z) || inStop(x, z) || inBase(x, z);
 // Any pavement of a depot, a corn place or a truck stop within this many meters. Odd physics stays off there.
-export const nearLot = (x, z, gap = 40) => [...ALL, ...PUMPS].some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < (s.w || 42) + gap && p.z > -2 - gap && p.z < (s.d || 88) + gap; });
+export const nearLot = (x, z, gap = 40) => [...ALL, ...PUMPS, BASE].some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < (s.w || 42) + gap && p.z > -2 - gap && p.z < (s.d || 88) + gap; });
 // The truck stop where this truck stands beside the pumps, on either side of them.
 export function atPump(t) { const x = t.x + Math.sin(t.h) * 2.5, z = t.z + Math.cos(t.h) * 2.5, s = inStop(x, z); if (!s) return null; const p = toLocal(s, x, z); return Math.abs(p.x) < 9 && PUMP_LANES.some(l => Math.abs(p.z - l) < 5.5) ? s : null; }
 
 let ready = false; // scenery is only worked out when a truck needs it, so the server starts fast
-export const scenery = () => { if (!ready) { ready = true; Scene.build(ALL, toLocal, PUMPS); } return Scene; };
+export const scenery = () => { if (!ready) { ready = true; Scene.build(ALL, toLocal, [...PUMPS, BASE]); } return Scene; };
 
 /* ---------- truck ---------- */
 export function newTruck(siteId = 'home', lane = 0) {
