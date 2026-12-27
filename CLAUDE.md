@@ -75,6 +75,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
+Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. Suggested split, not agreed yet: traffic and stoplights; weather; construction and road closures; hills, buildings, people and holidays.
 
 1. **Bug fixes.** Done, shipped December 26, 2026.
    - Magnifier: `touchstart` is blocked on the 3D view and driving controls. The top buttons and CB list were left out then, and joined December 27, 2026.
