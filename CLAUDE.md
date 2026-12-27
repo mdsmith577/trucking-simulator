@@ -78,7 +78,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
-Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. It is split into four parts, listed under step 9. Part 1 is next.
+Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. It is split into four parts, listed under step 9. Part 1 is done, part 2 is next.
 
 1. **Bug fixes.** Done, shipped December 26, 2026.
    - Magnifier: `touchstart` is blocked on the 3D view and driving controls. The top buttons and CB list were left out then, and joined December 27, 2026.
@@ -103,9 +103,9 @@ Order change (decided December 27, 2026): step 9, Living world, comes next, befo
    - Push 2, goals: done, shipped December 26, 2026. See Built.
    - Push 3, weird unlocks: done, shipped December 26, 2026. See Built.
 8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
-9. **Living world.** Next up. Four parts, one chat each. Every feature gets its own on/off switch. The owner agreed to part 1 on December 27, 2026; parts 2 to 4 are the suggested order and still need his questions and a plan.
-   - Part 1, traffic and stoplights: a few cars on the roads, now and then heavier inside towns at rush hour; working stoplights; damage and a fine for hitting a car; a cost for running a red light; a switch for traffic. See Traffic under Roadmap decisions.
-   - Part 2, weather: rain, fog and snow that change grip and how far you can see. A switch for weather.
+9. **Living world.** Under way. Four parts, one chat each. Every feature gets its own on/off switch. Parts 2 to 4 are the suggested order and still need his questions and a plan.
+   - Part 1, traffic and stoplights: done, shipped December 27, 2026. See Built. A few cars on the roads, now and then heavier inside towns at rush hour; working stoplights; damage and a fine for hitting a car; a cost for running a red light; a switch for traffic. See Traffic under Roadmap decisions.
+   - Part 2, weather (next): rain, fog and snow that change grip and how far you can see. A switch for weather.
    - Part 3, construction zones and road closures: work zones, detours, and directions that route around them. A switch for construction.
    - Part 4, places and people: city, interstate and hilly areas; realistic buildings in chosen neighborhoods; pedestrians and other characters; holiday themes. Switches for people and for holiday themes. Probably more than one chat, because hills reach into roads, physics and scenery.
 10. **Big extras.** Recorded CB voice messages and a soundboard, live voice later; FM radio; manual shifting; driving out to help a stuck teammate; hired helpers who earn income; chaos mode; features inspired by GTA, HCR2 and Rocket League; themes inspired by Trailer Park Boys and other shows and movies.
@@ -243,6 +243,6 @@ Watch out for:
 
 ## Before every push
 1. `node tests/routes.mjs`, `node tests/streets.mjs`, `node tests/hitch.mjs`, `node tests/hard.mjs` `RULES=1 node tests/money.mjs`, `RULES=1 node tests/naps.mjs`, `RULES=1 node tests/goals.mjs` and `RULES=1 node tests/weird.mjs` and `RULES=1 node tests/traffic.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/cruise.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs`, `node tests/corn.mjs`, `node tests/money.mjs`, `node tests/naps.mjs`, `node tests/goals.mjs` and `node tests/weird.mjs`, each with `--import ./tests/quiet.mjs` after `node` so the one-time question is already answered, and `node tests/traffic.mjs` without it: ALL PASSED. Two checks fail now and then because of timing, on older versions too: `clock.mjs` "stopped for the other phone" and `weird.mjs` "bubbles and confetti". Run them again. Install playwright outside the repository or with `npm i --no-save playwright`.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/cruise.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs`, `node tests/corn.mjs`, `node tests/money.mjs`, `node tests/naps.mjs`, `node tests/goals.mjs` and `node tests/weird.mjs`, each with `--import ./tests/quiet.mjs` after `node` so the one-time question is already answered, and `node tests/traffic.mjs` without it: ALL PASSED. Two checks fail now and then because of timing: `clock.mjs` "stopped for the other phone" (seen on the version before traffic too) and `weird.mjs` "bubbles and confetti" (seen once). Run them again. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change. Claude's cloud browser has 3D turned off, so the live game is a blank blue page there. Open a changed file such as `/sim.js` to check the version, and test that the game opens in local Chrome.
