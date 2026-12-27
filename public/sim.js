@@ -31,7 +31,7 @@ export const LANE = 44, THRU = [
   { id: 'plant', name: 'Baron Ethanol', place: 'Hennepin', x: TOWN.x + 3140, z: TOWN.z + 3010, h: 0, color: 0x1f5f8a, thru: true, w: 70, d: 110, boxes: [[-9, 9, 37.6, 38.4], [-9, 9, 49.6, 50.4], [-62, 62, 59, 108], [20, 28, 19, 27]] },
 ];
 export const ALL = [...SITES, ...THRU];
-// Truck stops: fuel and repairs. Drive-through, with a lane on each side of the pumps. They have no loads, so they are not in ALL. Names are made up.
+// Truck stops: fuel, repairs and food. Drive-through, with a lane on each side of the pumps. They have no loads, so they are not in ALL. Names are made up.
 const pumps = (id, name, place, { x, z, h, color }, boxes = []) => ({ id, name, place, x, z, h, color, w: 60, d: 86, boxes: [[-5, 5, 43.2, 44.8], [-0.9, 0.9, 10.6, 12.4], [-40, 40, 63, 80], ...boxes] }); // the pumps, the tall sign and the building
 export const PUMPS = [
   pumps('lug', 'Loose Lug Truck Stop', 'I-80 Exit 56', town('', '', -95, -1200, false, 0xb5432f)),
@@ -165,15 +165,15 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
 
   const yard = inLot(t.x, t.z), paved = yard || nearestRoad(t.x, t.z, t.h).over < 1.8;
   const extra = solo ? 0 : Math.max(0, t.load - 1), heavy = solo ? 1 : (1 - 0.25 * t.load) * (1 - 0.35 * extra), // extra: only the extra heavy loads are over 1
-    speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear;
+    speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear, perk = t.perk || 1; // perk: a fed or rested driver, see costs.js
   let a = 0;
   const wrongWay = t.v * t.gear < -0.05;
   if (input.gas > 0 && !wrongWay) {
     const top = t.gear < 0 ? 3.4 : t.limp ? LIMP : !paved ? 9 : solo ? CAB_TOP : 29;
-    if (speed < top) a += t.gear * input.gas * (t.gear < 0 ? 1.3 : solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heavy;
+    if (speed < top) a += t.gear * input.gas * (t.gear < 0 ? 1.3 : solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heavy * (t.gear < 0 ? 1 : perk);
   }
   let drag = 0.35 + 0.0009 * speed * speed;
-  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5 * (1 - 0.6 * extra)) * Math.max(input.brake, wrongWay ? input.gas : 0);
+  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5 * (1 - 0.6 * extra)) * perk * Math.max(input.brake, wrongWay ? input.gas : 0);
   if (!paved && speed > 8) drag += 5;
   if (t.gear < 0 && !input.gas) drag += 1.6;
   let v = t.v + a * dt;

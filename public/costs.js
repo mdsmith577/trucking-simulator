@@ -1,4 +1,4 @@
-// Fuel, repairs, rent and rescues. Shared by the phone (solo) and the company server.
+// Fuel, repairs, food, naps, rent and rescues. Shared by the phone (solo) and the company server.
 // Nothing here is counted down. Each driver has two readings, both in game meters like the odometer:
 // dry: the odometer reading at which the tank is empty. breaks: the reading of odometer plus knocks at which the truck breaks down.
 // knocks: wear from crashes, as extra meters. Like the odometer, it only ever goes up.
@@ -29,6 +29,20 @@ export function rescue(d, bank) {
   if (!limping(d) || bank < RESCUE) return 0;
   const f = fuel(d), s = shape(d); if (f < 25) add(d, 'fuel', 25 - f); if (s < 40) add(d, 'fix', 40 - s); return RESCUE;
 }
+// Food and naps. fed and rested are odometer readings too: the bonus lasts until the odometer gets there. Missing or passed means no bonus, which drives as the truck always has.
+export const BONUS = 0.1, LASTS = Math.round(27 * MILE), NAP = 10; // each adds this much pickup and braking. The longest either one lasts. Seconds a nap takes
+export const FOOD = { snack: { cost: 60, miles: 9, name: 'Snack' }, meal: { cost: 150, miles: 27, name: 'Hot meal' } };
+export const MENU = { // what each truck stop serves
+  lug: { snack: 'Loose Lug Nuggets', meal: 'Lug Nut Chili Mac' }, elm: { snack: 'Elm Bark Jerky', meal: 'Courthouse Square Pizza' },
+  rat: { snack: 'Rat Tail Fries', meal: 'Muddy Catfish Platter' }, moose: { snack: 'Moose Juice Float', meal: 'Moose Juice Chili' },
+};
+const left = (d, k) => Math.min(LASTS, Math.max(0, (d[k] || 0) - (d.odo || 0)));
+export const fed = d => left(d, 'fed') / MILE, rested = d => left(d, 'rested') / MILE; // miles left
+export const perk = d => 1 + (fed(d) > 0 ? BONUS : 0) + (rested(d) > 0 ? BONUS : 0);
+export const hungry = (d, what) => LASTS / MILE - fed(d) >= FOOD[what].miles / 2; // room for at least half of it, so nobody pays for nothing
+// Returns the price, or 0 if there is no room for it or the bank is short.
+export function eat(d, what, bank) { const f = Object.hasOwn(FOOD, what) && FOOD[what]; if (!f || bank < f.cost || !hungry(d, what)) return 0; d.fed = Math.round((d.odo || 0) + Math.min(LASTS, left(d, 'fed') + f.miles * MILE)); return f.cost; }
+export const slept = d => Math.round((d.odo || 0) + LASTS); // what rested becomes after a full nap
 // Wear from hitting something, in meters. speed: meters a second.
 export const knock = speed => Math.round(Math.min(20, speed * 1.1) / 100 * LIFE);
 // Rent is due each morning at 8, when the company's clock passes it. paid: the last day it was paid for. What the bank cannot cover is forgiven.

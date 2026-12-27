@@ -3,10 +3,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MOST, freshBoard, keepHeld, leaves, named, nextLoad, otherBay, payFor, shares, tidy, towTrailer } from '../public/loads.js';
 import { START } from '../public/clock.js';
-import { buy, outfit, rentDay, rentDue, rescue } from '../public/costs.js';
+import { FOOD, buy, eat, outfit, rentDay, rentDue, rescue, slept } from '../public/costs.js';
 import { ALL as DEPOTS, PLACES, parkSpot, toWorld } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 12, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 13, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -58,7 +58,7 @@ export class Company extends DurableObject {
     this.c = { code, name: text(b.company, 22, 'Two Brothers Freight'), money: whole(old.money, 0, 1e7), runs: whole(old.runs, 0, 1e5), perfect: whole(old.perfect, 0, 1e5), n: 0, drivers: [], offers: {}, log: [], clock: { m: Math.max(START, whole(old.time, 0, 1e8)), at: null, seen: Date.now() } };
     this.boards();
     this.c.rent = rentDay(this.c.clock.m); const me = this.hire(b); me.solo = !!old.cab;
-    Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home', odo: whole(old.odo, 0, 1e10), knocks: whole(old.knocks, 0, 1e10) }); for (const k of ['dry', 'breaks']) if (Number.isFinite(old[k])) me[k] = whole(old[k], 0, 1e11); else delete me[k]; outfit(me); // the solo truck comes along as it is
+    Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home', odo: whole(old.odo, 0, 1e10), knocks: whole(old.knocks, 0, 1e10) }); for (const k of ['dry', 'breaks']) if (Number.isFinite(old[k])) me[k] = whole(old[k], 0, 1e11); else delete me[k]; for (const k of ['fed', 'rested']) me[k] = Math.min(whole(old[k], 0, 1e11), slept(me)); outfit(me); // the solo truck comes along as it is
     this.note(me.name, 'started the company');
     await this.save();
     return { code, me: me.id, company: this.c };
@@ -200,9 +200,11 @@ export class Company extends DurableObject {
         await this.save();
       }
       this.tellAll();
-    } else if (m.t === 'buy') { // fuel or repairs at a truck stop, or a rescue on the road. The price is worked out here.
-      miles(); const cost = m.what === 'rescue' ? rescue(d, this.c.money) : ['fuel', 'fix'].includes(m.what) && Number.isFinite(m.n) ? buy(d, m.what, Math.min(100, Math.max(0, m.n)), this.c.money) : 0;
-      if (cost) { this.c.money -= cost; this.note(d.name, { fuel: 'bought fuel', fix: 'fixed the truck', rescue: 'paid for a rescue' }[m.what], -cost); await this.save(); } this.tellAll();
+    } else if (m.t === 'buy') { // fuel, repairs or food at a truck stop, or a rescue on the road. The price is worked out here.
+      miles(); const cost = m.what === 'rescue' ? rescue(d, this.c.money) : Object.hasOwn(FOOD, m.what) ? eat(d, m.what, this.c.money) : ['fuel', 'fix'].includes(m.what) && Number.isFinite(m.n) ? buy(d, m.what, Math.min(100, Math.max(0, m.n)), this.c.money) : 0;
+      if (cost) { this.c.money -= cost; this.note(d.name, { fuel: 'bought fuel', fix: 'fixed the truck', rescue: 'paid for a rescue', snack: 'had a snack', meal: 'had a hot meal' }[m.what], -cost); await this.save(); } this.tellAll();
+    } else if (m.t === 'nap') { // a finished nap. r: the odometer reading it lasts to. Sent again after a nap with no signal, so the higher one stays.
+      if (!Number.isFinite(m.r)) return; miles(); d.rested = Math.max(d.rested || 0, Math.min(whole(m.r, 0, 1e11), slept(d))); await this.save(); this.tellAll();
     } else if (m.t === 'cb') rest({ t: 'cb', id: d.id, i: whole(m.i, 0, 9) });
     else if (m.t === 'fx') { if (sound(m.id)) rest({ t: 'fx', id: d.id, fx: m.id }); } // a surprise sound while backing up
     else if (m.t === 'kit') { d.horn = sound(m.horn, d.horn); d.engine = sound(m.engine, d.engine); await this.save(); this.tellAll(); }
