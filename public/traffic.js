@@ -67,7 +67,7 @@ const bodies = t => { const at = (h, f) => ({ x: t.x + Math.sin(h) * f, z: t.z +
 const lineGap = (p, [a, b]) => { const dx = b.x - a.x, dz = b.z - a.z, k = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.x - a.x - dx * k, p.z - a.z - dz * k); };
 
 export class Traffic {
-  constructor() { this.cars = []; this.claims = new Map(); this.next = 1; this.was = new Map(); this.m = 0; } // claims: who is in or about to enter each crossing. was: where each driver was last time
+  constructor() { this.cars = []; this.claims = new Map(); this.next = 1; this.was = new Map(); this.m = 0; this.ease = 1; } // ease: slower in bad weather, see weather.js. // claims: who is in or about to enter each crossing. was: where each driver was last time
 
   /* one move. m: game minutes. trucks: { id, x, z, h, th, v, gear, solo, busy }, busy: this driver is driving and wants cars around. parked: trailers left on the road */
   step(dt, m, trucks, parked = []) {
@@ -108,7 +108,7 @@ export class Traffic {
   /* ---------- driving ---------- */
   drive(c, dt) {
     if (c.hit && this.shoved(c, dt)) return;
-    const at = c.at, v = c.v, want = limit(c.q === null ? c.e : c.to.e, at.x, at.z) * c.pace, look = Math.min(75, v * v / 5 + 14); let top = want, acc = 1.9 * (1 - (v / want) ** 4), why = null;
+    const at = c.at, v = c.v, want = limit(c.q === null ? c.e : c.to.e, at.x, at.z) * c.pace * this.ease, look = Math.min(75, v * v / 5 + 14); let top = want, acc = 1.9 * (1 - (v / want) ** 4), why = null;
     const slow = (gap, lead, room, w) => { const need = room + Math.max(0, v * 1.15 + v * (v - lead) / 4.4), a = 1.9 * (1 - (v / want) ** 4 - (need / Math.max(0.2, gap)) ** 2); if (a < acc) { acc = a; why = w; } };
     // bends, in the road or at a corner
     let last = at.h; for (const d of [5, 12, 20, 30]) { const p = this.ahead(c, d), k = Math.abs(wrap(p.h - last)) / (d === 5 ? 5 : d === 12 ? 7 : d === 20 ? 8 : 10); last = p.h; if (k > 0.004) top = Math.min(top, Math.sqrt(2.8 / k + 2 * 2 * Math.max(0, d - 8))); } if (v > top) acc = Math.min(acc, (top - v) * 1.5);

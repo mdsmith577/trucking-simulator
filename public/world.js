@@ -2,6 +2,7 @@
 import * as T from './three.module.min.js';
 import { EDGES, NODES, OVERPASS, TOWN, deck } from './roads.js';
 import { LIGHTS, LINE, POLES } from './traffic.js';
+import { frost } from './storm.js';
 
 const SIZE = 260, col = new Map();
 const rgb = hex => { let c = col.get(hex); if (!c) { const q = new T.Color(hex); c = [q.r, q.g, q.b]; col.set(hex, c); } return c; };
@@ -10,7 +11,7 @@ class Layer { // many colored triangles, grouped by map square
   tri(a, b, c, color) { const k = Math.floor(a[0] / SIZE) + ',' + Math.floor(a[2] / SIZE); let q = this.cells.get(k); if (!q) this.cells.set(k, q = { p: [], c: [] }); q.p.push(...a, ...b, ...c); const v = rgb(color); q.c.push(...v, ...v, ...v); }
   quad(a, b, c, d, color) { this.tri(a, b, c, color); this.tri(a, c, d, color); }
   finish() {
-    const m = this.material = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: this.solid ? T.FrontSide : T.DoubleSide, depthWrite: this.solid, emissive: this.glow, emissiveIntensity: 0 });
+    const m = this.material = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: this.solid ? T.FrontSide : T.DoubleSide, depthWrite: this.solid, emissive: this.glow, emissiveIntensity: 0 }); if (this.frost) frost(m, ...this.frost); // frost: how white it gets in snow and how wet in rain
     return [...this.cells.entries()].map(([k, q]) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(q.c, 3)); const o = new T.Mesh(g, m), [i, j] = k.split(',').map(Number); o.renderOrder = this.order; o.castShadow = this.solid && !this.glow; o.receiveShadow = true; o.userData = { x: (i + 0.5) * SIZE, z: (j + 0.5) * SIZE }; this.scene.add(o); return o; });
   }
 }
@@ -41,6 +42,7 @@ class Spot {
 
 export function buildWorld(scene, S, text) {
   const C = S.scenery(), fields = new Layer(scene, -9, false), water = new Layer(scene, -8, false), pads = new Layer(scene, -7, false), road = new Layer(scene, -6, false), lines = new Layer(scene, -5, false), solid = new Layer(scene, 0, true), windows = solid.lit = new Layer(scene, 0, true, 0xffc56a);
+  fields.frost = [0.96, 0.15]; water.frost = [0.2, 0.3]; pads.frost = [0.82, 0.7]; road.frost = [0.2, 1]; lines.frost = [0, 0.4]; solid.frost = windows.frost = [0.92, 0.3];
   const at = (L, f) => new Spot(L, f), P = C.PLACES;
 
   /* prairie: a patchwork of fields with a green town in the middle */
@@ -74,7 +76,7 @@ export function buildWorld(scene, S, text) {
   /* Main Street over I-80 */
   { const O = OVERPASS, h = Math.atan2(O.ux, O.uz);
     for (const k of [1, -1]) for (let s = 14; s < O.end; s += 7) { const s2 = Math.min(s + 7, O.end), c = q => ({ x: O.x + O.ux * k * q, z: O.z + O.uz * k * q }), a = c(s), b = c(s2), ya = deck(a.x, a.z), yb = deck(b.x, b.z), nx = O.uz * k, nz = -O.ux * k, pt = (q, o, y) => [q.x + nx * o, y, q.z + nz * o];
-      for (const g of [1, -1]) { const A = pt(a, g * 8.4, ya + 0.02), B = pt(b, g * 8.4, yb + 0.02), D = pt(a, g * (8.4 + ya * 1.3), 0), F = pt(b, g * (8.4 + yb * 1.3), 0); if (g > 0) solid.quad(A, D, F, B, 0x86a85e); else solid.quad(B, F, D, A, 0x86a85e); const u = 0.95; for (const [y0, y1] of [[0.55, u]]) { const R1 = pt(a, g * 8, ya + y0), R2 = pt(b, g * 8, yb + y0), R3 = pt(b, g * 8, yb + y1), R4 = pt(a, g * 8, ya + y1); solid.quad(R1, R2, R3, R4, 0xcfd6da); solid.quad(R2, R1, R4, R3, 0xcfd6da); } }
+      for (const g of [1, -1]) { const A = pt(a, g * 8.4, ya + 0.02), B = pt(b, g * 8.4, yb + 0.02), D = pt(a, g * (8.4 + ya * 1.3), 0), F = pt(b, g * (8.4 + yb * 1.3), 0); solid.quad(A, D, F, B, 0x86a85e); solid.quad(B, F, D, A, 0x86a85e); const u = 0.95; for (const [y0, y1] of [[0.55, u]]) { const R1 = pt(a, g * 8, ya + y0), R2 = pt(b, g * 8, yb + y0), R3 = pt(b, g * 8, yb + y1), R4 = pt(a, g * 8, ya + y1); solid.quad(R1, R2, R3, R4, 0xcfd6da); solid.quad(R2, R1, R4, R3, 0xcfd6da); } }
       const l = pt(a, 8.4, ya + 0.02), r = pt(a, -8.4, ya + 0.02), r2 = pt(b, -8.4, yb + 0.02), l2 = pt(b, 8.4, yb + 0.02); solid.quad(r, l, l2, r2, 0x9a9f9c); }
     const f = at(solid, { x: O.x, z: O.z, h }); f.box(0, O.top - 1.1, 0, 17, 1.1, 29, 0xb9b8b0); for (const x of [-8.3, 8.3]) f.box(x, O.top, 0, 0.4, 1, 29, 0xcfcfc8); for (const x of [-6, 0, 6]) f.box(x, 0, 0, 1, O.top - 1, 1, 0xc9c8c0); for (const z of [-14.4, 14.4]) f.box(0, 0, z, 17, O.top - 1, 1, 0xb9b8b0); }
 
@@ -181,7 +183,7 @@ export function buildWorld(scene, S, text) {
   for (const [name, z] of [['Thompson St', 414], ['Park Ave', 175], ['Marion St', 80], ['Peru St   US 6', 0], ['Crown St', -100], ['Central Ave', -198], ['Farnham St', -303], ['Washington St', -399], ['Hudson St', -550], ['Elm Pl   US 34', -701]]) { const p = W(10.5, z + 9.5), f = at(solid, p); f.box(0, 0, 0, 0.16, 3.6, 0.16, 0x8a9094); text(name, { ...p, h: 0 }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff'); text(name, { ...p, h: PI }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff'); }
 
   const meshes = [fields, water, pads, road, lines, solid, windows].flatMap(l => l.finish());
-  let cx = 1e9, cz = 1e9; // squares hidden by the haze are switched off
-  const near = (x, z) => { if (Math.hypot(x - cx, z - cz) < 40) return; cx = x; cz = z; for (const m of meshes) m.visible = Math.hypot(m.userData.x - x, m.userData.z - z) < 960; };
+  let cx = 1e9, cz = 1e9, was = 0; // squares hidden by the haze are switched off. far: how far you can see, less in bad weather
+  const near = (x, z, far = 760) => { if (Math.hypot(x - cx, z - cz) < 40 && Math.abs(far - was) < 20) return; cx = x; cz = z; was = far; for (const m of meshes) m.visible = Math.hypot(m.userData.x - x, m.userData.z - z) < far + 240; };
   near.windows = windows.material; return near;
 }

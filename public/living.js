@@ -3,6 +3,7 @@
 // Never rename an id. They are saved on phones and on the server.
 export const WORLD = [
   { id: 'traffic', name: 'Traffic', ask: 'Want traffic on the road?', on: 'Cars are on the road. Loads pay 5% more. Hitting a car is a $300 fine and running a red light is $150.', off: 'No cars, no fines and no traffic bonus. Stoplights are only for looks.' },
+  { id: 'weather', name: 'Weather', ask: 'Want rain, fog and snow?', on: 'Stops take longer in rain and snow, and fog hides the road. Loads hauled through bad weather pay 5% more.', off: 'Always clear and dry. No weather bonus.' },
 ];
 export const known = on => Array.isArray(on) ? WORLD.map(q => q.id).filter(id => on.includes(id)) : []; // cleans a list sent by a phone
 export const wants = (d, id) => !!d?.world?.includes?.(id); // d: a driver on the server. world is the list of what is on. Missing means nothing is.

@@ -2,6 +2,7 @@
 import * as T from './three.module.min.js';
 import { Track } from './net.js';
 import { LIGHTS, POLES, signal } from './traffic.js';
+import { pierce, shine } from './storm.js';
 
 const MOST = 40, PAINT = [0xc9d0d4, 0x3b4650, 0xa8342c, 0x2f5f8f, 0xe9e6dc, 0x7d8790, 0x4d6b4a, 0xb98a3c, 0x23282d, 0x6f2f3a];
 // Boxes as [width, height, length, x, y, z, color]. White takes the paint of each car.
@@ -28,12 +29,12 @@ export class Cars {
       q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFade;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec2 g = floor( mod( gl_FragCoord.xy, 4.0 ) ); float d = mod( g.x * 5.0 + g.y * 3.0 + g.x * g.y * 7.0, 16.0 ); if ( vFade < ( d + 0.5 ) / 16.0 ) discard; }');
     };
     this.bodies = SHAPES.map(s => { const g = solid([SHADE, ...WHEELS, ...s]), m = this.many(scene, g, mat, MOST); g.setAttribute('look', new m.instanceMatrix.constructor(new Float32Array(MOST * 4), 4)); return m; }); // the kind of attribute the library uses for its own copies
-    this.lamps = this.many(scene, new T.BoxGeometry(0.36, 0.2, 0.1), new T.MeshBasicMaterial(), MOST * 4, true);
-    this.pools = this.many(scene, new T.PlaneGeometry(7, 15).rotateX(-Math.PI / 2).translate(0, 0.17, 9.5), this.beam = new T.MeshBasicMaterial({ map: spark, color: 0xffe9b8, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }), MOST); this.pools.renderOrder = -1;
+    this.lamps = this.many(scene, new T.BoxGeometry(0.36, 0.2, 0.1), pierce(new T.MeshBasicMaterial()), MOST * 4, true);
+    this.pools = this.many(scene, new T.PlaneGeometry(7, 15).rotateX(-Math.PI / 2).translate(0, 0.17, 9.5), this.beam = shine(new T.MeshBasicMaterial({ map: spark, color: 0xffe9b8, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })), MOST); this.pools.renderOrder = -1;
     // stoplights: three lamps on each head, two heads on each pole
     this.heads = POLES.flatMap(p => [p.arm, 0.1].map(a => ({ p, x: p.x - Math.cos(p.h) * a, z: p.z + Math.sin(p.h) * a, y: a > 1 ? 6.1 : 3.4 })));
-    const disc = new T.CylinderGeometry(0.36, 0.36, 0.06, 12).rotateX(Math.PI / 2); this.bulbs = this.many(scene, disc, new T.MeshBasicMaterial(), this.heads.length * 3, true); this.bulbs.count = this.heads.length * 3;
-    this.glows = this.many(scene, new T.PlaneGeometry(4.2, 4.2), this.haze = new T.MeshBasicMaterial({ map: spark, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false }), this.heads.length, true); this.glows.count = this.heads.length;
+    const disc = new T.CylinderGeometry(0.36, 0.36, 0.06, 12).rotateX(Math.PI / 2); this.bulbs = this.many(scene, disc, pierce(new T.MeshBasicMaterial()), this.heads.length * 3, true); this.bulbs.count = this.heads.length * 3;
+    this.glows = this.many(scene, new T.PlaneGeometry(4.2, 4.2), this.haze = pierce(new T.MeshBasicMaterial({ map: spark, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false }), true), this.heads.length, true); this.glows.count = this.heads.length;
     this.heads.forEach((q, i) => { this.o.rotation.set(0, q.p.h, 0); this.o.scale.setScalar(1); for (let k = 0; k < 3; k++) { this.o.position.set(q.x + Math.sin(q.p.h) * 0.3, q.y + (1 - k) * 0.85, q.z + Math.cos(q.p.h) * 0.3); this.o.updateMatrix(); this.bulbs.setMatrixAt(i * 3 + k, this.o.matrix); } });
   }
   many(scene, geo, mat, n, color = false) { const m = new T.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; if (color) for (let i = 0; i < n; i++) m.setColorAt(i, new T.Color(0)); scene.add(m); return m; }

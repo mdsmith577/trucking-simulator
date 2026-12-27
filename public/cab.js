@@ -68,11 +68,18 @@ export function makeCab(parent, paint, { mat, box, labelTexture }) {
 
   tube(0.05, 0.05, 0.035, 14, M.dark, -0.34, 2.5, 4.36); tube(0.045, 0.034, 0.13, 14, M.white, -0.34, 2.56, 4.36); tube(0.0455, 0.041, 0.05, 14, M.trim, -0.34, 2.565, 4.36); tube(0.048, 0.048, 0.014, 14, M.dark, -0.34, 2.63, 4.36);
 
+  /* wipers outside the windshield, and the two arrows that blink on the dashboard */
+  const wipers = [0.72, -0.28].map(x => { const o = new T.Group(); o.position.set(x, 2.46, 4.8); o.rotation.x = -0.18; b(0.022, 0.8, 0.02, M.dark, 0, 0.4, 0, o); b(0.035, 0.6, 0.012, M.dark, 0, 0.5, -0.015, o); g.add(o); return o; }); let wipe = 0;
+  const arrow = labelTexture(64, 64, x => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(4, 32); x.lineTo(34, 6); x.lineTo(34, 22); x.lineTo(60, 22); x.lineTo(60, 42); x.lineTo(34, 42); x.lineTo(34, 58); x.closePath(); x.fill(); });
+  const arrows = [252, 368].map((x, i) => { const o = glass(arrow, 30 * px, 30 * px, (x - W / 2) * px, (H / 2 - 22) * px, 0.004); if (i) o.rotation.z = Math.PI; o.material.transparent = true; o.material.color.set(0x1d3326); return o.material.color; });
+
   /* motion: the toys hang on springs and feel the truck speed up, brake and turn */
   const spring = () => ({ a: 0, v: 0 }), sway = { nod: spring(), tilt: spring(), dx: spring(), dz: spring() }; let was = null;
   const pull = (s, force, stiff, damp, dt) => { s.v += (force - stiff * s.a - damp * s.v) * dt; s.a = Math.max(-0.9, Math.min(0.9, s.a + s.v * dt)); };
-  return { group: g, mirror: M.sky, wheel, needles, head, dice, get miles() { return shown; },
-    move(p, rpm, miles, dt, fuel = 100, shape = 100) { // p is where the truck is drawn. fuel and shape: percent
+  return { group: g, mirror: M.sky, wheel, needles, head, dice, wipers, arrows, get miles() { return shown; },
+    move(p, rpm, miles, dt, fuel = 100, shape = 100, { rain = 0, left = false, right = false } = {}) { // p is where the truck is drawn. fuel and shape: percent. rain: how fast the wipers go, 0 to stop them. left, right: a blinker is lit
+      if (rain > 0 || wipe > 0) { wipe += dt * (0.45 + rain * 0.45); if (wipe >= 1) wipe = rain > 0 ? wipe % 1 : 0; } for (const o of wipers) o.rotation.z = -1.42 + (1 - Math.cos(wipe * Math.PI * 2)) * 0.82; // a sweep is always finished
+      arrows[0].set(left ? 0x3dff7c : 0x1d3326); arrows[1].set(right ? 0x3dff7c : 0x1d3326);
       wheel.rotation.z = p.steer * 4; odometer(miles);
       const turn = (n, v) => { const to = SWEEP - Math.max(0, Math.min(1, v)) * SWEEP * 2; n.rotation.z = n.on ? n.rotation.z + (to - n.rotation.z) * (1 - Math.exp(-dt * 12)) : to; n.on = true; };
       for (const [n, v] of [[needles.fuel, fuel], [needles.truck, shape]]) n.rotation.z = 1.2 - v / 100 * 2.4;

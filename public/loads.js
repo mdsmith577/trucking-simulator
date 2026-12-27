@@ -59,11 +59,13 @@ export const earlyLeft = (job, used) => job.par ? Math.min(1, Math.max(0, (job.p
 // Percent still frozen, 100 to 60. Fine for the first half of the target time, then it thaws slowly.
 export const frozen = (job, used) => job.type === 'frozen' ? Math.round(100 - 40 * Math.min(1, Math.max(0, used / job.par - 0.5) / 1.5)) : 100;
 // used: seconds the load has been hauled. It only counts while the driver with the load is driving.
-export function payFor(job, health, dock, used = 0) {
+// rough: how many of those seconds were in bad weather.
+export function payFor(job, health, dock, used = 0, rough = 0) {
   const grade = job.kind === 'corn' ? { name: 'Dumped and done', bonus: 0 } : S.gradeDock(dock), part = (n, of = job.pay) => Math.round(of * n), lost = part((100 - health) / 100), thaw = part((100 - frozen(job, used)) / 100);
   const early = part(0.2 * earlyLeft(job, used)), rush = job.rush && used <= job.par ? job.rush : 0, care = job.type === 'fragile' && health === 100 ? part(0.15) : 0;
   const traffic = job.traffic ? part(BONUS) : 0; // hauled with traffic on all the way
-  return { grade, lost, thaw, early, rush, care, traffic, late: !!job.rush && !rush, total: Math.max(0, job.pay - lost - thaw) + early + rush + care + traffic + grade.bonus };
+  const weather = job.weather && rough > 0 && rough * 2 >= used ? part(BONUS) : 0; // hauled with weather on all the way, at least half of it in rain, snow or fog
+  return { grade, lost, thaw, early, rush, care, traffic, weather, late: !!job.rush && !rush, total: Math.max(0, job.pay - lost - thaw) + early + rush + care + traffic + weather + grade.bonus };
 }
 export const label = s => s.place ? `${s.name}, ${s.place}` : s.name;
 // Seven loads for a depot's board, one for each role and each to a different place. The elevator and the plant only have corn.

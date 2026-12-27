@@ -39,6 +39,7 @@ for (const [name, was] of Object.entries(old)) {
   ok(cur.code && solo ? 'set-aside solo game is slot 2, every value kept' : 'no extra games', cur.code && solo ? strip(solo) === strip(s[1]) : !s[1] && !s[2], s[1]?.company || '');
   await p.click('#hGo'); await until(p, () => rig.slot === 1);
   ok('settings kept', await p.evaluate(() => rig.G.assist === 'pro' && rig.G.saver));
+  if (cur.job) await until(p, () => rig.playing); // the one-time questions come first
   if (cur.job) ok('load and truck where they were', await p.evaluate(c => rig.G.job.id === c.job.id && rig.playing && Math.hypot(rig.t.x - c.truck.x, rig.t.z - c.truck.z) < 1, cur));
   if (cur.code) ok('connects as the same driver', await until(p, () => rig.link.up) && await p.evaluate(c => rig.G.me === c.me && rig.G.code === c.code, cur));
   if (cur.pending) ok('unsent pay arrives', await until(p, () => !rig.G.pending) && await p.evaluate(c => rig.C.money >= c.money, cur), `$${cur.pending.total}`);

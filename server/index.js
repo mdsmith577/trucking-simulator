@@ -9,8 +9,9 @@ import { clean, fit, UNLOCKS, win } from '../public/unlocks.js';
 import { ALL as DEPOTS, PLACES, asParked, inYard, parkSpot, toWorld } from '../public/sim.js';
 import { fine, known, wants } from '../public/living.js';
 import { STEP, Traffic } from '../public/traffic.js';
+import { newSeed, slower, weatherAt } from '../public/weather.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 16, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 17, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -41,7 +42,7 @@ export default {
 export class Company extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    ctx.blockConcurrencyWhile(async () => { this.c = await ctx.storage.get('company'); if (this.c && this.c.map !== MAP) { this.boards(); await this.save(); } if (this.c?.clock?.at && !this.driving()) { this.settle(); await this.save(); } if (this.c && this.c.rent === undefined) { this.c.rent = rentDay(this.clock().m); for (const d of this.c.drivers) outfit(d); await this.save(); } }); // from before fuel and rent
+    ctx.blockConcurrencyWhile(async () => { this.c = await ctx.storage.get('company'); if (this.c && this.c.map !== MAP) { this.boards(); await this.save(); } if (this.c?.clock?.at && !this.driving()) { this.settle(); await this.save(); } if (this.c && this.c.rent === undefined) { this.c.rent = rentDay(this.clock().m); for (const d of this.c.drivers) outfit(d); await this.save(); } if (this.c && !this.c.wx) { this.c.wx = newSeed(); await this.save(); } }); // from before fuel and rent, and from before weather
   }
 
   boards() { // new boards when the map grows or load types change. Money, stats, held loads and loads already on a truck are untouched.
@@ -67,7 +68,7 @@ export class Company extends DurableObject {
   async start(code, b) {
     if (this.c) return { error: 'Try again' };
     const old = b.solo || {};
-    this.c = { code, name: text(b.company, 22, 'Two Brothers Freight'), money: whole(old.money, 0, 1e7), runs: whole(old.runs, 0, 1e5), perfect: whole(old.perfect, 0, 1e5), n: 0, drivers: [], offers: {}, log: [], clock: { m: Math.max(START, whole(old.time, 0, 1e8)), at: null, seen: Date.now() } };
+    this.c = { code, name: text(b.company, 22, 'Two Brothers Freight'), money: whole(old.money, 0, 1e7), runs: whole(old.runs, 0, 1e5), perfect: whole(old.perfect, 0, 1e5), n: 0, drivers: [], offers: {}, log: [], clock: { m: Math.max(START, whole(old.time, 0, 1e8)), at: null, seen: Date.now() }, wx: whole(old.wx, 0, 2e9) || newSeed() }; // wx: what all the weather follows from, see weather.js
     this.boards();
     this.c.rent = rentDay(this.c.clock.m); const me = this.hire(b); me.solo = !!old.cab; me.hits = whole(old.hits, 0, 1e6); me.reds = whole(old.reds, 0, 1e6);
     Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home', odo: whole(old.odo, 0, 1e10), knocks: whole(old.knocks, 0, 1e10) }); for (const k of ['dry', 'breaks']) if (Number.isFinite(old[k])) me[k] = whole(old[k], 0, 1e11); else delete me[k]; for (const k of ['fed', 'rested']) me[k] = Math.min(whole(old[k], 0, 1e11), slept(me)); outfit(me); // the solo truck comes along as it is
@@ -114,7 +115,7 @@ export class Company extends DurableObject {
     this.wheel = setInterval(() => {
       const on = this.drivers(d => wants(d, 'traffic') && d.pos), now = Date.now(), ids = on.map(q => q[1].id); if (!on.length) { clearInterval(this.wheel); this.wheel = null; this.cars = null; return; }
       const trucks = this.c.drivers.filter(d => d.pos && wants(d, 'traffic')).map(d => ({ id: d.id, x: d.pos[0], z: d.pos[1], h: d.pos[2], th: d.pos[3], v: ids.includes(d.id) ? d.pos[4] : 0, gear: d.pos[6], solo: !!d.solo, busy: ids.includes(d.id) }));
-      this.cars.step(Math.min(0.4, (now - last) / 1000), this.minutes(), trucks, this.trailers().filter(r => !inYard(r.x, r.z)).map(asParked)); last = now;
+      this.cars.ease = on.some(q => wants(q[1], 'weather')) ? slower(weatherAt(this.c.wx, this.minutes())) : 1; this.cars.step(Math.min(0.4, (now - last) / 1000), this.minutes(), trucks, this.trailers().filter(r => !inYard(r.x, r.z)).map(asParked)); last = now;
       for (const [w, d] of on) this.send(w, { t: 'cars', s: now, l: this.cars.list(d.pos[0], d.pos[1]) });
     }, STEP * 1000);
   }
@@ -128,7 +129,7 @@ export class Company extends DurableObject {
   park(d, at, job, legs, grain) { this.c.parked = (this.c.parked || 0) + 1; const r = { id: 't' + this.c.parked, x: at.x, z: at.z, h: at.h, job, legs: legs || {}, paint: d.paint, ...(grain ? { grain: true } : {}) }; this.trailers().push(r); return r; }
   clean() { const now = this.trailers(), kept = tidy(now, this.trucks()); if (kept.length === now.length) return false; this.c.trailers = kept; return true; }
   legsOf(d) { const l = { ...d.legs }; l[d.id] = (l[d.id] || 0) + Math.max(0, (d.odo || 0) - (d.since ?? d.odo ?? 0)); return l; }
-  haul(d, job, legs) { d.job = job; if (job) d.grain = job.kind === 'corn'; d.used = job?.used || 0; d.legs = legs || {}; d.since = d.odo || 0; d.aim = null; }
+  haul(d, job, legs) { d.job = job; if (job) d.grain = job.kind === 'corn'; d.used = job?.used || 0; d.rough = job?.rough || 0; d.legs = legs || {}; d.since = d.odo || 0; d.aim = null; }
   bayFor(job, d) { if (job.kind === 'corn') return; // keep the trucks and any trailer left in a bay apart
     const taken = [...this.c.drivers.filter(o => o !== d).map(o => o.job ? [o.job.to, o.job.bay] : [o.at, o.bay]), ...this.trailers().filter(r => r.job && r.job !== job).map(r => [r.job.to, r.job.bay])].filter(q => q[0] === job.to).map(q => q[1]);
     const free = otherBay(job.bay); if (taken.includes(job.bay) && !taken.includes(free)) job.bay = free;
@@ -172,9 +173,9 @@ export class Company extends DurableObject {
     const state = () => this.send(ws, { t: 'state', c: this.c, online: this.online(), time: this.time() }), no = why => { this.send(ws, { t: 'no', why }); state(); }, miles = () => { if (Number.isFinite(m.o)) d.odo = Math.max(d.odo || 0, whole(m.o, 0, 1e10)); if (Number.isFinite(m.k)) d.knocks = Math.max(d.knocks || 0, whole(m.k, 0, 1e10)); };
     const rest = out => { const s = JSON.stringify(out); for (const w of this.ctx.getWebSockets()) if (w !== ws) try { w.send(s); } catch { /* gone */ } };
 
-    if (m.t === 'pos') { // [x, z, heading, trailer heading, speed, wheel angle, gear, flags, cargo health, meters driven, seconds the load has been hauled, wear from crashes]
-      if (!Array.isArray(m.p) || m.p.length < 9 || m.p.length > 12 || !m.p.every(Number.isFinite)) return;
-      d.pos = m.p.slice(0, 9); d.odo = Math.max(d.odo || 0, whole(m.p[9], 0, 1e10)); if (d.job && m.p.length > 10) d.used = whole(m.p[10], 0, 1e6); if (d.job?.traffic && m.p[7] & 4 && !wants(d, 'traffic')) d.job.traffic = false; if (m.p.length > 11) d.knocks = Math.max(d.knocks || 0, whole(m.p[11], 0, 1e10)); if (this.c.trailers?.length && this.clean()) { await this.save(); this.tellAll(); } rest({ t: 'pos', id: d.id, p: m.p, s: Number(m.s) || 0 });
+    if (m.t === 'pos') { // [x, z, heading, trailer heading, speed, wheel angle, gear, flags, cargo health, meters driven, seconds the load has been hauled, wear from crashes, seconds of the haul in bad weather]
+      if (!Array.isArray(m.p) || m.p.length < 9 || m.p.length > 13 || !m.p.every(Number.isFinite)) return;
+      d.pos = m.p.slice(0, 9); d.odo = Math.max(d.odo || 0, whole(m.p[9], 0, 1e10)); if (d.job && m.p.length > 10) d.used = whole(m.p[10], 0, 1e6); if (d.job && m.p.length > 12) d.rough = whole(m.p[12], 0, 1e6); if (m.p[7] & 4) for (const k of ['traffic', 'weather']) if (d.job?.[k] && !wants(d, k)) d.job[k] = false; if (m.p.length > 11) d.knocks = Math.max(d.knocks || 0, whole(m.p[11], 0, 1e10)); if (this.c.trailers?.length && this.clean()) { await this.save(); this.tellAll(); } rest({ t: 'pos', id: d.id, p: m.p, s: Number(m.s) || 0 });
       this.settle(); const now = Date.now(); if (m.keep || now - (this.kept || 0) > 20000) { this.kept = now; await this.save(); } await this.rent();
       const { out, fresh } = this.goals(); if (out.length || fresh) { await this.save(); this.tellAll(); this.cheer(out); } // miles count as they are driven
     } else if (m.t === 'drive') { // this phone started or stopped driving. m: its own clock, after driving with no signal. That can add no more time than has really passed.
@@ -191,7 +192,7 @@ export class Company extends DurableObject {
         if (this.trailers().filter(r => r.job).length >= MOST) return no('Too many loaded trailers are waiting. Finish one of those first.');
         spot = parkSpot(DEPOTS.find(s => s.id === d.at), this.trailers(), this.trucks(null)); if (!spot) return no('The yard is full. Pull away from the parked trailers and try again.');
       }
-      const { by, ...job } = board[i]; job.traffic = true; board.splice(i, 1); board.push(nextLoad(d.at, board, this.c.n++));
+      const { by, ...job } = board[i]; job.traffic = job.weather = true; board.splice(i, 1); board.push(nextLoad(d.at, board, this.c.n++));
       this.bayFor(job, d);
       if (spot) d.aim = this.park(d, spot, { ...job, health: 100 }, null, job.kind === 'corn').id; else this.haul(d, job); await this.save(); this.tellAll();
     } else if (m.t === 'hold') { // the next pickup, from any depot. No id: let it go.
@@ -202,7 +203,7 @@ export class Company extends DurableObject {
       d.spot = [m.x, m.z].every(Number.isFinite) ? { x: whole(m.x, -1e4, 1e4), z: whole(m.z, -1e4, 1e4) } : null; await this.save(); this.tellAll();
     } else if (m.t === 'unhitch') {
       if (d.solo || ![m.x, m.z, m.h].every(Number.isFinite)) return state();
-      miles(); const r = this.park(d, m, d.job && { ...d.job, ...(m.traffic === false ? { traffic: false } : {}), health: whole(m.health, 20, 100), used: whole(m.used, 0, 1e6), ...(m.full && d.job.kind === 'corn' ? { full: true } : {}) }, d.job ? this.legsOf(d) : {}, d.grain); Object.assign(d, { job: null, legs: {}, solo: true, grain: false, aim: r.job ? r.id : null }); this.clean(); await this.save(); this.tellAll();
+      miles(); const r = this.park(d, m, d.job && { ...d.job, ...(m.traffic === false ? { traffic: false } : {}), ...(m.weather === false ? { weather: false } : {}), health: whole(m.health, 20, 100), used: whole(m.used, 0, 1e6), rough: whole(m.rough, 0, 1e6), ...(m.full && d.job.kind === 'corn' ? { full: true } : {}) }, d.job ? this.legsOf(d) : {}, d.grain); Object.assign(d, { job: null, legs: {}, solo: true, grain: false, aim: r.job ? r.id : null }); this.clean(); await this.save(); this.tellAll();
     } else if (m.t === 'hitch') {
       const r = this.trailers().find(q => q.id === m.id); if (!d.solo) return state(); if (!r) return no('That trailer is gone.');
       miles(); this.c.trailers = this.trailers().filter(q => q !== r); d.solo = false; if (r.job) { this.bayFor(r.job, d); if (d.pos) d.pos[8] = r.job.health; } this.haul(d, r.job, r.legs); d.grain = !!r.grain; if (d.pos) d.pos[3] = r.h; await this.save(); this.tellAll();
@@ -213,7 +214,7 @@ export class Company extends DurableObject {
     } else if (m.t === 'at') { if (!d.job && SITES.includes(m.id) && m.id !== d.at) { d.at = m.id; d.bay = null; await this.save(); this.tellAll(); }
     } else if (m.t === 'deliver') { let out = [];
       if (d.job && d.job.id === m.id && (d.job.kind !== 'corn' || d.job.full || m.full)) { // paid once: the job is gone after this
-        const dock = { side: Number(m.side) || 0, angle: Number(m.angle) || 0 }, p = payFor({ ...d.job, traffic: !!d.job.traffic && m.traffic !== false }, whole(m.health, 20, 100), dock, Number.isFinite(m.used) ? whole(m.used, 0, 1e6) : d.used);
+        const dock = { side: Number(m.side) || 0, angle: Number(m.angle) || 0 }, p = payFor({ ...d.job, traffic: !!d.job.traffic && m.traffic !== false, weather: !!d.job.weather && m.weather !== false }, whole(m.health, 20, 100), dock, Number.isFinite(m.used) ? whole(m.used, 0, 1e6) : d.used, Number.isFinite(m.rough) ? whole(m.rough, 0, 1e6) : d.rough);
         miles(); const part = shares(this.legsOf(d), d.id, p.total), help = this.c.drivers.filter(o => o !== d && part[o.id] !== undefined); part[d.id] = p.total - help.reduce((a, o) => a + part[o.id], 0);
         this.c.money += p.total; this.c.runs++; for (const o of [d, ...help]) { o.runs++; o.earned += part[o.id]; }
         if (p.grade.bonus === 250) { this.c.perfect++; d.perfect++; }

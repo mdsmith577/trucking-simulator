@@ -155,7 +155,7 @@ export function wheelAngle(t, thumb, easy, hook = null) {
         return clamp(Math.atan(WHEELBASE * 2 * off / (dx * dx + dz * dz)), -0.66, 0.66);
       }
     }
-    return -s * Math.min(0.66, Math.atan(WHEELBASE * 7 / Math.max(1, t.v * t.v)));
+    return -s * Math.min(0.66, Math.atan(WHEELBASE * 7 * (t.bite || 1) / Math.max(1, t.v * t.v)));
   }
   if (t.gear < 0 && easy) {
     // Easy backing: the thumb aims the back of the trailer and the cab steers itself to get it there.
@@ -163,7 +163,7 @@ export function wheelAngle(t, thumb, easy, hook = null) {
     const tan = WHEELBASE * (0.55 * (bend - want) + Math.sin(bend) / TRAILER);
     return clamp(Math.atan(tan), -0.72, 0.72);
   }
-  const grip = Math.atan(WHEELBASE * 5 / Math.max(1, t.v * t.v));
+  const grip = Math.atan(WHEELBASE * 5 * (t.bite || 1) / Math.max(1, t.v * t.v)); // bite: what rain and snow leave of the grip, see weather.js
   return -s * Math.min(0.66, grip);
 }
 
@@ -192,7 +192,7 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
     if (speed < top) a += t.gear * input.gas * pull(t, speed);
   }
   let drag = rolling(speed);
-  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5 * (1 - 0.6 * extra)) * perk * (t.moon ? 0.65 : 1) * Math.max(input.brake, wrongWay ? input.gas : 0);
+  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5 * (1 - 0.6 * extra)) * perk * (t.moon ? 0.65 : 1) * (t.hold || 1) * Math.max(input.brake, wrongWay ? input.gas : 0);
   if (!paved && speed > 8) drag += 5;
   if (t.gear < 0 && !input.gas) drag += 1.6;
   let v = t.v + a * dt;

@@ -1,5 +1,6 @@
 // Draws the weird unlocks. Nothing here changes where a truck is: that stays in sim.js. No lights are added, because that makes the phone rebuild every shader.
 import * as T from './three.module.min.js';
+import { shine } from './storm.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const BIG = 1.85, LIFT = 0.62; // giant wheels, and how much they raise the truck
 const PARTY = [0xff3d7f, 0xffc531, 0x35d07f, 0x3aa0ff, 0xa65cff];
@@ -25,7 +26,7 @@ export class Weird {
   }
   disco(r) {
     const ball = new T.Mesh(new T.SphereGeometry(0.6, 9, 6), this.mat(0xdfe8ee, { emissive: 0x66727a })); ball.position.set(0, 5, 2.7); const post = this.box(0.12, 0.6, 0.12, this.metal, 0, 4.35, 2.7, null); r.cab.add(ball, post);
-    const glow = PARTY.map(c => new T.MeshBasicMaterial({ map: this.spark, color: c, transparent: true, blending: T.AdditiveBlending, depthWrite: false })), bulbs = PARTY.map(c => new T.MeshBasicMaterial({ color: c })), pools = [], strip = [];
+    const glow = PARTY.map(c => shine(new T.MeshBasicMaterial({ map: this.spark, color: c, transparent: true, blending: T.AdditiveBlending, depthWrite: false }))), bulbs = PARTY.map(c => new T.MeshBasicMaterial({ color: c })), pools = [], strip = [];
     for (let i = 0; i < 10; i++) { const o = new T.Mesh(new T.PlaneGeometry(5.500, 5.500), glow[i % 5]); o.rotation.x = -Math.PI / 2; o.renderOrder = -2; this.scene.add(o); pools.push(o); }
     for (let i = 0; i < 9; i++) for (const x of [-1.3, 1.3]) { const b = this.box(0.16, 0.22, 0.5, bulbs[i % 5], x, 4.1, 0.6 - i * 1.5, r.trailer, false); b.receiveShadow = false; strip.push(b); }
     return { ball, post, glow, bulbs, pools, strip, show(on) { for (const o of [ball, post, ...pools, ...strip]) o.visible = on; } };

@@ -79,6 +79,9 @@ const DRAW = {
   // brakes
   hiss: () => { const r = dice(9); let a = 0; return clip(0.95, t => { const n = r() * 2 - 1; a += (n - a) * 0.35; return (n - a) * Math.min(1, t * 60) * Math.exp(-t * 4.2) * clamp((0.95 - t) * 12, 0, 1); }); },
   grain: () => { const r = dice(17); let a = 0, b = 0; return clip(1.3, t => { const n = r() * 2 - 1; a += (n - a) * 0.5; b += (a - b) * 0.12; return (a - b + (r() < 0.006 ? n * 2 : 0)) * hump(t, 0, 1.28, 0.3); }); }, // corn pouring
+  rain: () => { const r = dice(23), n = 3 * R, b = new Float32Array(n + R); let a = 0, c = 0, d = 0; for (let i = 0; i < b.length; i++) { const x = r() * 2 - 1; a += (x - a) * 0.42; c += (a - c) * 0.05; if (r() < 0.0011) d = 0.9 + r(); d *= 0.982; b[i] = (a - c) * 0.6 + d * (r() * 2 - 1) * 0.45; } const o = b.slice(0, n); for (let i = 0; i < R; i++) { const k = i / R; o[i] = b[i] * Math.sqrt(k) + b[n + i] * Math.sqrt(1 - k); } return level(o, 0.12); }, // a loop: the end flows into the start
+  tick: () => { const r = dice(3); return clip(0.05, t => ((r() * 2 - 1) * 0.5 * Math.exp(-t * 900) + Math.sin(TAU * 2350 * t) * Math.exp(-t * 240) + 0.6 * Math.sin(TAU * 940 * t) * Math.exp(-t * 150))); }, // blinkers: the relay closing and opening
+  tock: () => { const r = dice(4); return clip(0.05, t => ((r() * 2 - 1) * 0.4 * Math.exp(-t * 900) + Math.sin(TAU * 1650 * t) * Math.exp(-t * 220) + 0.7 * Math.sin(TAU * 690 * t) * Math.exp(-t * 130))); },
   snore: () => voice(2.4, path([[0, 62], [0.9, 88], [1.1, 70], [1.3, 150], [2.3, 105]]), t => t < 1.15 ? [[420, 160, 1], [1100, 300, 0.6], [2300, 500, 0.3]] : [[300, 120, 0.8], [1700, 500, 0.4]], t => Math.max(hump(t, 0, 1.1, 0.25), hump(t, 1.3, 2.35, 0.3) * 0.3), { rough: 0.35, breath: 0.6, seed: 41 }), // taking a nap
   // engines, one loop each
   rattler: () => knocks(2, 44, [[62, 0.022, 1], [118, 0.014, 0.7], [410, 0.005, 0.35], [1350, 0.004, 0.22]], { uneven: 0.6, noise: 0.35, skip: h => h % 11 === 5 ? 0.3 : h % 4 ? 0.8 : 1 }),
@@ -142,6 +145,14 @@ export function shot(id, vol = 0.6, distance = 0) {
   s.connect(f).connect(g).connect(out); s.start(); if (HORNS[id]?.hold) s.stop(ac.currentTime + 1.2); return true;
 }
 
+// Rain on the truck, 0 to 1. inside: heard from the cab, where it is duller. Lets go of its parts once it has been quiet for a moment.
+const wet = { src: null };
+export function rain(much, inside = false) {
+  const now = running() ? much : 0; if (!wet.src) { if (now <= 0.02) return; wet.src = ac.createBufferSource(); wet.src.buffer = clipOf('rain'); wet.src.loop = true; wet.tone = ac.createBiquadFilter(); wet.tone.type = 'lowpass'; wet.gain = ac.createGain(); wet.gain.gain.value = 0; wet.src.connect(wet.tone).connect(wet.gain).connect(out); wet.src.start(); }
+  if (now <= 0.02) { wet.gain.gain.setTargetAtTime(0, ac.currentTime, 0.15); wet.src.stop(ac.currentTime + 1); wet.src = null; return; }
+  wet.tone.frequency.setTargetAtTime(inside ? 1500 : 5200, ac.currentTime, 0.1); wet.gain.gain.setTargetAtTime(now * (inside ? 0.3 : 0.2), ac.currentTime, 0.3);
+}
+
 const hum = { kind: '' };
 // Fades out and lets go of the engine that is running. Stopped parts cost no battery.
 function silence() {
@@ -166,4 +177,4 @@ export function engine(kind, rpm, gas, on, v = 0, dt = 0) {
 }
 export const tach = () => running() && hum.diesel ? hum.diesel.revs : null; // so the needle on the dashboard matches what is heard
 if (typeof document !== 'undefined') prepare(); // on a phone, not in the tests that read this file alone
-export const heard = { get diesel() { return hum.diesel; }, get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get made() { return made.size; } };
+export const heard = { get diesel() { return hum.diesel; }, get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get made() { return made.size; }, get rain() { return !!wet.src; } };
