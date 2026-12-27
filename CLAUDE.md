@@ -105,7 +105,8 @@ Order change (decided December 27, 2026): step 9, Living world, comes next, befo
 8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
 9. **Living world.** Under way. Four parts, one chat each. Every feature gets its own on/off switch. Parts 2 to 4 are the suggested order and still need his questions and a plan.
    - Part 1, traffic and stoplights: done, shipped December 27, 2026. See Built. A few cars on the roads, now and then heavier inside towns at rush hour; working stoplights; damage and a fine for hitting a car; a cost for running a red light; a switch for traffic. See Traffic under Roadmap decisions.
-   - Part 2, weather (next): rain, fog and snow that change grip and how far you can see. A switch for weather.
+   - Part 2, weather (under way): rain, fog and snow that change grip and how far you can see. A switch for weather.
+     Built with it (asked for December 27, 2026): left and right blinker buttons directly above the steering control, a ticking sound while they are on, and a button for hazard lights.
    - Part 3, construction zones and road closures: work zones, detours, and directions that route around them. A switch for construction.
    - Part 4, places and people: city, interstate and hilly areas; realistic buildings in chosen neighborhoods; pedestrians and other characters; holiday themes. Switches for people and for holiday themes. Probably more than one chat, because hills reach into roads, physics and scenery.
 10. **Big extras.** Recorded CB voice messages and a soundboard, live voice later; FM radio; manual shifting; driving out to help a stuck teammate; hired helpers who earn income; chaos mode; features inspired by GTA, HCR2 and Rocket League; themes inspired by Trailer Park Boys and other shows and movies.
@@ -116,6 +117,9 @@ Earlier ideas not yet placed in a step:
 - Truck purchases and upgrades, driver licenses, company tiers, phone notifications.
 - Improved diesel engine sound: done, shipped December 27, 2026. See Road diesel under Easy to break.
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
+- A tutorial that players can choose to take, to learn how to play (asked for December 27, 2026).
+- A page that lists all the features in the game (asked for December 27, 2026).
+- A place that shows which version of the game the player is running (asked for December 27, 2026, as a maybe). `APP` is only raised when phones must match, so it may not be enough by itself.
 
 Roadmap decisions:
 - The three games are separate companies, each solo or shared.
