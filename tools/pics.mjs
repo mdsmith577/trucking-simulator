@@ -1,0 +1,39 @@
+// Takes the pictures for the features page. Start 'npx wrangler dev --port 8787' first, then: node --import ./tests/quiet.mjs tools/pics.mjs [name ...]. Needs playwright, Chrome and ffmpeg.
+import { chromium } from 'playwright'; import { execFileSync } from 'child_process';
+import { fresh, setup } from '../tests/helpers.mjs';
+const only = process.argv.slice(2), b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--no-proxy-server'] });
+const open = async (width, height, shared, join = '') => { const c = await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1280 / width, serviceWorkers: 'block' }), p = await c.newPage(); p.on('pageerror', e => console.log(e.message)); await p.goto('http://localhost:8787/' + (join ? '#' + join : '')); if (join) { await p.click('#jWho .load >> nth=0'); await setup(p, '', 'Dave', 'Blue Jay'); } else { await fresh(p, shared ? 'nShared' : 'nSolo'); await setup(p, 'Two Brothers Freight', 'Mike', 'Big Red'); } await p.waitForTimeout(500); await p.addStyleTag({ content: '.bare #hud,.bare #toast,.bare #news{display:none!important}' }); return p; };
+const keep = async (p, name) => { await p.screenshot({ path: '/tmp/pic.png' }); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', '/tmp/pic.png', '-vf', 'scale=640:360:flags=lanczos', '-q:v', '4', `public/pics/${name}.jpg`]); console.log(name); };
+// each one places the truck, then draws a single frame. eye and at: the camera, [across, up, ahead] of the truck. Without them the game's own view is used
+const SHOTS = {
+  driving: { at0: [-3.5, 60, 0], cam: 'free', eye: [9, 5.5, 17], at: [0, 1.5, -3], bend: 0.35 },
+  cab: { at0: [-3.5, 330, 0], cam: 'cab' },
+  dock: { dock: 12, cam: 'free', eye: [9, 9, 17], at: [0, 1, -10] },
+  corn: { corn: true, cam: 'free', eye: [17, 8, 24], at: [0, 3, -4] },
+  hitch: { hitch: true, cam: 'free', eye: [11, 5, 6], at: [0, 1.5, -6] },
+  night: { at0: [-3.5, -60, 0], time: 21.5, cam: 'free', eye: [8, 4, 20], at: [0, 1.5, 0] },
+  snow: { at0: [-3.5, 330, 0], wx: { kind: 'snow', snow: 1 }, cam: 'chase' },
+  traffic: { at0: [3.5, 34, Math.PI], time: 7.6, traffic: true, cam: 'free', eye: [9, 8, -17], at: [-3, 0, 34] },
+  stop: { pump: true, cam: 'free', eye: [-20, 7, 15], at: [0, 3, -2] },
+};
+const want = n => !only.length || only.includes(n);
+for (const [name, q] of Object.entries(SHOTS)) {
+  if (!want(name)) continue; const p = await open(640, 360); await p.evaluate(() => { document.body.classList.add('bare'); document.querySelector('#loads .load').click(); }); await p.waitForTimeout(700);
+  await p.evaluate(async q => {
+    const S = rig.S, T = S.TOWN, G = rig.G, t = rig.t, wait = ms => new Promise(r => setTimeout(r, ms));
+    if (q.traffic) rig.setWorld('traffic', true); if (q.wx) { rig.setWorld('weather', true); rig.tryWx = { ...rig.Wx.CLEAR, ...q.wx }; } G.time = 1440 * 2 + (q.time ?? 10) * 60; G.job = null;
+    if (q.at0) Object.assign(t, { x: T.x + q.at0[0], z: T.z + q.at0[1], h: q.at0[2], th: q.at0[2] - (q.bend || 0) });
+    if (q.dock !== undefined) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.job = { id: 'x', to: 'home', bay: 1, kind: 'reload', cargo: 'Pine lumber', weight: 20, health: 100, used: 0, pay: 1 }; Object.assign(t, { ...S.toWorld(s, S.BAYS[1] + 0.8, 62 - 12.6 - q.dock), h: h + 0.25, th: h + 0.06, gear: -1 }); }
+    if (q.corn) { const s = S.THRU[0], h = S.wrap(s.h + Math.PI / 2); G.job = { id: 'c', to: 'plant', bay: 0, kind: 'corn', cargo: 'Corn', weight: 40, health: 100, used: 0, pour: 0.6, pay: 1 }; Object.assign(t, { ...S.toWorld(s, 5.5, S.LANE), h, th: h, grain: true }); }
+    if (q.hitch) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.trailers = [{ id: 'k', ...S.toWorld(s, 26.5, 46), h, job: null, legs: {}, paint: '#1f5fa8' }]; Object.assign(t, { ...S.toWorld(s, 26.5, 38), h, th: h, solo: true, gear: -1 }); }
+    if (q.pump) { const s = S.PUMPS[1], h = S.wrap(s.h + Math.PI / 2); Object.assign(t, { ...S.toWorld(s, -1, S.PUMP_LANES[0]), h, th: h }); }
+    rig.setTarget(); rig.cam = q.cam === 'free' ? 'chase' : q.cam; await wait(q.traffic ? 14000 : 1500); window.rigHold = true; await wait(400);
+    if (q.cam === 'free') { const c = Math.cos(t.h), s = Math.sin(t.h), f = a => [t.x + a[0] * c + a[2] * s, a[1], t.z - a[0] * s + a[2] * c]; rig.shot(f(q.eye), f(q.at)); }
+  }, q); await p.waitForTimeout(300); await keep(p, name); await p.context().close();
+}
+if (want('board') || want('map')) { const p = await open(820, 461); if (want('board')) await keep(p, 'board'); await p.click('#loads .load >> nth=0'); await p.waitForTimeout(500); await p.evaluate(() => { Object.assign(rig.t, { x: rig.S.TOWN.x + 3.5, z: rig.S.TOWN.z + 145, h: Math.PI, th: Math.PI, v: 0 }); document.querySelector('#map').onclick(); }); await p.waitForTimeout(1200); if (want('map')) await keep(p, 'map'); await p.context().close(); }
+if (want('together')) { // two real phones on one road
+  const a = await open(640, 360, true), code = await a.evaluate(() => rig.G.code); const c = await open(640, 360, true, code), at = (p, z) => p.evaluate(z => { const S = rig.S; document.querySelector('#bGo').click(); Object.assign(rig.t, { x: S.TOWN.x - 3.5, z: S.TOWN.z + z, h: 0, th: 0, v: 0 }); rig.report(true); }, z);
+  await c.evaluate(() => document.querySelectorAll('#paint button')[1]?.click()); await at(a, 330); await at(c, 306); await a.evaluate(() => document.body.classList.add('bare')); await a.waitForTimeout(3000); await a.evaluate(() => { window.rigHold = true; const t = rig.t; }); await a.waitForTimeout(400); await a.evaluate(() => { const t = rig.t; rig.shot([t.x + 10, 5.5, t.z + 17], [t.x - 1, 1.5, t.z - 12]); }); await a.waitForTimeout(300); await keep(a, 'together');
+}
+await b.close();

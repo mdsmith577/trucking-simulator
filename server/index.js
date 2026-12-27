@@ -9,9 +9,10 @@ import { clean, fit, UNLOCKS, win } from '../public/unlocks.js';
 import { ALL as DEPOTS, PLACES, asParked, inYard, parkSpot, toWorld } from '../public/sim.js';
 import { fine, known, wants } from '../public/living.js';
 import { STEP, Traffic } from '../public/traffic.js';
+import { APP, VERSION } from '../public/version.js';
 import { newSeed, slower, weatherAt } from '../public/weather.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 17, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -25,7 +26,7 @@ export default {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (req.method === 'OPTIONS') return new Response(null, { headers: HEADERS });
-    if (url.pathname === '/api/ping') return json({ game: 'tamarack-haul' });
+    if (url.pathname === '/api/ping') return json({ game: 'tamarack-haul', v: VERSION });
     const parts = url.pathname.split('/'); // /api/company[/CODE[/join|/quit|/live]]
     if (parts[2] !== 'company') return json({ error: 'Not found' }, 404);
     const code = parts[3] || (req.method === 'POST' ? newCode() : '');
@@ -154,10 +155,11 @@ export class Company extends DurableObject {
 
   async fetch(req) {
     if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'Live link only' }, 426);
-    const id = new URL(req.url).searchParams.get('driver'), pair = new WebSocketPair(), [client, server] = Object.values(pair);
+    const asked = new URL(req.url).searchParams, id = asked.get('driver'), pair = new WebSocketPair(), [client, server] = Object.values(pair);
     const d = this.c?.drivers.find(q => q.id === id);
     if (!d) { server.accept(); server.close(4004, 'No such driver'); return new Response(null, { status: 101, webSocket: client }); }
     for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.id === id) { w.serializeAttachment({ id, gone: true }); try { w.close(4001, 'Opened on another phone'); } catch { /* closed */ } }
+    d.v = whole(asked.get('v'), 0, 1e6); // the version of the game on this driver's phone. 0: from before phones said
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id });
     const missed = this.c.log.filter(l => l.at > d.seen && l.driver !== d.name && l.amount > 0 && !l.prize), { out } = this.goals(); await this.save();

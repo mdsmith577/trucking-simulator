@@ -3,7 +3,7 @@
 // tamarack-haul-1-home the last game played and the settings that apply to all three.
 // The version with one game used tamarack-haul-1, -company and -solo. Those are moved in once and then left alone as a backup.
 const KEY = 'tamarack-haul-1', HOME = KEY + '-home', at = n => `${KEY}-slot-${n}`, crew = n => at(n) + '-company';
-export const SLOTS = [1, 2, 3], SETTINGS = ['sound', 'silly', 'saver', 'assist', 'seen', 'odd', 'world'];
+export const SLOTS = [1, 2, 3], SETTINGS = ['sound', 'silly', 'saver', 'assist', 'seen', 'odd', 'world', 'rumble', 'learned'];
 const held = new Map(); // what the phone would not store. Kept until the app closes.
 const get = k => { if (held.has(k)) return structuredClone(held.get(k)); try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); held.delete(k); return true; } catch { held.set(k, structuredClone(v)); return false; } };
@@ -34,6 +34,7 @@ function keep() { if (stuck) held.set(HOME, structuredClone(home)); else put(HOM
 export const game = n => { const g = get(at(n)); return real(g) ? g : null; };
 export const company = n => get(crew(n));
 export const settings = () => structuredClone(only(home, true));
+export const set = more => { Object.assign(home, more); keep(); }; // settings changed while no game is open
 export const free = () => SLOTS.find(n => !game(n)) || 0;
 export const holding = code => SLOTS.find(n => game(n)?.code === code) || 0;
 export const last = () => game(home.last) ? home.last : SLOTS.find(n => game(n)) || 0;

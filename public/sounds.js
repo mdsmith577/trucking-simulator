@@ -95,7 +95,13 @@ export const draw = id => DRAW[id]();
 export const ids = Object.keys(DRAW);
 
 /* ---------- playing them ---------- */
-let ac = null, out = null, enabled = () => true;
+let ac = null, out = null, enabled = () => true, power = 1;
+// How loud your engine is, set on the pause screen. Middle is 1, the level it was tuned at. Double is the most that stays clean.
+export const VOLUMES = [['Quiet', 0.25], ['Low', 0.5], ['Normal', 1], ['Loud', 1.5], ['Max', 2]];
+export const setPower = i => { power = VOLUMES[i]?.[1] ?? 1; };
+// The last stop before the speaker. Nothing changes up to 0.85. Above that, peaks bend instead of clipping, for the moment a loud engine and the horn land together.
+export const soft = v => { const a = Math.abs(v); return a <= 0.85 ? v : Math.sign(v) * (0.85 + 0.15 * Math.tanh((a - 0.85) / 0.15)); };
+function guard() { const s = ac.createWaveShaper(), g = ac.createGain(), N = 4001, c = new Float32Array(N); for (let i = 0; i < N; i++) c[i] = soft((i / (N - 1) * 2 - 1) * 2); g.gain.value = 0.5; s.curve = c; g.connect(s).connect(ac.destination); return g; } // the curve covers -2 to 2
 export const useSetting = f => { enabled = f; };
 export const running = () => !!ac && enabled() && ac.state === 'running';
 export const time = () => ac ? ac.currentTime : 0;
@@ -107,7 +113,7 @@ function warm() { const id = ids.find(q => !made.has(q)); if (!id || !ac) return
 export function wake() {
   if (!enabled()) return;
   try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 8; out.connect(ac.destination); setTimeout(warm, 600); }
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 8; out.connect(guard()); setTimeout(warm, 600); }
     if (ac.state !== 'running') ac.resume();
   } catch { ac = null; }
 }
@@ -172,8 +178,8 @@ export function engine(kind, rpm, gas, on, v = 0, dt = 0) {
   if (hum.kind !== kind || !hum.gain) { if (!on) return silence(); if (kind === 'stock' && !ready()) { silence(); return prepare(); } build(kind); }
   const now = ac.currentTime, e = ENGINES[kind];
   hum.off = on ? 0 : (hum.off || 0) + dt; if (hum.off > 5) return silence();
-  if (hum.diesel) { hum.diesel.drive(v, on ? gas : 0, dt); hum.gain.gain.setTargetAtTime(on ? 1 : 0, now, 0.1); return; }
-  hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) : 0, now, 0.1);
+  if (hum.diesel) { hum.diesel.drive(v, on ? gas : 0, dt); hum.gain.gain.setTargetAtTime(on ? power : 0, now, 0.1); return; }
+  hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) * power : 0, now, 0.1);
 }
 export const tach = () => running() && hum.diesel ? hum.diesel.revs : null; // so the needle on the dashboard matches what is heard
 if (typeof document !== 'undefined') prepare(); // on a phone, not in the tests that read this file alone

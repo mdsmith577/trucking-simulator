@@ -1,0 +1,112 @@
+// The tutorial lessons and the features page. No page code in here: main.js draws it, and tests/help.mjs checks that nothing in the game is missing.
+// Every new feature needs a line in FEATURES, and a lesson, or a step in one, when a player has to learn it.
+import * as S from './sim.js';
+import * as Cost from './costs.js';
+import { makeLoad } from './loads.js';
+
+/* ---------- lessons ---------- */
+// A lesson is a practice drive in steps. x is what main.js shows of the game: { t, G, cam, input, press, side, hazard, cruise, screen, easy, act, goTo, setTarget, docked, m }. m is empty at the start of each step.
+// say: what to do. tip: a little help. done: true once the player did it. set: runs when the step starts. skip: does it for the player, so the next step makes sense. point: what glows. allow: which buttons at the bottom of the screen may show.
+const still = x => Math.abs(x.t.v) < 0.2, home = () => S.SITES[0], stop = () => S.PUMPS.find(s => s.id === 'elm');
+const put = (x, q) => Object.assign(x.t, { v: 0, steer: 0, gear: 1, ...q });
+export function ahead(t, far) { // a point on this road, this many meters further on
+  const n = S.nearestRoad(t.x, t.z), p = n.e.pts, i = p.reduce((a, q, k) => Math.abs(q.s - n.off) < Math.abs(p[a].s - n.off) ? k : a, 0), j = Math.min(i + 1, p.length - 1), k = Math.max(0, j - 1), on = (p[j].x - p[k].x) * Math.sin(t.h) + (p[j].z - p[k].z) * Math.cos(t.h) > 0 ? 1 : -1;
+  const at = S.clamp(n.off + on * far, 20, n.e.len - 20), q = p.reduce((a, b) => Math.abs(b.s - at) < Math.abs(a.s - at) ? b : a); return { x: Math.round(q.x), z: Math.round(q.z) };
+}
+const reverse = { say: 'Tap R to back up', tip: 'D is drive, R is reverse. The view moves overhead.', point: '#gear', done: x => x.t.gear < 0, skip: x => { x.t.gear = -1; x.top(); } };
+export const LESSONS = [
+  { id: 'first', name: 'First drive', about: 'Gas, steering, brake, the arrow, cruise, blinkers and the camera.',
+    begin: x => { const s = home(), p = S.toWorld(s, 0, -2); put(x, S.towSpot({ ...x.t, x: p.x, z: p.z, solo: false }, S.SITES[1])); },
+    steps: [
+      { say: 'Hold Gas to get rolling', tip: 'Use your right thumb.', point: '#gas', done: x => x.t.v > 4 },
+      { say: 'Slide your left thumb to steer', tip: 'Small moves are plenty. Try both ways.', point: '#track', done: x => { const s = x.input.steer; if (s > 0.25) x.m.right = 1; if (s < -0.25) x.m.left = 1; return x.m.left && x.m.right; } },
+      { say: 'Hold Brake until you stop', tip: 'A loaded truck needs room, so brake early.', point: '#brake', set: x => { x.m.rolled = x.t.v > 2; }, done: x => { if (x.t.v > 2) x.m.rolled = true; return x.m.rolled && still(x) && x.input.brake > 0.1; } },
+      { say: 'Follow the arrow to the blue marker', tip: 'The sign shows how far, and your next turn. Keep to the right.', point: '#guide', set: x => x.goTo(ahead(x.t, 330)), done: x => !x.G.spot, skip: x => x.goTo(null) },
+      { say: 'Get above 15 mph, then tap Cruise', tip: 'It holds your speed so you can rest your thumb. Brake turns it off.', point: '#cruise', done: x => x.cruise > 0 },
+      { say: 'Tap a blinker arrow', tip: 'They sit right above the steering, with hazards in the middle.', point: '#blinks', done: x => x.side || x.hazard },
+      { say: 'Tap the camera for another view', tip: 'Outside, in the cab, and overhead. Drag the open part of the screen to look around.', point: '#cam', set: x => { x.m.cam = x.cam; }, done: x => x.cam !== x.m.cam },
+      { say: 'Give the horn a pull', tip: 'Teammates close by hear it too.', point: '#horn', done: x => x.press.horn },
+    ] },
+  { id: 'dock', name: 'Backing into a dock', about: 'Back a trailer into the green bay and finish a practice delivery.',
+    begin: x => { const s = home(), j = { ...makeLoad('mill', 'home', 2), health: 100, used: 0, rough: 0 }; delete j.par; x.G.job = j; put(x, { ...S.toWorld(s, S.BAYS[j.bay] + 1, 15), h: S.wrap(s.h + Math.PI), th: S.wrap(s.h + Math.PI), solo: false }); x.setTarget(); },
+    steps: [
+      { ...reverse, tip: 'The view moves overhead. The green bay is where the trailer goes.' },
+      { say: 'Hold Gas and back toward the green bay', tip: x => x.easy ? 'Slide your thumb toward where the back of the trailer should go.' : 'The trailer swings the opposite way from how you steer.', point: '#gas', set: x => { x.m.gap = gap(x); }, done: x => gap(x) < Math.min(16, x.m.gap - 5), skip: x => {} },
+      { say: 'Ease in until all three numbers are green, then stop', tip: 'Crooked? Tap D, pull ahead to straighten out, and try again. Real drivers do.', point: '#dock', done: x => x.docked, skip: x => { x.G.job = null; x.docked = { name: 'Skipped' }; } },
+    ], end: x => x.docked?.name === 'Perfect dock' ? 'A perfect dock! That pays $250 extra.' : x.docked?.name === 'Clean dock' ? 'A clean dock pays $120 extra. Straight and centered pays $250.' : 'Straight and centered earns up to $250 extra on every load.' },
+  { id: 'hitch', name: 'Hitching a trailer', about: 'Pick up a parked trailer and drop it again.',
+    begin: x => { const s = home(), h = S.wrap(s.h + Math.PI), p = S.toWorld(s, 26.5, 46); x.G.trailers = [{ id: 't1', x: p.x, z: p.z, h, job: null, legs: {}, paint: x.G.paint }]; put(x, { ...S.toWorld(s, 25.7, 31), h, th: h, solo: true, grain: false }); },
+    steps: [
+      { ...reverse, tip: 'You are in just the cab. A parked trailer is right behind you.' },
+      { say: 'Hold Gas and back up to the trailer', tip: x => x.easy ? 'The cab lines itself up. Slide your thumb only if it needs help.' : 'Put the yellow marks on the green lane.', point: '#gas', done: x => { const r = S.nearHitch(x.t, x.G.trailers, 3); return !!r && S.hitchState(x.t, r).ok && still(x); }, skip: x => { const r = x.G.trailers[0]; if (r) put(x, { x: r.x, z: r.z, h: r.h, th: r.h, gear: -1 }); } },
+      { say: 'Tap Hitch', tip: 'It shows when the cab is lined up and stopped.', point: '#acts [data-do=hitch]', allow: ['hitch'], done: x => !x.t.solo, skip: x => { x.t.v = 0; x.act('hitch'); } },
+      { say: 'Pull ahead a little, then stop', tip: 'Now the trailer follows you.', point: '#gas', set: x => { x.m.x = x.t.x; x.m.z = x.t.z; }, done: x => Math.hypot(x.t.x - x.m.x, x.t.z - x.m.z) > 5 && still(x) },
+      { say: 'Tap Unhitch to leave it here', tip: 'You can do this anywhere you stop. Parked trailers show on your map.', point: '#acts [data-do=unhitch]', allow: ['unhitch'], done: x => x.t.solo, skip: x => { x.t.v = 0; x.act('unhitch'); } },
+    ] },
+  { id: 'loads', name: 'Map and picking loads', about: 'Find a load anywhere on the map and get directions to it.',
+    begin: x => put(x, { ...S.newTruck('home'), solo: false }),
+    steps: [
+      { say: 'Tap the small map', tip: 'It opens the full map. You can do this while driving, too.', point: '#map', done: x => x.screen === 'atlas' || x.screen === 'board' },
+      { say: 'Tap a green circle, then See loads', tip: 'Green circles are depots, black squares are truck stops. Drag to move, pinch to zoom.', done: x => x.screen === 'board' },
+      { say: 'Tap any load to take it or hold it', tip: 'Each one shows its pay, how far it goes, and anything special about it. Scroll to see them all.', done: x => x.G.job || x.G.hold },
+    ], end: x => x.G.job ? 'The sign at the top now leads to your delivery. On the real job you would follow it and back into the bay.' : 'The sign at the top now leads to your pickup. Stop in that yard and tap Pick up.' },
+  { id: 'needs', name: 'Fuel, repairs, food and naps', about: 'Fill up, fix the truck, eat something and take a nap.',
+    begin: x => { const s = stop(), p = S.toWorld(s, -30, S.PUMP_LANES[0]), h = S.wrap(s.h + Math.PI / 2); x.G.money = 9000; x.G.dry = Math.round(x.G.odo + Cost.RANGE * 0.35); x.G.breaks = Math.round(x.G.odo + x.G.knocks + Cost.LIFE * 0.55); put(x, { x: p.x, z: p.z, h, th: h, solo: false }); },
+    steps: [
+      { say: 'Roll up beside the pumps and stop', tip: 'Steer straight. The two bars beside your speed are fuel and truck condition.', point: '#gas', allow: ['pump'], done: x => S.atPump(x.t) && still(x), skip: x => { const s = stop(); put(x, { ...S.toWorld(s, -2.5, S.PUMP_LANES[0]) }); } },
+      { say: 'Tap Fuel, repairs and food', tip: 'It shows whenever you stop beside the pumps.', point: '#acts [data-do=pump]', allow: ['pump'], done: x => x.screen === 'stop', skip: x => { x.t.v = 0; x.act('pump'); } },
+      { say: 'Tap Fill up', tip: 'A tank lasts about 60 miles. This is practice money.', point: '[data-buy="fuel 100"]', allow: ['pump'], done: x => Cost.fuel(x.G) > 95, skip: x => { x.G.dry = Math.round(x.G.odo + Cost.RANGE); } },
+      { say: 'Tap Fix everything', tip: 'Trucks wear out slowly. Crashes wear them out fast.', point: '[data-buy="fix 100"]', allow: ['pump'], done: x => Cost.shape(x.G) > 95, skip: x => { x.G.breaks = Math.round(x.G.odo + x.G.knocks + Cost.LIFE); } },
+      { say: 'Scroll down and eat something', tip: 'Food gives you better pickup and brakes until it wears off.', point: '[data-buy=meal]', allow: ['pump'], done: x => Cost.fed(x.G) > 0 },
+      { say: 'Go back on the road, tap Pause, then take a nap', tip: x => x.screen === 'nap' ? 'Ten seconds. A teammate honking close by would wake you.' : 'It works anywhere the truck is stopped, and gives the same bonus.', point: x => x.screen === 'stop' ? '#stBack' : x.screen === 'pause' ? '#napGo' : '#menu', allow: ['pump'], done: x => Cost.rested(x.G) > 0 },
+    ], end: () => 'Run dry or break down and you can still limp along at 20 mph. The pause screen leads you to the nearest truck stop.' },
+];
+function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
+export const lessonOf = id => LESSONS.find(l => l.id === id);
+
+/* ---------- the features page ---------- */
+// pic: a picture in public/pics. lesson: where it is taught, or null when nothing has to be learned. covers: the buttons, screens and lists this line speaks for. tests/help.mjs fails when something in the game is not covered.
+export const FEATURES = [
+  { name: 'Driving', items: [
+    { name: 'A big rig that bends', text: 'Tractor and trailer move like the real thing. Hold Gas, slide to steer, and give yourself room to stop.', pic: 'driving', lesson: 'first', covers: ['#gas', '#brake', '#gear'] },
+    { name: 'Three views', text: 'Outside, overhead, or in the cab with working gauges, a turning wheel and a bobblehead moose. Drag to look around.', pic: 'cab', lesson: 'first', covers: ['#cam'] },
+    { name: 'Backing help', text: 'Easy steers for you, Guide lines shows where the trailer is heading, and Pro leaves it all to you.', lesson: 'dock', covers: ['#assist'] },
+    { name: 'Cruise control', text: 'Above 15 mph, one tap holds your speed.', lesson: 'first', covers: ['#cruise'] },
+    { name: 'Blinkers and hazards', text: 'They flash on your cab, trailer and dashboard, and on your teammates\u2019 phones.', lesson: 'first', covers: ['#blinkL', '#hazard', '#blinkR'] },
+    { name: 'Tow to the road', text: 'Stuck somewhere? The pause screen puts you back on the road for free.', lesson: null, covers: ['#tow'] },
+  ] },
+  { name: 'Loads and trailers', items: [
+    { name: 'Dispatch boards', text: 'Seven depots, each with a load for every mood: easy, rush, fragile, frozen, extra heavy and plain weird. Arrive early for extra pay.', pic: 'board', lesson: 'loads', covers: ['screen:board', '#loadsOpen', 'type:fragile', 'type:frozen', 'type:heavy', 'type:weird'] },
+    { name: 'Docking', text: 'Back into the green bay. Straight and centered earns up to $250 extra.', pic: 'dock', lesson: 'dock', covers: [] },
+    { name: 'Hard deliveries', text: 'Between two parked trailers, into a tight painted spot, or blind side. They pay 25% to 40% more.', lesson: 'dock', covers: ['hard:squeeze', 'hard:spot', 'hard:blind'] },
+    { name: 'Corn hauls', text: 'Fill a grain trailer under the spout, then dump it over the grate at the ethanol plant. No backing up.', pic: 'corn', lesson: null, covers: [] },
+    { name: 'Hitch and unhitch anywhere', text: 'Leave a trailer where you like, or drive just the cab at up to 95 mph.', pic: 'hitch', lesson: 'hitch', covers: ['screen:lot', '#lotOpen'] },
+  ] },
+  { name: 'Getting around', items: [
+    { name: 'The map', text: 'Princeton, IL at half scale, Hennepin and the Tamarack Loop. Tap any road, depot or trailer for directions.', pic: 'map', lesson: 'loads', covers: ['#map', 'screen:atlas'] },
+    { name: 'Free driving', text: 'No load? No arrow either. Just drive.', lesson: null, covers: [] },
+  ] },
+  { name: 'The world', items: [
+    { name: 'Day and night', text: 'A game day takes 24 minutes. Headlights come on by themselves, and one button switches to brights.', pic: 'night', lesson: null, covers: ['#beam'] },
+    { name: 'Weather', text: 'Rain, snow and morning fog change how the truck stops and turns. Bad weather pays 5% more. Your own switch turns it off.', pic: 'snow', lesson: null, covers: ['world:weather'] },
+    { name: 'Traffic and stoplights', text: 'Cars, rush hour and six stoplights. It pays 5% more, and hitting a car or running a red costs you. Your own switch turns it off.', pic: 'traffic', lesson: null, covers: ['world:traffic', 'screen:ask'] },
+  ] },
+  { name: 'Truck and driver', items: [
+    { name: 'Truck stops', text: 'Four of them, with fuel, repairs, a snack or a hot meal.', pic: 'stop', lesson: 'needs', covers: ['screen:stop', '#pumpGo'] },
+    { name: 'Naps', text: 'Ten seconds in the sleeper for better pickup and brakes. A teammate can honk you awake.', lesson: 'needs', covers: ['screen:nap', '#napGo'] },
+    { name: 'Rent and rescues', text: 'The headquarters costs $1,000 each game morning. Out of fuel? Limp along, or pay for a rescue.', lesson: null, covers: [] },
+    { name: 'Sound shop', text: 'Six engines and thirteen horns, from an air horn to a goat.', lesson: null, covers: ['screen:shop', '#shopOpen', '#horn'] },
+    { name: 'Sound settings', text: 'Five engine volumes, a switch for all sound, and one for the silly surprises while you back up.', lesson: null, covers: ['#volume', '#sound', '#silly'] },
+    { name: 'Battery saver', text: 'Half the frames and a softer picture, for long hauls away from a charger.', lesson: null, covers: ['#saver'] },
+  ] },
+  { name: 'Playing together', items: [
+    { name: 'Share a company', text: 'Up to four drivers with one code. The bank, loads and parked trailers belong to everyone, and you see each other on the road.', pic: 'together', lesson: null, covers: ['#team', '#cb', 'screen:crew', 'screen:join'] },
+    { name: 'Three saved games', text: 'Solo or shared, side by side on the home screen. Solo games work with no signal.', lesson: null, covers: ['screen:home', 'screen:fresh', 'screen:manage', 'screen:setup', '#rename', '#exit'] },
+  ] },
+  { name: 'Goals and extras', items: [
+    { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },
+    { name: 'Weird stuff', text: 'Twelve silly secrets to win by delivering. We are not saying what they are.', lesson: null, covers: ['screen:weird', '#weirdOpen', '#odd', '#boost'] },
+    { name: 'Practice lessons', text: 'Five short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
+  ] },
+];
+export const PLAIN = ['screen:pause', '#menu', '#resume', '#version', '#again']; // nothing to explain

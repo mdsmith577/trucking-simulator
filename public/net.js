@@ -1,4 +1,5 @@
 // The live link to the company server. Reconnects by itself when signal comes back.
+import { VERSION } from './version.js';
 export const LETTERS = /[^A-Z2-9]/g;
 const base = () => (window.TAMARACK_SERVER || new URL('.', location.href).origin).replace(/\/$/, '');
 async function ask(path, body) {
@@ -7,7 +8,8 @@ async function ask(path, body) {
   if (out.error) throw new Error(out.error);
   return out;
 }
-export const ping = () => ask('ping').then(r => r.game === 'tamarack-haul').catch(() => false);
+// The newest version of the game, or false when the server cannot be reached.
+export const ping = () => ask('ping').then(r => r.game === 'tamarack-haul' && (r.v || 1)).catch(() => false);
 export const startCompany = b => ask('company', b);
 export const lookUp = code => ask('company/' + code);
 export const join = (code, b) => ask(`company/${code}/join`, b);
@@ -20,7 +22,7 @@ export class Link {
     clearTimeout(this.timer);
     if (this.stopped || !this.code || document.hidden || this.ws) return;
     let ws;
-    try { ws = new WebSocket(`${base().replace(/^http/, 'ws')}/api/company/${this.code}/live?driver=${this.me}`); } catch { return this.again(); }
+    try { ws = new WebSocket(`${base().replace(/^http/, 'ws')}/api/company/${this.code}/live?driver=${this.me}&v=${VERSION}`); } catch { return this.again(); }
     this.ws = ws;
     const giveUp = setTimeout(() => ws.readyState === 0 && ws.close(), 9000);
     ws.onmessage = e => { if (this.ws !== ws) return; const m = JSON.parse(e.data); if (m.t === 'hello') { clearTimeout(giveUp); this.up = true; this.wait = 1000; } this.on(m); };
