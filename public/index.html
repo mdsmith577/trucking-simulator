@@ -44,6 +44,8 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .bar{height:10px;border-radius:5px;background:#d3ddd8;overflow:hidden}.bar::before{content:"";display:block;height:100%;width:var(--p);background:var(--sign);border-radius:5px}.bar.gold::before{background:#e8a317}
 .board{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(4,auto);gap:7px 14px;align-items:baseline;font-size:15px;color:var(--soft)}.board .name{color:var(--ink);font-weight:900;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board span{text-align:right;font-variant-numeric:tabular-nums}.board .num{color:var(--ink);font-size:16px}.board .lead{color:var(--sign);font-weight:900;font-size:16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.badge{--c:#0a6248;display:flex;gap:12px;align-items:center;background:#ffffff8c;border-radius:12px;padding:10px 12px 8px}.badge.r2{--c:#1f5fa8}.badge.r3{--c:#b06f00}.badge.got{background:#fff;box-shadow:inset 0 0 0 2px var(--c)}.badge i{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#d3ddd8;color:#7b8a84}.badge.got i{background:var(--c);color:#fff;box-shadow:inset 0 0 0 2px var(--c),inset 0 0 0 3.500px #fff}.badge svg{width:25px;height:25px}.badge>div{flex:1}.badge b{display:block;font-weight:900;font-size:16px;line-height:1.15}.badge span,.badge small{display:block;font-size:14px;line-height:1.25;color:var(--soft)}.badge .bar{height:6px;margin:4px 0 3px}
+#wdAll{background:#eef2f0;padding:3px 16px 0;font-weight:900}#wdAll[aria-pressed=true]{background:var(--sign);color:#fff}
+.weird{display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;background:#fff;border-radius:12px;padding:11px 14px 8px;width:100%}.weird b{display:block;font-weight:900;font-size:18px;line-height:1.15}.weird i{display:block;font-style:normal;font-size:14px;color:var(--soft);line-height:1.25}.weird em{flex:none;font-style:normal;font-weight:900;min-width:52px;text-align:center;border-radius:8px;padding:7px 8px 4px;background:#e3e9e6;color:var(--soft)}.weird[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--sign)}.weird[aria-pressed=true] em{background:var(--sign);color:#fff}.weird:disabled{opacity:.55}
 #nap{background:#0b143099;color:#fff}#nap>div{margin:auto auto 6px;width:min(320px,100%);display:grid;gap:14px;text-align:center}#nap h2{margin:0;font-weight:900;font-size:30px;line-height:1}#nap p{margin:0}#napBar{height:12px;border-radius:6px;background:#ffffff38;overflow:hidden}#napBar::before{content:"";display:block;height:100%;width:var(--p);background:#a9b8ff;border-radius:6px}#nap button{color:var(--ink)}#napGo:disabled{opacity:.55}
 #stop .part .load{background:#fff}#stop .part{display:grid;gap:10px;background:#eef4f1;border-radius:12px;padding:13px 16px}#stop .part b{font-weight:900;font-size:19px}#stop .part div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}#stop .part div span{color:var(--soft);font-size:15px;text-align:right}#stop .gauge{display:block;height:12px;border-radius:6px;background:#d3ddd8;overflow:hidden}#stop .gauge::before{content:"";display:block;height:100%;width:var(--p);background:var(--sign);border-radius:6px}#stop .gauge.low::before,#stop .gauge.out::before{background:var(--go)}#stop .part .buys{justify-content:flex-start;flex-wrap:wrap;gap:8px}#stop .buys button{background:#fff;padding:3px 14px 0}#stop .buys .go{background:var(--go);color:#fff;font-weight:900}#stop .buys button:disabled{opacity:.5}
 #pad{left:0;bottom:0;width:46vw;height:min(60vh,290px);touch-action:none}
@@ -67,10 +69,11 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #toast{left:50%;top:calc(var(--t) + 62px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:8px 14px 6px;font-size:15px;width:max-content;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;max-width:min(80vw,330px);z-index:5;position:fixed}
 #toast.on{opacity:1}
 #clock{right:var(--r);top:calc(var(--t) + 56px);background:#fffffff0;border-radius:10px;padding:6px 10px 2px;text-align:center;pointer-events:none;line-height:1.15;white-space:nowrap}#clock b{display:block;font-weight:900;font-size:17px;font-variant-numeric:tabular-nums}#clock span{font-size:13px;color:var(--soft)}#clock i{display:block;font-style:normal;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;margin:3px -5px 3px;padding:4px 6px 1px;border-radius:6px;background:#dff0e6;color:var(--sign)}#clock i[hidden]{display:none}#clock .rush{background:var(--go);color:#fff}#clock .soon{background:#a3321c}#clock .late{background:#e6eae8;color:var(--soft)}#clock #cold{background:#dfe9f5;color:#1f4f8a}
+#boost{right:var(--r);bottom:calc(var(--low) + 124px);width:78px;height:46px;background:#d8372b;color:#fff;padding:3px 0 0;font-weight:900;font-size:15px;touch-action:none}#boost.on{background:#ffb52e;color:var(--ink)}#boost.wait{background:#fffffff0;color:var(--soft)}
 #cruise{right:calc(var(--r) + 88px);bottom:calc(var(--low) + 152px);width:78px;height:46px;background:#fffffff0;color:var(--ink);padding:3px 0 0;font-weight:900;font-size:15px;line-height:1.05;touch-action:none}#cruise.on{background:var(--sign);color:#fff}#cruise b{font-size:19px;font-variant-numeric:tabular-nums;display:block}#cruise b:empty{display:none}
 #beam{right:calc(var(--r) + 176px);bottom:calc(var(--low) + 104px);width:52px;height:46px;background:#fffffff0;padding:0;display:grid;place-items:center;touch-action:none}#beam svg{width:28px;height:28px}#beam.on{background:#1f6fd6;color:#fff}#beam .hi{display:none}#beam.on .hi{display:block}#beam.on .lo{display:none}
 @media (orientation:landscape) and (max-height:425px){#cruise{right:calc(var(--r) + 114px)}} /* clear of the clock when a frozen load makes it taller */
-@media (orientation:portrait){#clock{right:auto;left:calc(var(--l) + 84px);top:auto;bottom:calc(var(--low) + 86px)}#beam{right:calc(var(--r) + 88px);bottom:calc(var(--low) + 152px);width:78px}#cruise{bottom:calc(var(--low) + 206px)}#acts{bottom:calc(var(--low) + 272px)}#gear{right:var(--r);bottom:calc(var(--low) + 128px);width:78px}#speed{left:var(--l);bottom:calc(var(--low) + 86px)}#needs{left:var(--l);bottom:calc(var(--low) + 156px)}#dock{top:calc(var(--t) + 146px)}#toast{top:calc(var(--t) + 210px)}#map{width:84px;height:80px}#guide{max-width:52vw}#tools{flex-wrap:wrap;justify-content:flex-end;width:112px}}
+@media (orientation:portrait){#clock{right:auto;left:calc(var(--l) + 84px);top:auto;bottom:calc(var(--low) + 86px)}#beam{right:calc(var(--r) + 88px);bottom:calc(var(--low) + 152px);width:78px}#cruise{bottom:calc(var(--low) + 206px)}#boost{bottom:calc(var(--low) + 232px)}#acts{bottom:calc(var(--low) + 272px)}#gear{right:var(--r);bottom:calc(var(--low) + 128px);width:78px}#speed{left:var(--l);bottom:calc(var(--low) + 86px)}#needs{left:var(--l);bottom:calc(var(--low) + 156px)}#dock{top:calc(var(--t) + 146px)}#toast{top:calc(var(--t) + 210px)}#map{width:84px;height:80px}#guide{max-width:52vw}#tools{flex-wrap:wrap;justify-content:flex-end;width:112px}}
 
 .sheet{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:var(--t) var(--r) var(--b) var(--l)}
 .card{flex:none;margin:auto;width:min(560px,100%);background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px #0b2a2055}
@@ -144,6 +147,7 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
   <button id="gear" aria-label="Switch between drive and reverse"><i id="gD" class="on">D</i><i id="gR">R</i></button>
   <div id="pedals"><button class="pedal" id="brake">Brake</button><button class="pedal" id="gas">Gas</button></div>
   <button class="pedal" id="horn">Horn</button>
+  <button id="boost" hidden>Boost</button>
   <button id="cruise" hidden>Cruise<b id="cSet"></b></button>
   <button id="beam" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5c5 0 8 3 8 7s-3 7-8 7c-1.5-4-1.5-10 0-14z" fill="currentColor"/><path class="lo" d="M9 6L3 9M9 11l-6 3M9 16l-6 3"/><path class="hi" d="M9 7H3M9 12H3M9 17H3"/></svg></button>
   <div id="clock"><b id="time"></b><span id="date"></span><i id="left" hidden></i><i id="cold" hidden></i></div>
@@ -221,11 +225,12 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
   <header><h2>Paused</h2><p id="pTime"></p><p id="pStats"></p></header>
   <div class="body">
     <button class="plain" id="goalsOpen"></button>
+    <button class="plain" id="weirdOpen"></button>
     <button class="plain" id="loadsOpen">Loads at every depot</button>
     <button class="plain" id="pumpGo"></button>
     <button class="plain" id="napGo"></button>
     <div><p class="hint" style="margin-bottom:6px">Backing up</p><div class="seg" id="assist"><button data-v="easy">Easy</button><button data-v="lines">Guide lines</button><button data-v="pro">Pro</button></div><p class="hint" id="assistNote" style="margin-top:6px"></p></div>
-    <div class="two"><button class="plain" id="sound"></button><button class="plain" id="silly"></button><button class="plain" id="shopOpen">Sound shop</button><button class="plain" id="saver"></button><button class="plain" id="tow">Tow to the road</button><button class="plain" id="rename">Change names</button></div>
+    <div class="two"><button class="plain" id="sound"></button><button class="plain" id="silly"></button><button class="plain" id="odd"></button><button class="plain" id="shopOpen">Sound shop</button><button class="plain" id="saver"></button><button class="plain" id="tow">Tow to the road</button><button class="plain" id="rename">Change names</button></div>
     <button class="plain" id="lotOpen"></button>
     <button class="plain" id="team"></button>
     <button class="main" id="resume">Keep driving</button>
@@ -245,6 +250,10 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
 <div class="sheet" id="goals" hidden><div class="card">
   <header><h2>Goals</h2></header>
   <div class="body"><div id="glBody"></div><button class="main" id="glBack">Done</button></div></div></div>
+
+<div class="sheet" id="weird" hidden><div class="card">
+  <header><h2>Weird stuff</h2><p id="wdSub"></p></header>
+  <div class="body"><button id="wdAll"></button><p class="hint" id="wdSay"></p><div id="wdList" style="display:grid;gap:14px"></div><button class="main" id="wdBack">Done</button></div></div></div>
 
 <div class="sheet" id="shop" hidden><div class="card">
   <header><h2>Sound shop</h2><p id="shopNote"></p></header>

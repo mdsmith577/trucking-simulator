@@ -17,9 +17,10 @@ export const HORNS = {
   clown: { name: 'Clown horn', group: 1 }, bell: { name: 'Bike bell', group: 1 }, ahooga: { name: 'Ahooga', group: 1 },
   cow: { name: 'Cow', group: 2 }, goat: { name: 'Goat', group: 2 }, duck: { name: 'Duck', group: 2 }, rooster: { name: 'Rooster', group: 2 },
   fart: { name: 'Fart', group: 3 }, burp: { name: 'Burp', group: 3 }, whistle: { name: 'Slide whistle', group: 3 },
+  yodel: { name: 'Yodel', group: -1 }, // a weird unlock, so it is not in the shop
 };
 // Surprises over the backup beeps: every horn, plus a few that are only heard backing up.
-export const SURPRISES = [...Object.keys(HORNS), 'boing', 'cuckoo', 'trombone', 'squeak'];
+export const SURPRISES = [...Object.keys(HORNS).filter(id => HORNS[id].group >= 0), 'boing', 'cuckoo', 'trombone', 'squeak'];
 
 /* ---------- drawing sounds ---------- */
 const dice = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -66,6 +67,8 @@ const DRAW = {
   fart: () => voice(1.05, path([[0, 95], [0.12, 72], [0.5, 60], [0.75, 82], [1, 42]]), path2([[0, 260], [0.5, 210], [0.8, 330], [1, 180]]), t => hump(t, 0, 1, 0.04) * (0.7 + 0.3 * Math.sin(TAU * (13 - 4 * t) * t)), { rough: 0.4, breath: 0.25, seed: 23 }),
   burp: () => voice(0.95, path([[0, 72], [0.15, 98], [0.55, 84], [0.9, 52]]), t => { const o = path([[0, 0], [0.2, 1], [0.6, 0.7], [0.9, 0]])(t); return [[330 + 330 * o, 130, 1], [850 + 300 * o, 180, 0.8], [2300, 400, 0.25]]; }, t => hump(t, 0, 0.92, 0.06), { rough: 0.3, breath: 0.12, seed: 5 }),
   whistle: () => { let p = 0; const r = dice(3), f = path([[0, 520], [0.55, 1750], [0.68, 1750], [1.25, 430]]); return clip(1.3, t => { p += f(t) * (1 + 0.012 * Math.sin(TAU * 6 * t)) / R; return (Math.sin(TAU * p) + 0.12 * Math.sin(TAU * 3 * p) + (r() - 0.5) * 0.12) * hump(t, 0, 1.28, 0.05); }); },
+  yodel: () => { const steps = [[0, 262], [0.28, 440], [0.44, 330], [0.6, 523], [0.8, 392], [0.96, 587], [1.2, 440], [1.36, 659]]; return voice(2.1, t => { const [, f] = steps.findLast(q => t >= q[0]); return f * (1 + 0.012 * Math.sin(TAU * 6 * t)); }, t => steps.findLastIndex(q => t >= q[0]) % 2 ? [[430, 130, 1], [900, 200, 0.5], [2600, 400, 0.3]] : [[700, 150, 1], [1150, 200, 0.8], [2600, 400, 0.35]], t => hump(t, 0, 2.05, 0.05) * (t > 1.36 ? 1 : 0.85), { rough: 0.02, breath: 0.04, seed: 13 }); },
+  rocket: () => { const r = dice(61); let a = 0, b = 0; return clip(3.2, t => { const n = r() * 2 - 1; a += (n - a) * (0.1 + 0.12 * Math.min(1, t * 3)); b += (a - b) * 0.02; return (a - b) * hump(t, 0, 3.15, 0.35) * (0.85 + 0.15 * Math.sin(TAU * 17 * t)); }); },
   // only while backing up
   boing: () => { let p = 0; return clip(1, t => { p += (150 + 90 * Math.sin(TAU * 11 * t) * Math.exp(-t * 2) + 130 * t) / R; return (Math.sin(TAU * p) + 0.5 * Math.sin(TAU * 2.01 * p) + 0.3 * Math.sin(TAU * 4.03 * p)) * Math.exp(-t * 3.6) * hump(t, 0, 1, 0.01); }); },
   cuckoo: () => { let p = 0; return clip(1.7, t => { const u = t % 0.85, f = u < 0.3 ? 784 : 622; p += f / R; return (Math.sin(TAU * p) + 0.15 * Math.sin(TAU * 2 * p)) * Math.max(hump(u, 0, 0.2, 0.03), hump(u, 0.3, 0.62, 0.04)); }); },

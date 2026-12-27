@@ -58,6 +58,8 @@ export const BOXES = [
 const within = (list, x, z) => { for (const s of list) { const p = toLocal(s, x, z); if (Math.abs(p.x) < (s.w || 42) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
 export const inYard = (x, z) => within(ALL, x, z), inStop = (x, z) => within(PUMPS, x, z); // a depot with loads, or a truck stop
 export const inLot = (x, z) => inYard(x, z) || inStop(x, z);
+// Any pavement of a depot, a corn place or a truck stop within this many meters. Odd physics stays off there.
+export const nearLot = (x, z, gap = 40) => [...ALL, ...PUMPS].some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < (s.w || 42) + gap && p.z > -2 - gap && p.z < (s.d || 88) + gap; });
 // The truck stop where this truck stands beside the pumps, on either side of them.
 export function atPump(t) { const x = t.x + Math.sin(t.h) * 2.5, z = t.z + Math.cos(t.h) * 2.5, s = inStop(x, z); if (!s) return null; const p = toLocal(s, x, z); return Math.abs(p.x) < 9 && PUMP_LANES.some(l => Math.abs(p.z - l) < 5.5) ? s : null; }
 
@@ -164,6 +166,7 @@ const pull = (t, speed) => (t.gear < 0 ? 1.3 : t.solo ? Math.min(4.6, 128 / Math
 const rolling = speed => 0.35 + 0.0009 * speed * speed;
 // The gas cruise control needs to hold a speed. Zero when the truck is over it, so it coasts back down.
 export const cruiseGas = (t, set) => { const v = Math.abs(t.v); return v > set + 0.01 ? 0 : clamp(rolling(v) / pull(t, v) + (set - v) * 1.2, 0, 1); };
+const ROCKET = 44, CAB_ROCKET = 54; // about 100 and 120 mph, only while boosting
 export const topSpeed = t => t.solo ? CAB_TOP : 29;
 
 export function step(t, input, dt, easy, mates = [], parked = []) {
@@ -181,13 +184,15 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
     if (speed < top) a += t.gear * input.gas * pull(t, speed);
   }
   let drag = rolling(speed);
-  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5 * (1 - 0.6 * extra)) * perk * Math.max(input.brake, wrongWay ? input.gas : 0);
+  if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5 * (1 - 0.6 * extra)) * perk * (t.moon ? 0.65 : 1) * Math.max(input.brake, wrongWay ? input.gas : 0);
   if (!paved && speed > 8) drag += 5;
   if (t.gear < 0 && !input.gas) drag += 1.6;
   let v = t.v + a * dt;
   const slow = drag * dt;
   if (!(input.gas > 0 && !wrongWay && !input.brake)) v = Math.abs(v) <= slow ? 0 : v - Math.sign(v) * slow;
   else v -= dir * Math.min(slow, Math.abs(a) * dt * 0.98 + (speed > 8 && !paved ? slow : 0));
+
+  if (t.boost && t.gear > 0 && !input.brake && v > -0.05 && v < (solo ? CAB_ROCKET : ROCKET)) v += 8 * dt; // the rocket unlock, see unlocks.js
 
   const old = { x: t.x, z: t.z, h: t.h, th: t.th };
   const bend = wrap(t.h - t.th);

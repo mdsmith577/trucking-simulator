@@ -5,9 +5,10 @@ import { MOST, freshBoard, keepHeld, leaves, named, nextLoad, otherBay, payFor, 
 import { START, lightsOn } from '../public/clock.js';
 import { advance, carry, quitting, tallyUp, today } from '../public/goals.js';
 import { FOOD, buy, eat, outfit, rentDay, rentDue, rescue, slept } from '../public/costs.js';
+import { clean, fit, UNLOCKS, win } from '../public/unlocks.js';
 import { ALL as DEPOTS, PLACES, parkSpot, toWorld } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 14, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 15, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -53,10 +54,10 @@ export class Company extends DurableObject {
   }
   note(driver, what, amount = 0, more = {}) { this.c.log.unshift({ at: Date.now(), driver, what, amount, ...more }); this.c.log.length = Math.min(this.c.log.length, 60); }
 
-  // Goals: a new day or week, and anything just finished. Returns what to tell the phones after the new state.
-  goals() {
-    const now = Date.now(), fresh = now >= (this.turns || 0); if (fresh) this.turns = now + today(now).left; const out = advance(this.c, now), name = id => this.c.drivers.find(d => d.id === id)?.name;
-    for (const e of out) if (e.what === 'race') this.note(name(e.id), e.won ? 'won the daily race' : 'finished the daily race', e.prize, { prize: true }); else if (e.what === 'week') this.note(this.c.name, 'reached the weekly goal', e.prize, { prize: true }); // prize: not a delivery
+  // Goals: a new day or week, and anything just finished. Returns what to tell the phones after the new state. from: the driver who just delivered, who may win a weird unlock.
+  goals(from) {
+    const now = Date.now(), fresh = now >= (this.turns || 0); if (fresh) this.turns = now + today(now).left; const out = [...advance(this.c, now), ...win(this.c, from, now)], name = id => this.c.drivers.find(d => d.id === id)?.name;
+    for (const e of out) if (e.what === 'race') this.note(name(e.id), e.won ? 'won the daily race' : 'finished the daily race', e.prize, { prize: true }); else if (e.what === 'week') this.note(this.c.name, 'reached the weekly goal', e.prize, { prize: true }); else if (e.what === 'weird') this.note(name(e.id) || this.c.name, `unlocked ${UNLOCKS.find(q => q.id === e.got).name}`); // prize: not a delivery
     return { out, fresh };
   }
   cheer(out) { if (out.length) for (const w of this.ctx.getWebSockets()) this.send(w, { t: 'goals', e: out }); }
@@ -68,7 +69,7 @@ export class Company extends DurableObject {
     this.boards();
     this.c.rent = rentDay(this.c.clock.m); const me = this.hire(b); me.solo = !!old.cab;
     Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home', odo: whole(old.odo, 0, 1e10), knocks: whole(old.knocks, 0, 1e10) }); for (const k of ['dry', 'breaks']) if (Number.isFinite(old[k])) me[k] = whole(old[k], 0, 1e11); else delete me[k]; for (const k of ['fed', 'rested']) me[k] = Math.min(whole(old[k], 0, 1e11), slept(me)); outfit(me); // the solo truck comes along as it is
-    carry(me, this.c, old); this.goals();
+    carry(me, this.c, old); this.c.weird = clean(old.weird); me.weird = fit(old.wear, this.c.weird); this.goals();
     this.note(me.name, 'started the company');
     await this.save();
     return { code, me: me.id, company: this.c };
@@ -204,7 +205,7 @@ export class Company extends DurableObject {
         if (p.grade.bonus === 250) { this.c.perfect++; d.perfect++; }
         this.note(d.name, `${help.length ? `and ${help.map(o => o.name).join(' and ')} ` : ''}delivered ${named(d.job.cargo)}`, p.total);
         rest({ t: 'drop', id: d.id, cargo: d.job.cargo, to: d.job.to, pay: p.total, grade: p.grade.name, ...(p.rush ? { rush: p.rush } : {}), ...(help.length ? { part } : {}) });
-        const job = d.job; tallyUp(d, job, p, whole(m.health, 20, 100), lightsOn(this.minutes())); out = this.goals().out; d.at = job.to; d.bay = job.bay; this.haul(d, null);
+        const job = d.job; tallyUp(d, job, p, whole(m.health, 20, 100), lightsOn(this.minutes())); out = this.goals(d).out; d.at = job.to; d.bay = job.bay; this.haul(d, null);
         if (leaves(job)) { // the trailer stays in the bay
           const s = DEPOTS.find(q => q.id === job.to), { x, back } = PLACES[job.bay], at = m.drop && [m.drop.x, m.drop.z, m.drop.h].every(Number.isFinite) ? m.drop : { ...toWorld(s, x, back - 12.6), h: s.h + Math.PI }; this.park(d, at, null); d.solo = true;
         }
@@ -218,6 +219,7 @@ export class Company extends DurableObject {
       if (!Number.isFinite(m.r)) return; miles(); d.rested = Math.max(d.rested || 0, Math.min(whole(m.r, 0, 1e11), slept(d))); await this.save(); this.tellAll();
     } else if (m.t === 'cb') rest({ t: 'cb', id: d.id, i: whole(m.i, 0, 9) });
     else if (m.t === 'fx') { if (sound(m.id)) rest({ t: 'fx', id: d.id, fx: m.id }); } // a surprise sound while backing up
+    else if (m.t === 'weird') { d.weird = fit(m.on, this.c.weird); await this.save(); this.tellAll(); } // the weird unlocks this driver has on
     else if (m.t === 'kit') { d.horn = sound(m.horn, d.horn); d.engine = sound(m.engine, d.engine); await this.save(); this.tellAll(); }
     else if (m.t === 'me') { d.name = text(m.driver, 16, d.name); d.truckName = text(m.truckName, 14, d.truckName); d.paint = paint(m.paint); this.c.name = text(m.company, 22, this.c.name); await this.save(); this.tellAll(); }
   }
