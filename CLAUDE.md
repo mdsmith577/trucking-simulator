@@ -11,6 +11,7 @@ Live at https://trucking-simulator.mike-sandbox-dev.workers.dev. Read this file 
 - The game must not depend on Claude, and players never need an account.
 - One chat per feature, inside the "Tamarack Haul" Claude project.
 - Keep this file current automatically. The owner should never have to ask. Whenever something is decided, built, tested or learned, update it: in the same push as the feature, or on its own if nothing else is going up. Mention the update in one line.
+- Every new feature must also be added to the tutorial (a lesson, or a step in one, when a player has to learn it) and to the features page, in the same push (decided December 27, 2026).
 - The owner has approved pushes that change only this file, without asking each time. Every other push still needs a yes.
 
 ## Private preview
@@ -86,7 +87,7 @@ Work in this order, one or two chats per step. Mark items done here as they ship
 Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. It is split into four parts, listed under step 9. Parts 1 and 2 are done.
 Order change (decided December 27, 2026): next is **Player help and engine volume**, one chat, before anything else. Construction zones and road closures (step 9, part 3) move to a later step, not placed yet. What follows Player help is still the owner's choice.
 
-**Next: Player help and engine volume.** Asked for December 27, 2026. Still needs his questions and a plan.
+**Next: Player help and engine volume.** Asked for December 27, 2026. Questions answered the same day, see Player help under Roadmap decisions. The plan was given to him and waits for his yes. Nothing is built yet.
    - A tutorial that players can choose to take, to learn how to play.
    - A page that lists all the features in the game.
    - A place that shows which version of the game the player is running. `APP` is only raised when phones must match, so it may not be enough by itself.
@@ -164,6 +165,9 @@ Roadmap decisions:
 - Traffic amounts: about 8 cars near a driver in town, 5 outside it, 3 late at night, and up to 18 in Princeton on weekdays from 7 to 9 AM and 4 to 6 PM. The 5% needs traffic on for the whole haul. A car that runs into a stopped truck, or into the back of the trailer, costs nothing.
 - Weather (decided December 27, 2026): rain, fog and snow at any time of year. Rain, snow and clear spells last 1 to 3 full game days without a break; it must never flip back and forth within a day. Fog is the exception: it comes in the early morning hours of a clear day and slowly burns off by about noon. The effect on driving is noticeable: longer stops and wider turns, but the truck never slides out of control. A load hauled through bad weather with the switch on pays 5% more; clear days pay nothing extra. Plan approved December 27, 2026: about half of all days are clear, changes fade in over about a minute, rain adds about 25% to stops, snow about 60% and wider turns, fog shows about 150 m with normal grip. The 5% needs weather on for the whole haul and bad weather for at least half of it. Headlights come on by themselves, wipers in the cab, traffic slows down, today's weather by the clock and tomorrow's on the pause screen. Off means clear skies and normal grip for that driver.
 - Blinkers (decided December 27, 2026): a blinker turns itself off after the turn, and a second tap also turns it off. Hazards stay on until tapped again. Left, hazards and right sit in a row directly above the steering. The lights show on the cab, trailer, dashboard and teammates' phones; the ticking plays only on the driver's own phone.
+- Player help (decided December 27, 2026): the tutorial is a practice drive that waits for the player to do each step, and never touches a real game, its money or its load. Short lessons, so a player can stop after any of them: steering, gas, brake and following the arrow; backing into a dock; hitching a trailer; the map and picking loads; fuel, repairs, food and naps. Easy to skip, and found again on the home and pause screens. The features page has real game pictures for about 10 main features and short text for the rest. Locked weird unlocks stay secret there.
+- Engine volume (decided December 27, 2026): the top setting is double today's strength, clearly louder but still clean, and the horn, rain and blinkers keep their own level. Today's level is the default.
+- Engine volume, measured in Chrome (December 27, 2026), road diesel at full gas through the game's limiter: today -18 dB with peaks at -6; at 1.5 times -15; at double -12 with peaks at 0; at 3 times it goes over and would clip. Idle today is -36 dB. Rain alone is -33 dB, so at full gas the engine covers it, and the engine has to come down to about a quarter (-30 dB) to match it. Not yet heard on an iPhone.
 - Cruise control (decided December 26, 2026): it only holds speed, the driver steers. Gas goes faster for a moment, then the truck coasts back to the set speed. Reverse, a bump, limping, pausing or leaving the app also turn it off.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
