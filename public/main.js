@@ -263,6 +263,7 @@ const mayLook = () => playing && camMode !== 'top';
     for (const id of PEDALS) { const q = $(id).getBoundingClientRect(), d = Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom)); if (d < gap || (corner && !best)) { best = id; gap = d; } }
     return best;
   };
+  let tapped = null; // a top button or CB message under a fresh finger. It is pressed at the end of read, because it can leave the driving screen
   const job = (q, fresh) => {
     const el = q.target.nodeType === 1 ? q.target : q.target.parentElement;
     if (el?.closest('#gear')) { if (fresh) shift(); return 'none'; }
@@ -270,6 +271,7 @@ const mayLook = () => playing && camMode !== 'top';
     if (el?.closest('#boost')) { if (fresh) fire(); return 'none'; }
     if (el?.closest('#cruise')) { if (fresh) setCruise(); return 'none'; }
     if (el?.closest('#acts')) { if (fresh) act(el.closest('button')?.dataset.do); return 'none'; }
+    const top = el?.closest('#tools > *, #cbs button'); if (top) { if (fresh) tapped = top; return 'none'; }
     if (el?.closest('#tools, #cbs') || !(el === view || el?.closest('#hud'))) return 'none';
     const own = el.closest('.pedal'); if (own) return own.id;
     if (pad.contains(el)) return 'wheel';
@@ -286,6 +288,7 @@ const mayLook = () => playing && camMode !== 'top';
     const held = [...fingers.values()], wheel = held.findLast(f => f.job === 'wheel'); // the newest thumb steers. If it lifts, one still down takes over.
     thumb.on = !!wheel; thumb.value = wheel ? wheel.value : 0; for (const id of PEDALS) pedal(id, held.some(f => f.job === id));
     if (gaze.on && !fingers.has(gaze.id)) { gaze.on = false; gaze.id = null; }
+    if (tapped) { const el = tapped; tapped = null; el.click(); }
   };
   for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) document.addEventListener(n, e => { read(e); if (playing && n !== 'touchmove') wakeSound(); }, { capture: true, passive: true });
   document.addEventListener('touchmove', e => { if (playing && e.cancelable) e.preventDefault(); }, { passive: false }); // no page scroll or zoom while driving
@@ -300,8 +303,8 @@ const mayLook = () => playing && camMode !== 'top';
   mouse(pad, e => { hand.x = e.clientX; hand.value = 0; thumb.on = true; thumb.value = 0; }, e => { turn(hand, e.clientX); if (thumb.on) thumb.value = hand.value; }, () => { thumb.on = false; thumb.value = 0; });
   for (const id of PEDALS) mouse($(id), () => pedal(id, true), () => {}, () => pedal(id, false));
   mouse(view, e => { if (mayLook()) lookFrom('mouse', e.clientX, e.clientY); }, e => { if (gaze.on) lookTo(e.clientX, e.clientY); }, () => { gaze.on = false; gaze.id = null; });
-  // Stops the iOS magnifier and text selection on a long press. The top buttons and CB list need their taps, so they are left out.
-  for (const el of [$('view'), $('hud')]) el.addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('#tools, #cbs')) e.preventDefault(); }, { passive: false });
+  // Stops the iOS magnifier and text selection on a long press, and the late click iOS would add after a button was already pressed by read.
+  for (const el of [$('view'), $('hud')]) el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   addEventListener('blur', letGo);
   $('gear').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') shift(); });
   $('beam').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') flip(); }); $('beam').addEventListener('click', e => { if (e.detail === 0) flip(); });
@@ -350,7 +353,7 @@ function sounds(dt) {
   myHorn.kind = has('yodel') ? 'yodel' : G.horn; myHorn.set(playing && (press.horn || !!keys.KeyH));
   let rpm = revs(v), gas = input.gas, on = playing && G.sound;
   if (demo) { demo.at += dt; const d = demo.at; rpm = d < 0.5 ? 0 : d < 1.4 ? (d - 0.5) / 0.9 : Math.max(0, 1 - (d - 1.7) / 0.7); gas = d > 0.5 && d < 1.7 ? 1 : 0; on = G.sound; if (d > 2.7 || playing) demo = null; }
-  Snd.engine(G.engine, rpm, gas, on);
+  Snd.engine(G.engine, rpm, gas, on, demo ? rpm * 7.8 : v, dt);
   if (moving && t.gear < 0) {
     if (Snd.running() && Snd.time() > nextBeep) { blip(1150, 0.32, 0.03); nextBeep = Snd.time() + 0.95; }
     surpriseIn -= dt; if (surpriseIn <= 0) { if (G.silly) surprise(); else surpriseIn = 1; }
@@ -1217,7 +1220,7 @@ function between(k) {
 }
 export function render(dt = 0, seen = t) {
   pose(dt, seen, camMode === 'cab'); sights(dt, seen); skids.lay(mine.trail, seen, playing && skidding, clock); moveMates(dt); mateLamp(); drawParked(); drawPin(seen); drawBox(); drawFlag(); skids.fade(clock); drawGuide(seen);
-  const cabin = camMode === 'cab'; inside.group.visible = cabin; mine.shell.visible = !cabin; document.body.classList.toggle('cabin', cabin); if (cabin) inside.move(seen, revs(Math.abs(seen.v)), driven(G.odo), dt, Cost.fuel(G), Cost.shape(G));
+  const cabin = camMode === 'cab'; inside.group.visible = cabin; mine.shell.visible = !cabin; document.body.classList.toggle('cabin', cabin); if (cabin) inside.move(seen, Snd.tach() ?? revs(Math.abs(seen.v)), driven(G.odo), dt, Cost.fuel(G), Cost.shape(G));
   moveCamera(dt, seen); sky.time(G.time); sky.place(seen, camera); if (playing) drawHud(); renderer.render(scene, camera);
 }
 const now = () => t; let depot = t;

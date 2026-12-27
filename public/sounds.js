@@ -1,5 +1,6 @@
 // Every sound in the game, made in code. No recordings, so nothing to license.
 // Each sound is drawn once into a short buffer at R samples a second, then played like a clip.
+import { Diesel, prepare, ready } from './diesel.js';
 export const R = 22050;
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -141,19 +142,27 @@ export function shot(id, vol = 0.6, distance = 0) {
 }
 
 const hum = { kind: '' };
-function build(kind) {
-  if (hum.gain) { const old = hum.gain, parts = hum.parts; old.gain.setTargetAtTime(0, ac.currentTime, 0.04); for (const p of parts) p.stop(ac.currentTime + 0.3); }
-  hum.kind = kind; hum.gain = ac.createGain(); hum.gain.gain.value = 0; hum.tone = ac.createBiquadFilter(); hum.tone.type = 'lowpass'; hum.tone.connect(hum.gain).connect(out);
-  hum.parts = kind === 'stock' ? [1, 1.51].map((r, i) => { const o = ac.createOscillator(); o.type = i ? 'square' : 'sawtooth'; o.ratio = r; return o; }) : [Object.assign(ac.createBufferSource(), { buffer: clipOf(kind), loop: true })];
-  for (const p of hum.parts) { p.connect(hum.tone); p.start(); }
+// Fades out and lets go of the engine that is running. Stopped parts cost no battery.
+function silence() {
+  const { gain, parts = [], diesel } = hum; if (!gain) return; const end = ac.currentTime + 0.3; gain.gain.setTargetAtTime(0, ac.currentTime, 0.04); for (const p of parts) p.stop(end); diesel?.stop(end); Object.assign(hum, { kind: '', gain: null, parts: [], diesel: null, off: 0 });
 }
-// rpm and gas run 0 to 1
-export function engine(kind, rpm, gas, on) {
+function build(kind) {
+  silence();
+  hum.kind = kind; hum.diesel = null; hum.parts = []; hum.gain = ac.createGain(); hum.gain.gain.value = 0;
+  if (kind === 'stock') { hum.gain.connect(out); hum.diesel = new Diesel(ac, hum.gain); return; }
+  hum.tone = ac.createBiquadFilter(); hum.tone.type = 'lowpass'; hum.tone.connect(hum.gain).connect(out);
+  hum.parts = [Object.assign(ac.createBufferSource(), { buffer: clipOf(kind), loop: true })]; hum.parts[0].connect(hum.tone); hum.parts[0].start();
+}
+// rpm and gas run 0 to 1. The road diesel works out its own revs from v, the speed in m/s, and dt, the seconds since the last call.
+export function engine(kind, rpm, gas, on, v = 0, dt = 0) {
   if (!ENGINES[kind]) kind = 'stock';
   if (!ac || (!on && !hum.gain)) return;
-  if (hum.kind !== kind) build(kind);
+  if (hum.kind !== kind || !hum.gain) { if (!on) return silence(); if (kind === 'stock' && !ready()) { silence(); return prepare(); } build(kind); }
   const now = ac.currentTime, e = ENGINES[kind];
-  if (kind === 'stock') { for (const o of hum.parts) o.frequency.setTargetAtTime((34 + rpm * 46) * o.ratio, now, 0.08); hum.tone.frequency.setTargetAtTime(170 + rpm * 240 + gas * 260, now, 0.08); hum.gain.gain.setTargetAtTime(on ? 0.05 + gas * 0.05 : 0, now, 0.1); return; }
+  hum.off = on ? 0 : (hum.off || 0) + dt; if (hum.off > 5) return silence();
+  if (hum.diesel) { hum.diesel.drive(v, on ? gas : 0, dt); hum.gain.gain.setTargetAtTime(on ? 1 : 0, now, 0.1); return; }
   hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) : 0, now, 0.1);
 }
-export const heard = { get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get made() { return made.size; } };
+export const tach = () => running() && hum.diesel ? hum.diesel.revs : null; // so the needle on the dashboard matches what is heard
+if (typeof document !== 'undefined') prepare(); // on a phone, not in the tests that read this file alone
+export const heard = { get diesel() { return hum.diesel; }, get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get made() { return made.size; } };

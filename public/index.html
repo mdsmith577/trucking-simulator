@@ -72,6 +72,8 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #boost{right:var(--r);bottom:calc(var(--low) + 124px);width:78px;height:46px;background:#d8372b;color:#fff;padding:3px 0 0;font-weight:900;font-size:15px;touch-action:none}#boost.on{background:#ffb52e;color:var(--ink)}#boost.wait{background:#fffffff0;color:var(--soft)}
 #cruise{right:calc(var(--r) + 88px);bottom:calc(var(--low) + 152px);width:78px;height:46px;background:#fffffff0;color:var(--ink);padding:3px 0 0;font-weight:900;font-size:15px;line-height:1.05;touch-action:none}#cruise.on{background:var(--sign);color:#fff}#cruise b{font-size:19px;font-variant-numeric:tabular-nums;display:block}#cruise b:empty{display:none}
 #beam{right:calc(var(--r) + 176px);bottom:calc(var(--low) + 104px);width:52px;height:46px;background:#fffffff0;padding:0;display:grid;place-items:center;touch-action:none}#beam svg{width:28px;height:28px}#beam.on{background:#1f6fd6;color:#fff}#beam .hi{display:none}#beam.on .hi{display:block}#beam.on .lo{display:none}
+/* Held sideways, iPhones can ignore taps along the top edge. So the clock goes there and the buttons sit under it. */
+@media (orientation:landscape){#tools button{margin-top:54px}#clock{top:var(--t)}#timers{position:absolute;right:0;top:calc(100% + 64px);min-width:100%}#timers i{margin:0 0 3px;padding:5px 8px 2px}}
 @media (orientation:landscape) and (max-height:425px){#cruise{right:calc(var(--r) + 114px)}} /* clear of the clock when a frozen load makes it taller */
 @media (orientation:portrait){#clock{right:auto;left:calc(var(--l) + 84px);top:auto;bottom:calc(var(--low) + 86px)}#beam{right:calc(var(--r) + 88px);bottom:calc(var(--low) + 152px);width:78px}#cruise{bottom:calc(var(--low) + 206px)}#boost{bottom:calc(var(--low) + 232px)}#acts{bottom:calc(var(--low) + 272px)}#gear{right:var(--r);bottom:calc(var(--low) + 128px);width:78px}#speed{left:var(--l);bottom:calc(var(--low) + 86px)}#needs{left:var(--l);bottom:calc(var(--low) + 156px)}#dock{top:calc(var(--t) + 146px)}#toast{top:calc(var(--t) + 210px)}#map{width:84px;height:80px}#guide{max-width:52vw}#tools{flex-wrap:wrap;justify-content:flex-end;width:112px}}
 
@@ -97,7 +99,7 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
 .seg button{background:none;padding-top:3px}.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px #0003}
 .sum{display:grid;gap:6px;margin:0}.sum div{display:flex;justify-content:space-between}.sum dt,.sum dd{margin:0}.sum .tot{border-top:2px solid var(--line);padding-top:8px;font-weight:900;font-size:21px}
 .hint{margin:0;color:var(--soft);font-size:15px}
-@media (max-height:430px){.card{width:min(720px,100%)}.body{gap:10px;padding:12px 18px 14px}.card header{padding:10px 18px 7px}.card h1{font-size:25px}#setup .two{grid-template-columns:repeat(3,1fr)}#gas{height:104px}}
+@media (max-height:430px){.card{width:min(720px,100%)}.body{gap:10px;padding:12px 18px 14px}.card header{padding:10px 18px 7px}.card h1{font-size:25px}#setup .two{grid-template-columns:repeat(3,1fr)}#gas{height:104px}#boost{bottom:calc(var(--low) + 110px)}}
 #mate{left:var(--l);top:calc(var(--t) + 64px);background:#fffffff0;border-radius:9px;padding:6px 12px 3px 28px;font-size:15px}
 #mate::before{content:"";position:absolute;left:11px;top:11px;width:10px;height:10px;border-radius:50%;background:#9aa6a1}#mate.on::before{background:#1fa866}
 #tools #cb{font-weight:900;padding-top:4px}
@@ -150,7 +152,7 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
   <button id="boost" hidden>Boost</button>
   <button id="cruise" hidden>Cruise<b id="cSet"></b></button>
   <button id="beam" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5c5 0 8 3 8 7s-3 7-8 7c-1.5-4-1.5-10 0-14z" fill="currentColor"/><path class="lo" d="M9 6L3 9M9 11l-6 3M9 16l-6 3"/><path class="hi" d="M9 7H3M9 12H3M9 17H3"/></svg></button>
-  <div id="clock"><b id="time"></b><span id="date"></span><i id="left" hidden></i><i id="cold" hidden></i></div>
+  <div id="clock"><b id="time"></b><span id="date"></span><div id="timers"><i id="left" hidden></i><i id="cold" hidden></i></div></div>
   <div id="acts"></div>
   <div id="mate" hidden></div>
   <div id="cbs" hidden></div>

@@ -41,15 +41,20 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Goals (step 7, push 2): a Goals screen from the pause screen and a strip on the board; a daily race, a weekly goal, a leaderboard for this week and all time, and 24 badges, with pop-ups that both phones see.
 - Weird unlocks (step 7, push 3): twelve silly extras won by delivering and by the weekly goal. Googly eyes, giant wheels, disco truck; moon gravity, bouncy trailer, rocket boost; bubble exhaust, confetti exhaust, yodel horn; a UFO, giant moose, cow rain. A Weird stuff screen turns each one on or off, and one switch turns them all off.
 
+- Road diesel (December 27, 2026): the default engine is now a big straight six rebuilt from measurements of a real truck, with its own gears and shifts. The rev needle in the cab follows what is heard.
+- Pause, camera, map and CB buttons work with other fingers down, and sit under the clock when the phone is sideways (December 27, 2026).
+
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
 - The owner tried the bug fixes in the private preview and approved them (December 26, 2026).
 - Phones in use: iPhone 16, iPhone 16 Pro Max, and an iPhone 14 Pro Max (the owner's dad, who opened the game from a link).
-- On the iPhone 14 Pro Max the Pause button did not work while driving held sideways (reported December 26, 2026). Reproduced in Chrome: the top buttons waited for a `click`, which never comes while another finger is on the screen. iPhones are also known to ignore taps along the top edge when held sideways (WebKit bugs 261053 and 207458). Not known which one he hit. Fix for both built and tested in Chrome, waiting for the owner's yes to push: the top buttons act when the finger lands, and sideways the clock sits above them.
+- On the iPhone 14 Pro Max the Pause button did not work while driving held sideways (reported December 26, 2026). Reproduced in Chrome: the top buttons waited for a `click`, which never comes while another finger is on the screen. iPhones are also known to ignore taps along the top edge when held sideways (WebKit bugs 261053 and 207458). Not known which one he hit. Fix for both shipped December 27, 2026: the top buttons act when the finger lands, and sideways the clock sits above them. Waiting to hear that it works on his phone.
+- The owner tuned the new road diesel by ear on the listening page and said it sounds great (December 27, 2026).
 - Seen on the version before the bug fixes: jitter on the driver's own truck, now and then while moving; steering stuck full left or right; the iOS magnifier when holding a control.
 - The owner tried the home screen in the private preview and liked it (December 26, 2026). He found that holding a pedal while steering sometimes dropped a finger or set off the iOS swipe up.
 
 ## Not confirmed yet
+- That Pause works held sideways on the iPhone 14 Pro Max, and how the new road diesel sounds and runs while driving on a real iPhone. The idle is quiet and may be hard to hear on a phone speaker.
 - That the new touch code and raised controls fix the dropped fingers and the iOS swipe up on a real iPhone. Chrome cannot show the iOS gesture.
 - The move of old saves on the two real iPhones. Tested in Chrome only, with saves made by the live version.
 - How smoothly the cab view runs on an iPhone, and whether looking around feels right by thumb.
@@ -71,7 +76,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 Work in this order, one or two chats per step. Mark items done here as they ship.
 
 1. **Bug fixes.** Done, shipped December 26, 2026.
-   - Magnifier: `touchstart` is blocked on the 3D view and driving controls. The top buttons and CB list are left out because they need taps.
+   - Magnifier: `touchstart` is blocked on the 3D view and driving controls. The top buttons and CB list were left out then, and joined December 27, 2026.
    - Stuck steering: the newest touch always takes the wheel, every touch checks which fingers are really down, and past full turn the center follows the thumb.
    - Jitter: reproduced. The fixed 60 Hz steps drifted against the screen, so some frames moved zero steps and the next moved two. The truck is now drawn between steps, and the camera easing is exact for any frame length.
 2. **Quick wins.** Done, shipped December 26, 2026. Custom and funny engine sounds and horns; air brake hiss when stopped; Jake brake (removed again in step 7); tire marks on hard braking; sporadic backup horn (a steady beep exists); pop-up when the other driver delivers; miles driven; look left and right; better in-cab view (a basic one exists).
@@ -100,13 +105,7 @@ Earlier ideas not yet placed in a step:
 - More towns, with different scenery between them: mountains, pine forest, coast, desert, snow, big bridges, one larger city.
 - Split orders, weekly contracts, convoys, oversize loads with an escort.
 - Truck purchases and upgrades, driver licenses, company tiers, phone notifications.
-- Improved diesel engine sound (asked for December 26, 2026). In progress, being chosen by ear at https://claude.ai/artifact/NQntwgyvedkAHDwtQAwhic. Nothing is in the game yet.
-  - The target (December 27, 2026) is https://youtu.be/CVrYGh7gcGY, a Peterbilt with a Cat 3406E (straight six, 14.6 liters) turned up to 750 hp. The owner sent a recording of it, used only for measuring. Do not copy its audio into the game or this repository without written permission from its maker (powerlabsdiesel.com).
-  - Engine P on the page (`Pete`, `drawPete`, `makePete` and the `PETE` table) is rebuilt from those measurements: how loud each half turn tone (1 to 120) and hiss band is from 1500 to 2080 rpm. No recorded sound is in it. Playing the clip's own revs through it, it lands within about 2 dB of the clip on average. The truck shifts at about 2,090 rpm and lands near 1,500, so its gear tops are 8, 11, 15.2, 21, 29 and 40 m/s. The clip has no idle, so everything below 1500 rpm is worked out, not measured. Foot off the gas is about 8 dB quieter than the clip on purpose. It takes about a second to draw, so in the game draw it in small pieces.
-  - An earlier try on the page has that engine from three places (`Cat`, `drawCat` and `PLACES` in its code) with five sliders the owner can set and copy back. The first six candidates are kept lower down (`Diesel`).
-  - It is drawn as loops at five engine speeds, exhaust and ironwork apart, all with the same firings so they stay in step while they blend. Pipe tones are live filters so they stay put as the revs climb. It picks its own six gears from the speed.
-  - The owner would love real recordings in the game. Only use ones that are CC0 or that we have written permission for, and note where each came from. Candidates, both CC0: freesound.org sounds 128160 (idle, 34 s) and 637914 (pulling up a hill, 25 s). Waiting for the owner to attach the files.
-  - Phone speakers play almost nothing below about 250 Hz, which is why the current Road diesel (a filtered hum) sounds weak. New engines need knock and rasp above that.
+- Improved diesel engine sound: done, shipped December 27, 2026. See Road diesel under Easy to break.
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
 
 Roadmap decisions:
@@ -135,6 +134,7 @@ Roadmap decisions:
 - Weird unlocks switch (decided December 26, 2026): settings has one switch that turns all weird unlocks off for a driver who wants a more realistic game. Off also hides a teammate's on that phone, and their truck looks normal. It applies to all three games. What is unlocked is kept, and more can still be won without a pop-up.
 - Weird numbers: 1 in 8 a delivery, plus 2.5% for each daily race that driver has won, up to 1 in 4. A new unlock starts off, and locked ones keep their names secret. The rocket pushes for 3 seconds and rests 15, up to about 100 mph with a trailer and 120 without. Odd physics is off within 40 m of any depot, corn place or truck stop, and in reverse. Cows and moose are not solid.
 - No Jake brake (decided December 26, 2026): the owner found it loud and annoying whenever the gas was not pressed. Do not bring it back, and add no other sound for coasting.
+- Road diesel (decided December 27, 2026): the owner picked engine P at https://claude.ai/artifact/NQntwgyvedkAHDwtQAwhic, tuned to Deep 5, Rasp 2, Knock 0, Turbo 5, Echo 5. It replaced the old hum under the same id, `stock`. The target was https://youtu.be/CVrYGh7gcGY, a Peterbilt with a Cat 3406E turned up to 750 hp. The owner's recording of it was used only for measuring. Never put its audio in the game or this repository without written permission from its maker (powerlabsdiesel.com). Real recordings are welcome only if they are CC0 or we have permission in writing.
 - Cruise control (decided December 26, 2026): it only holds speed, the driver steers. Gas goes faster for a moment, then the truck coasts back to the set speed. Reverse, a bump, limping, pausing or leaving the app also turn it off.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
@@ -149,13 +149,14 @@ Watch out for:
 ## How it fits together
 - `public/sim.js` truck physics, depots, docking, collisions. No graphics.
 - `public/roads.js` road network, nearest road, routes, the overpass. `public/scenery.js` buildings, trees, what is solid. `public/world.js` draws both.
-- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/saves.js` the three slots and the move from the one-game version. `public/sounds.js` every sound, drawn in code. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/clock.js` the calendar, shared by phone and server. `public/costs.js` fuel, wear, food, naps, rent and rescue prices and rules, shared by phone and server. `public/goals.js` badges, races, weekly goals and the leaderboard numbers, shared by phone and server. `public/unlocks.js` the weird unlocks and how they are won, shared by phone and server. `public/weird.js` draws them. `public/sky.js` sky, sun, moon, stars and headlights. `public/main.js` everything else on the phone.
+- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/saves.js` the three slots and the move from the one-game version. `public/sounds.js` every sound, drawn in code. `public/diesel.js` the road diesel. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/clock.js` the calendar, shared by phone and server. `public/costs.js` fuel, wear, food, naps, rent and rescue prices and rules, shared by phone and server. `public/goals.js` badges, races, weekly goals and the leaderboard numbers, shared by phone and server. `public/unlocks.js` the weird unlocks and how they are won, shared by phone and server. `public/weird.js` draws them. `public/sky.js` sky, sun, moon, stars and headlights. `public/main.js` everything else on the phone.
 - `server/index.js` one Cloudflare Durable Object per company. It owns money and loads; each phone owns its own truck position.
 - Distances are game meters. Miles on screen are 4x the real distance. x is east, z is south. Princeton's zero point is Main and Peru.
 
 ## Easy to break
 - `APP` in `public/main.js` and `server/index.js` must match. Raise both when phones need the new version: a phone left open reloads itself when it reconnects. `MAP` now lives only in `server/index.js` and also makes new boards, so raise it only when depots, roads or load types change, together with `APP`.
 - Sound ids in `sounds.js` are saved and sent between phones. Never rename one. Unknown ids fall back or stay silent.
+- Road diesel: `public/diesel.js` holds the measured table and draws 18 loops from it in a worker when the page opens, about a second of work. Until they are ready it is silent. Its tuning is the `RASP`, `TURBO`, `ECHO`, `LEVEL` and `COAST` line. It picks gears from the truck's speed (`TOPS`, m/s): shift at 2,090 rpm, land near 1,500. All loops hold the same firings, so blend them only by gain and playback rate. Below 1,500 rpm was worked out, not measured. Off the gas the revs only fall, because the owner wants no coasting sound. After 5 silent seconds the running parts are let go to save battery.
 - Miles: `G.odo` is meters driven by this driver in this company. The server keeps the higher number, so it never goes down. Position messages carry it as a 10th number; 9 is still accepted.
 - `drop`, `fx` and `kit` are the live messages for the delivery pop-up, surprise sounds and sound choices.
 - In the cab view the camera is fixed to the cab, not eased, or the dashboard shakes. The `shell` parts of your own truck are hidden there, and the camera's near distance drops to 0.08.
@@ -181,7 +182,8 @@ Watch out for:
 - Draw the truck from the `seen` position passed to `render`, not from `t`, or the jitter comes back. `t` is only for physics, saving and the live link.
 - Touch is read from the list of all fingers on every touch event (`read` in `main.js`), never from one control's own pointer events. Pointer events are for the mouse only. A new held control needs a job there.
 - iOS holds back or cancels touches that start at the bottom edge, and a web page cannot turn that off. Keep driving controls above `--low` in `index.html`.
-- New driving controls go inside `#hud`. Long presses are blocked there, which also stops `click`, so use `pointerdown` or add the control to the exceptions in `main.js`.
+- New driving controls go inside `#hud`. Touch never makes a `click` there, and iOS makes none while another finger is down. Buttons in `#tools` and `#cbs` are pressed by `read` in `main.js` when a finger lands. Any other new button needs its own line in `job` there, plus `pointerdown` for the mouse.
+- iPhones held sideways can ignore taps along the top edge. Keep buttons at least 50 px down in landscape; the clock sits above them. Its timers (`#timers`) hang below the buttons.
 - Adding a file to `public`: also add it to the list in `public/sw.js`.
 - Keep the saved-game keys that start with `tamarack-haul-1`, or players lose progress. The slots are `-slot-1` to `-slot-3`, each with a `-company` copy, and `-home` holds the last game and shared settings. The older `tamarack-haul-1`, `-company` and `-solo` are a backup from the one-game version: never write or delete them.
 - `slot` in `main.js` is the game being played, 0 on the home screen. At 0 nothing may save or connect. `load()` must reset anything that belongs to one game, or it leaks into the next. `G` is replaced there, so never keep a copy of it.

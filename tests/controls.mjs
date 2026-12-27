@@ -38,10 +38,21 @@ for (const [name, width, height] of [['iPhone 16', 852, 393], ['iPhone 16 Pro Ma
   const brake = await p.locator('#brake').boundingBox(), hits = []; for (const [n, x, q] of [['gas', gas.x + gas.width + 6, gas.y + 50], ['gas', gas.x + 40, gas.y - 9], ['gas', gas.x + 40, height - 26], ['brake', brake.x + 30, height - 26], ['brake', brake.x + 30, brake.y + 50]]) { await touch('touchStart', [x, q, 4]); hits.push(await p.evaluate(n => rig.press[n] && !rig.gaze.on && Object.values(rig.press).filter(Boolean).length === 1, n)); await touch('touchEnd'); } ok(name + ': a thumb just off a pedal still presses it', hits.every(Boolean), hits.join());
   s = await p.evaluate(() => ['#track', '#gas', '#brake', '#gear'].map(q => Math.round(innerHeight - document.querySelector(q).getBoundingClientRect().bottom))); ok(name + ': controls stay clear of the swipe-up strip', s.every(q => q >= 40), s.join());
   // long press must be blocked on driving controls and still work as a tap up top
-  s = await p.evaluate(() => { const go = q => { const el = document.querySelector(q), e = new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [] }); el.dispatchEvent(e); return e.defaultPrevented; }; return { blocked: ['#pad', '#track', '#gas', '#brake', '#horn', '#gear', '#gD', '#speed', '#view'].filter(q => !go(q)), taps: ['#cam', '#menu', '#map', '#cbs'].filter(go) }; });
-  ok(name + ': long press blocked, top buttons still tap', !s.blocked.length && !s.taps.length, JSON.stringify(s));
+  s = await p.evaluate(() => { const go = q => { const el = document.querySelector(q), e = new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [] }); el.dispatchEvent(e); return e.defaultPrevented; }; return { blocked: ['#pad', '#track', '#gas', '#brake', '#horn', '#gear', '#gD', '#speed', '#view', '#cam', '#menu', '#map'].filter(q => !go(q)) }; });
+  ok(name + ': long press blocked everywhere', !s.blocked.length, JSON.stringify(s));
   const g0 = await p.evaluate(() => rig.t.gear), gear = await p.locator('#gear').boundingBox(); await touch('touchStart', [gear.x + 20, gear.y + 20, 1]); await touch('touchEnd'); ok(name + ': gear shifts once per tap', await p.evaluate(() => rig.t.gear) === -g0);
   await p.touchscreen.tap(...await p.locator('#menu').boundingBox().then(q => [q.x + 20, q.y + 20])); ok(name + ': pause button works', await p.locator('#pause').isVisible()); await p.evaluate(() => document.querySelector('#resume').onclick());
+  // pausing with a thumb still on the gas, held sideways and upright, then opening the CB list once per tap
+  for (const [say, w, h] of [['sideways', width, height], ['upright', height, width]]) {
+    await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => { document.querySelector('#resume').onclick(); }); await p.waitForFunction('rig.playing'); await p.waitForTimeout(150);
+    const at = async q => { const r = await p.locator(q).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; }, g = await at('#gas'), m = await at('#menu');
+    if (say === 'sideways') ok(name + ': Pause is clear of the top edge', m[1] - 24 >= 50, m[1]);
+    await touch('touchStart', [...g, 1]); await touch('touchStart', [...g, 1], [...m, 2]); await touch('touchEnd', [...g, 1]);
+    ok(`${name}: pauses ${say} with the gas held`, await p.evaluate(() => !rig.playing && !document.querySelector('#pause').hidden && !rig.press.gas)); await touch('touchEnd');
+    await p.waitForTimeout(400); ok(`${name}: stays paused ${say}`, await p.evaluate(() => !document.querySelector('#pause').hidden));
+  }
+  await p.setViewportSize({ width, height }); await p.evaluate(() => { document.querySelector('#resume').onclick(); document.querySelector('#cb').hidden = false; });
+  { const r = await p.locator('#cam').boundingBox(), was = await p.evaluate(() => rig.cam); await touch('touchStart', [r.x + 24, r.y + 24, 1]); await touch('touchEnd'); await p.waitForTimeout(400); ok(name + ': one tap changes the camera once', await p.evaluate(w => { const o = ['chase', 'cab', 'top']; return rig.cam === o[(o.indexOf(w) + 1) % 3]; }, was), was); }
 
   // smoothness: hold a steady speed on the open highway and step the screen by hand
   // 59.5 drifts past the game's 60 steps a second, which is what made the truck jitter now and then
