@@ -11,10 +11,10 @@ const run = solo => {
 const cab = run(true), rig = run(false), say = r => `${r.top.toFixed(0)} mph, 0 to 60 in ${r.to60.toFixed(1)} s`;
 ok('cab alone tops out near 95', cab.top > 93 && cab.top < 97, say(cab)); ok('with a trailer nothing changed', rig.top > 63 && rig.top < 66, say(rig)); ok('quicker pickup', cab.to60 < rig.to60 / 2);
 // every yard spot can be hitched from in front, hands off the wheel, even from a bit to the side
-for (const s of S.SITES) {
+for (const s of S.ALL) {
   const list = []; let done = 0, tries = 0;
   for (let i = 0; i < 4; i++) { const p = S.parkSpot(s, list); if (!p) break; list.push({ id: i, ...p, job: null }); }
-  ok(`${s.id}: four spots`, list.length === 4 && !S.parkSpot(s, list));
+  ok(`${s.id}: ${s.thru ? 'two' : 'four'} spots`, list.length === (s.thru ? 2 : 4) && !S.parkSpot(s, list));
   for (const r of list) for (const [side, turn] of [[0, 0], [1.6, 0.12], [-1.6, -0.12], [1.2, -0.2]]) {
     const t = { x: r.x + Math.sin(r.h) * 14 + Math.cos(r.h) * side, z: r.z + Math.cos(r.h) * 14 - Math.sin(r.h) * side, h: r.h + turn, th: r.h + turn, v: 0, steer: 0, gear: -1, solo: true }; let end = null, k = 0; tries++;
     while (k++ < 60 * 30 && !end) end = S.step(t, { steer: 0, gas: 0.6, brake: 0 }, dt, true, [], list); const q = S.hitchState(t, r); if (end?.latch && q.ok) done++; else console.log(s.id, r.id, side, turn, JSON.stringify(end), JSON.stringify(q));
@@ -32,7 +32,7 @@ for (const s of S.SITES) for (const bay of [1, 2]) for (const i of [0, 1]) {
 // parked trailers are solid from the side and never trap you
 { const s = S.SITES[0], r = { id: 1, ...S.parkSpot(s, []), job: null }, c = S.trailerAt(S.asParked(r), -3, 9 * (S.toLocal(s, r.x, r.z).x > 0 ? -1 : 1)), h = Math.atan2(S.trailerAt(S.asParked(r), -3).x - c.x, S.trailerAt(S.asParked(r), -3).z - c.z), t = { x: c.x, z: c.z, h, th: h, v: 0, steer: 0, gear: 1, solo: true }; let hit = null; for (let i = 0; i < 900 && !hit; i++) hit = S.step(t, { steer: 0, gas: 1, brake: 0 }, dt, true, [], [r]); ok('driving into one stops you', hit?.hit === 'trailer', JSON.stringify(hit)); t.gear = -1; hit = null; const x = t.x, z = t.z; for (let i = 0; i < 200; i++) hit ||= S.step(t, { steer: 0, gas: 1, brake: 0 }, dt, false, [], [r]); ok('and you can back away', !hit && Math.hypot(t.x - x, t.z - z) > 3); }
 // boards
-for (const s of S.SITES) for (let n = 0; n < 40; n++) { const b = L.freshBoard(s.id, n), k = b => b.map(j => j.role).sort().join(), all = [...L.ROLES].sort().join(); if (k(b) !== all || new Set(b.map(j => j.to)).size !== 6) ok('mix', false, k(b)); for (let i = 0; i < 9; i++) { b.splice((n + i) % 6, 1); b.push(L.nextLoad(s.id, b, 100 + n * 9 + i)); if (k(b) !== all || b.some(j => j.to === s.id)) ok('mix after taking one', false, k(b)); } }
+for (const s of S.SITES) for (let n = 0; n < 40; n++) { const b = L.freshBoard(s.id, n), k = b => b.map(j => j.role).sort().join(), all = [...L.ROLES].sort().join(); if (k(b) !== all || new Set(b.map(j => j.to)).size !== 7) ok('mix', false, k(b)); for (let i = 0; i < 9; i++) { b.splice((n + i) % 7, 1); b.push(L.nextLoad(s.id, b, 100 + n * 9 + i)); if (k(b) !== all || b.some(j => j.to === s.id)) ok('mix after taking one', false, k(b)); } }
 const pay = k => L.makeLoad('home', 'mill', 3, k).pay; ok('pay by type', Math.abs(pay('plain') / pay('easy') - 1.15) < 0.02 && pay('empty') < pay('easy') * 0.6, [pay('easy'), pay('plain'), pay('empty')].join()); ok('an empty trailer is light', L.makeLoad('home', 'mill', 3, 'empty').weight < 10);
 ok('pay split by miles', JSON.stringify(L.shares({ d1: 3000, d2: 1000 }, 'd2', 1000)) === '{"d1":750,"d2":250}'); ok('a nudge in the yard earns nothing', L.shares({ d1: 20, d2: 1000 }, 'd2', 999).d2 === 999); ok('split always adds up', [777, 1001, 5].every(n => Object.values(L.shares({ d1: 333, d2: 712, d3: 95 }, 'd3', n)).reduce((a, b) => a + b) === n));
 const yard = { id: 1, ...S.parkSpot(S.SITES[0], []), job: null }; ok('empties in a yard are taken in when you leave', L.tidy([yard], [{ x: yard.x, z: yard.z + 30 }]).length === 1 && L.tidy([yard], [{ x: yard.x + 200, z: yard.z }]).length === 0 && L.tidy([{ ...yard, job: {} }], []).length === 1);

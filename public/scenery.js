@@ -41,7 +41,7 @@ export function build(SITES, toLocal) {
   if (HOUSES.length) return;
   const zone = (x, z, w, d) => { const p = T(x, z); zones.push([p.x, p.z, w, d]); };
   zone(0, 90, 50, 82); zone(0, -632, 50, 68); zone(0, 210, 84, 48); zone(308, -148, 92, 46); zone(300, 500, 92, 72); zone(-80, -756, 62, 22); zone(700, -40, 24, 24); zone(520, 44, 30, 24); zone(-122, -868, 26, 36);
-  const free = (x, z, r, road = r) => !BULBS.some(b => Math.hypot(b.x - x, b.z - z) < 21 + r) && !zones.some(q => Math.abs(x - q[0]) < q[2] + r && Math.abs(z - q[1]) < q[3] + r) && nearestRoad(x, z).over > road && !SITES.some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < 48 + r && p.z > -24 - r && p.z < 94 + r; }) && lineGap(RAIL, x, z) > 12 + r && lineGap(CREEK, x, z) > 14 + r;
+  const free = (x, z, r, road = r) => !BULBS.some(b => Math.hypot(b.x - x, b.z - z) < 21 + r) && !zones.some(q => Math.abs(x - q[0]) < q[2] + r && Math.abs(z - q[1]) < q[3] + r) && nearestRoad(x, z).over > road && !SITES.some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < (s.w || 42) + 6 + r && p.z > -24 - r && p.z < (s.d || 88) + 6 + r; }) && lineGap(RAIL, x, z) > 12 + r && lineGap(CREEK, x, z) > 14 + r;
   const tree = (x, z, size, kind) => TREES.push({ x, z, size, kind, tint: rnd() });
 
   // homes and street trees along the town streets
@@ -83,7 +83,7 @@ export function build(SITES, toLocal) {
   for (let i = 0; i < 90; i++) { const p = i < 60 ? T(1120 + (rnd() - 0.5) * 90, -1330 + (rnd() - 0.5) * 80) : T(-1270 + rnd() * 60, -1190 + (rnd() - 0.5) * 60); if (nearestRoad(p.x, p.z).over > 9 && lineGap(RAIL, p.x, p.z) > (i < 60 && p.x > TOWN.x + 1105 ? 0 : 5)) tree(p.x, p.z, 1 + rnd() * 0.5, 'elm'); }
 
   // farmsteads between the towns
-  for (const [x, z, h] of [[880, -70, 0], [1250, 75, N], [1640, -80, 0], [1960, 85, N], [560, -1400, 0], [1240, -1290, 0], [1560, -880, 0.6], [-420, -1330, 0], [900, 290, N], [1180, 900, W], [860, 1080, E], [1090, 1700, E], [1560, 1640, W], [-560, -700, 1.2], [1330, -560, 0.3]]) {
+  for (const [x, z, h] of [[1010, -70, 0], [1250, 75, N], [1640, -80, 0], [1960, 85, N], [560, -1400, 0], [1240, -1290, 0], [1560, -880, 0.6], [-420, -1330, 0], [900, 290, N], [1180, 900, W], [860, 1080, E], [1090, 1700, E], [1560, 1640, W], [-560, -700, 1.2], [1330, -560, 0.3]]) {
     const p = T(x, z); if (nearestRoad(p.x, p.z).over < 24) continue;
     FARMS.push({ ...p, h }); const at = (a, b) => ({ x: p.x + a * Math.cos(h) + b * Math.sin(h), z: p.z - a * Math.sin(h) + b * Math.cos(h) });
     let q = at(0, 0); block(q.x, q.z, h, 11, 15); q = at(11, -4); block(q.x, q.z, h, 5, 5); q = at(-17, 6); block(q.x, q.z, h, 10, 9);

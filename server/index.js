@@ -3,9 +3,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MOST, freshBoard, keepHeld, leaves, named, nextLoad, otherBay, payFor, shares, tidy, towTrailer } from '../public/loads.js';
 import { START } from '../public/clock.js';
-import { SITES as DEPOTS, PLACES, parkSpot, toWorld } from '../public/sim.js';
+import { ALL as DEPOTS, PLACES, parkSpot, toWorld } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 5, APP = 10, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 11, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -96,14 +96,14 @@ export class Company extends DurableObject {
   // A load held for a driver's next pickup stays on its board with by: the driver's id. One each.
   letGo(d) { for (const board of Object.values(this.c.offers)) for (const o of board) if (o.by === d.id) delete o.by; }
 
-  /* ---------- parked trailers: { id, x, z, h, job, legs, paint }. legs: meters each driver has hauled the load so far ---------- */
+  /* ---------- parked trailers: { id, x, z, h, job, legs, paint, grain }. grain: a grain trailer. legs: meters each driver has hauled the load so far ---------- */
   trailers() { return this.c.trailers ||= []; }
   trucks(but) { const on = this.online(); return this.c.drivers.filter(d => d !== but && d.pos && on.includes(d.id)).map(d => ({ x: d.pos[0], z: d.pos[1], h: d.pos[2], th: d.pos[3], solo: !!d.solo })); }
-  park(d, at, job, legs) { this.c.parked = (this.c.parked || 0) + 1; const r = { id: 't' + this.c.parked, x: at.x, z: at.z, h: at.h, job, legs: legs || {}, paint: d.paint }; this.trailers().push(r); return r; }
+  park(d, at, job, legs, grain) { this.c.parked = (this.c.parked || 0) + 1; const r = { id: 't' + this.c.parked, x: at.x, z: at.z, h: at.h, job, legs: legs || {}, paint: d.paint, ...(grain ? { grain: true } : {}) }; this.trailers().push(r); return r; }
   clean() { const now = this.trailers(), kept = tidy(now, this.trucks()); if (kept.length === now.length) return false; this.c.trailers = kept; return true; }
   legsOf(d) { const l = { ...d.legs }; l[d.id] = (l[d.id] || 0) + Math.max(0, (d.odo || 0) - (d.since ?? d.odo ?? 0)); return l; }
-  haul(d, job, legs) { d.job = job; d.used = job?.used || 0; d.legs = legs || {}; d.since = d.odo || 0; d.aim = null; }
-  bayFor(job, d) { // keep the trucks and any trailer left in a bay apart
+  haul(d, job, legs) { d.job = job; if (job) d.grain = job.kind === 'corn'; d.used = job?.used || 0; d.legs = legs || {}; d.since = d.odo || 0; d.aim = null; }
+  bayFor(job, d) { if (job.kind === 'corn') return; // keep the trucks and any trailer left in a bay apart
     const taken = [...this.c.drivers.filter(o => o !== d).map(o => o.job ? [o.job.to, o.job.bay] : [o.at, o.bay]), ...this.trailers().filter(r => r.job && r.job !== job).map(r => [r.job.to, r.job.bay])].filter(q => q[0] === job.to).map(q => q[1]);
     const free = otherBay(job.bay); if (taken.includes(job.bay) && !taken.includes(free)) job.bay = free;
   }
@@ -162,7 +162,7 @@ export class Company extends DurableObject {
       }
       const { by, ...job } = board[i]; board.splice(i, 1); board.push(nextLoad(d.at, board, this.c.n++));
       this.bayFor(job, d);
-      if (spot) d.aim = this.park(d, spot, { ...job, health: 100 }).id; else this.haul(d, job); await this.save(); this.tellAll();
+      if (spot) d.aim = this.park(d, spot, { ...job, health: 100 }, null, job.kind === 'corn').id; else this.haul(d, job); await this.save(); this.tellAll();
     } else if (m.t === 'hold') { // the next pickup, from any depot. No id: let it go.
       const o = m.id && SITES.includes(m.from) ? this.c.offers[m.from].find(q => q.id === m.id) : null;
       if (m.id && !o) return no('That load was just taken. Pick another.'); if (o?.by && o.by !== d.id) return no('That load is held by your teammate. Pick another.');
@@ -171,16 +171,17 @@ export class Company extends DurableObject {
       d.spot = [m.x, m.z].every(Number.isFinite) ? { x: whole(m.x, -1e4, 1e4), z: whole(m.z, -1e4, 1e4) } : null; await this.save(); this.tellAll();
     } else if (m.t === 'unhitch') {
       if (d.solo || ![m.x, m.z, m.h].every(Number.isFinite)) return state();
-      miles(); const r = this.park(d, m, d.job && { ...d.job, health: whole(m.health, 20, 100), used: whole(m.used, 0, 1e6) }, d.job ? this.legsOf(d) : {}); Object.assign(d, { job: null, legs: {}, solo: true, aim: r.job ? r.id : null }); this.clean(); await this.save(); this.tellAll();
+      miles(); const r = this.park(d, m, d.job && { ...d.job, health: whole(m.health, 20, 100), used: whole(m.used, 0, 1e6), ...(m.full && d.job.kind === 'corn' ? { full: true } : {}) }, d.job ? this.legsOf(d) : {}, d.grain); Object.assign(d, { job: null, legs: {}, solo: true, grain: false, aim: r.job ? r.id : null }); this.clean(); await this.save(); this.tellAll();
     } else if (m.t === 'hitch') {
       const r = this.trailers().find(q => q.id === m.id); if (!d.solo) return state(); if (!r) return no('That trailer is gone.');
-      miles(); this.c.trailers = this.trailers().filter(q => q !== r); d.solo = false; if (r.job) { this.bayFor(r.job, d); if (d.pos) d.pos[8] = r.job.health; } this.haul(d, r.job, r.legs); if (d.pos) d.pos[3] = r.h; await this.save(); this.tellAll();
+      miles(); this.c.trailers = this.trailers().filter(q => q !== r); d.solo = false; if (r.job) { this.bayFor(r.job, d); if (d.pos) d.pos[8] = r.job.health; } this.haul(d, r.job, r.legs); d.grain = !!r.grain; if (d.pos) d.pos[3] = r.h; await this.save(); this.tellAll();
+    } else if (m.t === 'fill') { if (d.job?.kind === 'corn' && d.job.id === m.id && !d.job.full) { d.job.full = true; await this.save(); this.tellAll(); } // the grain trailer has been filled
     } else if (m.t === 'towtrailer') {
       const r = this.trailers().find(q => q.id === m.id); if (!r) return no('That trailer is gone.');
       if (!towTrailer(r, this.trailers(), this.trucks())) return no('Every yard is full right now.'); this.clean(); await this.save(); this.tellAll();
     } else if (m.t === 'at') { if (!d.job && SITES.includes(m.id) && m.id !== d.at) { d.at = m.id; d.bay = null; await this.save(); this.tellAll(); }
     } else if (m.t === 'deliver') {
-      if (d.job && d.job.id === m.id) { // paid once: the job is gone after this
+      if (d.job && d.job.id === m.id && (d.job.kind !== 'corn' || d.job.full || m.full)) { // paid once: the job is gone after this
         const dock = { side: Number(m.side) || 0, angle: Number(m.angle) || 0 }, p = payFor(d.job, whole(m.health, 20, 100), dock, Number.isFinite(m.used) ? whole(m.used, 0, 1e6) : d.used);
         miles(); const part = shares(this.legsOf(d), d.id, p.total), help = this.c.drivers.filter(o => o !== d && part[o.id] !== undefined); part[d.id] = p.total - help.reduce((a, o) => a + part[o.id], 0);
         this.c.money += p.total; this.c.runs++; for (const o of [d, ...help]) { o.runs++; o.earned += part[o.id]; }

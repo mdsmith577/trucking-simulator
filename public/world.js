@@ -30,6 +30,10 @@ class Spot {
     else { L.quad(q(-a - e, -0.2, b + e), q(a + e, -0.2, b + e), q(a + e, rise, 0), q(-a - e, rise, 0), color); L.quad(q(a + e, -0.2, -b - e), q(-a - e, -0.2, -b - e), q(-a - e, rise, 0), q(a + e, rise, 0), color); L.tri(q(a, 0, b), q(a, 0, -b), q(a, rise, 0), wall); L.tri(q(-a, 0, -b), q(-a, 0, b), q(-a, rise, 0), wall); }
   }
   tube(x, y, z, r1, r2, h, n, color, cap = color) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, q = (t, r, j) => this.p(x + Math.sin(t) * r, y + j, z + Math.cos(t) * r); if (r2 > 0.01) { this.l.quad(q(a, r1, 0), q(b, r1, 0), q(b, r2, h), q(a, r2, h), color); this.l.tri(q(a, r2, h), q(b, r2, h), this.p(x, y + h, z), cap); } else this.l.tri(q(a, r1, 0), q(b, r1, 0), this.p(x, y + h, z), color); } }
+  pipe(a, b, r, color, n = 6) { // a straight pipe between two points
+    const d = [0, 1, 2].map(i => b[i] - a[i]), l = Math.hypot(...d), u = Math.abs(d[1]) > l * 0.9 ? [1, 0, 0] : [0, 1, 0], cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], unit = v => { const k = Math.hypot(...v); return v.map(q => q / k); }, s = unit(cross(d, u)), t = unit(cross(s, d));
+    const at = (o, i) => { const k = i / n * Math.PI * 2; return this.p(...o.map((v, j) => v + (s[j] * Math.cos(k) + t[j] * Math.sin(k)) * r)); }; for (let i = 0; i < n; i++) this.l.quad(at(a, i), at(a, i + 1), at(b, i + 1), at(b, i), color);
+  }
   flat(x, z, w, d, color, y = 0.05) { this.l.quad(this.p(x - w / 2, y, z + d / 2), this.p(x + w / 2, y, z + d / 2), this.p(x + w / 2, y, z - d / 2), this.p(x - w / 2, y, z - d / 2), color); }
   oval(x, z, w, d, color, y) { for (let i = 0; i < 20; i++) { const q = k => this.p(x + Math.sin(k / 10 * Math.PI) * w / 2, y, z + Math.cos(k / 10 * Math.PI) * d / 2); this.l.tri(this.p(x, y, z), q(i), q(i + 1), color); } }
 }
@@ -43,6 +47,7 @@ export function buildWorld(scene, S, text) {
     for (let x = -3900; x < -620; x += 190) for (let z = -2100; z < 1000; z += 160) { const cx = x + 95 - TOWN.x, cz = z + 80 - TOWN.z; if (cx > -420 && cx < 720 && cz > -1020 && cz < 560) continue; at(fields, { x: x + 95, z: z + 80 }).flat(0, 0, 184, 154, crops[Math.floor(rnd() * 7)], 0.03); }
     const a = (x, z, w, d, c) => at(fields, { x, z }).flat(0, 0, w, d, c, 0.03); a(-190, -80, 210, 130, 0xd9bf62); a(40, -110, 170, 110, 0xc4a94f); a(190, 90, 190, 120, 0xb7c46a); a(-250, 130, 160, 130, 0xd2b75a); a(40, 90, 150, 90, 0x86a552);
     for (let x = -2900; x < 200; x += 190) for (let z = 1000; z < 3200; z += 160) if (x < -1100 || z > 1100) at(fields, { x: x + 95, z: z + 80 }).flat(0, 0, 184, 154, crops[Math.floor(rnd() * 7)], 0.03);
+    for (let x = -330; x < 900; x += 190) for (let z = 2440; z < 3500; z += 160) if (x > 180 || z >= 3200) at(fields, { x: x + 95, z: z + 80 }).flat(0, 0, 184, 154, crops[Math.floor(rnd() * 7)], 0.03);
     a(TOWN.x + 150, TOWN.z - 230, 1130, 1570, 0x8db364); a(TOWN.x + 780, TOWN.z + 70, 250, 300, 0x8db364); a(TOWN.x + 2060, TOWN.z + 2440, 990, 960, 0x86ad5c); }
   { const p = S.SITES.find(s => s.id === 'port'), q = S.toWorld(p, 0, 420); at(water, { ...q, h: p.h }).flat(0, 0, 1500, 560, 0x4d9db5, 0.04); }
 
@@ -101,6 +106,29 @@ export function buildWorld(scene, S, text) {
   { const f = at(solid, P.elevator), c = 0xe3e0d6; for (let z = -16; z <= 16; z += 8) for (const x of [-4, 4]) f.tube(x, 0, z, 4, 4, 22, 12, c, 0xcfcabc); f.box(0, 22, 0, 9, 4, 40, 0xd6d2c6); f.box(0, 0, 0, 8, 31, 9, 0xd6d2c6); f.box(9, 0, 10, 6, 5, 12, 0xb9bec0); text('PRINCETON', P.elevator, 0, 27.6, 4.56, 8, 2.4, '#d6d2c6', '#8a3f36'); }
   { const f = at(solid, P.tower), c = 0xf0f2f0; for (const x of [-3.4, 3.4]) for (const z of [-3.4, 3.4]) f.box(x, 0, z, 0.5, 20, 0.5, 0xb9c4c8); f.tube(0, 0, 0, 0.8, 0.8, 20, 8, 0xc9d2d4); f.tube(0, 19, 0, 1.5, 6, 3, 14, c); f.tube(0, 22, 0, 6, 6, 5, 14, c); f.tube(0, 27, 0, 6, 0.01, 3, 14, 0xd4dcdc); for (let i = 0; i < 4; i++) text('PRINCETON', { ...P.tower, h: i * Math.PI / 2 }, 0, 24.5, 6.1, 8.4, 2, '#f0f2f0', '#26405e'); }
   { const g = at(pads, P.park), f = at(solid, P.park); g.flat(0, 0, 176, 128, 0x7fae5c, 0.055); g.flat(-48, 10, 44, 60, 0x4e8fa0, 0.06); for (const x of [-60, -48, -36]) at(lines, P.park).flat(x, 10, 0.3, 56, 0xf4f4ee, 0.1); g.oval(38, 8, 74, 74, 0xc79a6b, 0.06); g.oval(38, 14, 62, 60, 0x6fa552, 0.065); f.box(0, 3, -36, 12, 0.3, 8, 0x7a4a3c); for (const x of [-5.4, 5.4]) for (const z of [-3.5, 3.5]) f.box(x, 0, z - 36, 0.3, 3, 0.3, 0xf4f4ee); sign(['ZEARING PARK'], S.toWorld(P.park, 0, -58), Math.PI, 7, 1.4, 1, '#6b4a2f'); }
+
+  /* the farm elevator on US 6 */
+  const face = (s, x, z) => ({ ...S.toWorld(s, x, z), h: s.h + Math.PI }), lanes = (s, lot) => { at(pads, s).flat(0, s.d / 2, s.w * 2 - 4, s.d - 2, lot, 0.055); const g = at(road, s); for (const x of [-38, 38]) g.flat(x, 24, 12, 50, 0x7d8183, 0.07); g.flat(0, S.LANE, 88, 11.5, 0x7d8183, 0.07); };
+  { const s = S.THRU[0], f = at(solid, s), tin = 0xc9d0d3, roof = 0xaeb7ba, wall = 0xdcd8cb; lanes(s, 0xb7ab90);
+    for (const [x, z, r, h] of [[-39, 67, 8.6, 17], [-20, 67, 8.6, 17], [20, 67, 8.6, 17], [39, 67, 8.6, 17], [-30, 87, 8.4, 23], [30, 87, 8.4, 23]]) { f.tube(x, 0, z, r + 0.4, r + 0.4, 0.8, 18, 0x9a968a); for (let y = 0; y < h; y += h / 6) { f.tube(x, y + 0.8, z, r, r, h / 6 - 0.3, 18, tin); f.tube(x, y + 0.5 + h / 6, z, r + 0.12, r + 0.12, 0.3, 18, roof); } f.tube(x, h + 0.8, z, r + 0.3, 1.2, 4.2, 18, roof); f.box(x, h + 4.8, z, 2, 1.2, 2, 0x8f989b); f.pipe([0, 36, z > 80 ? 82 : 68], [x, h + 5.4, z], 0.45, 0x8f989b); }
+    f.box(0, 0, 70, 11, 34, 14, wall, 0xb8b3a5); f.box(0, 34, 72, 8, 7, 9, wall, 0x7a4a3c); for (const y of [36.5, 38.8]) for (const x of [-2.4, 0, 2.4]) f.box(x, y, 67.45, 1.1, 1.3, 0.12, 0x35505e); f.box(0, 0, 62.9, 4, 5, 0.2, 0x7a4a3c);
+    text(['HOMESTEAD'], face(s, 0, 62.9), 0, 29.5, 0, 10.4, 2.6, '#dcd8cb', '#7a2f22'); text(['FARM', 'ELEVATOR'], face(s, 0, 62.9), 0, 25, 0, 8.4, 4.6, '#dcd8cb', '#7a2f22');
+    for (const z of [38.6, 49.4]) f.box(0, 0, z, 0.8, 9, 0.8, 0xe0a51f); f.box(0, 8.6, 44, 0.8, 0.8, 11.6, 0xe0a51f); f.pipe([0, 24, 63], [0, 9.6, 44.6], 0.6, 0x8f989b, 8); f.tube(0, 6.6, 44, 0.42, 0.75, 3.2, 8, 0x6d7679);
+    f.box(-23.5, 0, 23, 6, 3.2, 7, 0xf3efe4); f.roof(-23.5, 3.2, 23, 6, 7, 1.6, 0x7a4a3c, 0xf3efe4); f.box(-23.5, 1.2, 19.45, 3, 1.3, 0.1, 0x35505e); f.box(-20.45, 0.2, 23, 0.1, 2.2, 1.1, 0x5b3a2c); text(['SCALE'], face(s, -23.5, 19.4), 0, 2.85, 0, 3, 0.6, '#7a2f22', '#ffffff');
+    sign(['HOMESTEAD', 'FARM ELEVATOR'], S.toWorld(s, 0, 7), s.h + Math.PI, 10, 3.4, 1.4, '#7a4a1f'); }
+  /* the ethanol plant by the river at Hennepin */
+  { const s = S.THRU[1], f = at(solid, s), steel = 0xd2d9dc, gray2 = 0x9aa5aa, blue = 0x1f5f8a, white = 0xeef1f0; lanes(s, 0xaaaea9); at(water, s).flat(0, 215, 1500, 170, 0x4d8fa0, 0.05);
+    for (const z of [38, 50]) f.box(0, 0, z, 18, 1.3, 0.8, 0xe0a51f); at(lines, s).flat(0, S.LANE, 12, 4, 0x2f3437, 0.1); for (let x = -5.6; x <= 5.6; x += 0.8) at(lines, s).flat(x, S.LANE, 0.22, 4, 0x868f92, 0.12);
+    for (const x of [-9, 9]) { for (const z of [37.4, 50.6]) f.box(x, 0, z, 0.6, 7, 0.6, blue); f.box(x, 6.6, 44, 0.7, 0.9, 13.8, blue); }
+    for (const x of [-50, -31]) { f.tube(x, 0, 71, 9, 9, 32, 20, 0xdedacd); f.box(x, 32, 71, 5, 3, 5, 0xc9c4b5); } f.box(-40.5, 33.4, 71, 24, 2, 2.4, gray2); f.pipe([-31, 34.5, 71], [-9, 15, 79], 0.6, gray2);
+    f.box(-4, 0, 86, 26, 15, 22, white, 0xc4cac9); f.box(-4, 12.4, 74.95, 26.1, 1.6, 0.2, blue); for (const y of [2, 6.4]) for (let x = -14; x <= 6; x += 4) f.box(x, y, 74.95, 2.4, 1.6, 0.12, 0x35505e); text(['BARON ETHANOL'], face(s, -4, 74.9), 0, 10.4, 0, 20, 2.6, '#eef1f0', '#1f5f8a');
+    for (const x of [16, 28, 40]) { f.tube(x, 1.6, 67, 5, 5, 12, 16, steel); f.tube(x, 13.6, 67, 5, 0.6, 2.2, 16, gray2); for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) f.box(x + a, 0, 67 + b, 0.5, 1.8, 0.5, 0x6d7679); } f.box(28, 14.6, 67, 26, 0.6, 1.4, 0xe0a51f);
+    for (const [x, h, r] of [[16, 40, 1.7], [22, 34, 1.4], [28, 27, 1.9]]) { f.tube(x, 0, 80, r, r, h, 12, steel); for (let y = 6; y < h; y += 7) f.tube(x, y, 80, r + 0.8, r + 0.8, 0.4, 12, 0xe0a51f); f.pipe([x, h - 1, 80], [x + 6, h - 8, 80], 0.35, gray2); }
+    f.tube(47, 0, 78, 1.8, 1.3, 43, 12, 0xd9d5c8); for (const y of [33, 38]) f.tube(47, y, 78, 1.62, 1.56, 2.4, 12, 0xb5432f); f.box(47, 0, 84, 14, 9, 9, 0xb9c1c3);
+    for (const x of [18, 38]) { f.tube(x, 0, 98, 8.6, 8.6, 8, 20, white); f.tube(x, 8, 98, 8.6, 1, 1.8, 20, 0xd5dad9); } text(['ETHANOL'], face(s, 38, 89.3), 0, 4.6, 0, 7, 1.6, '#eef1f0', '#1f5f8a');
+    f.box(24, 0, 23, 7, 3.4, 7, white); f.box(24, 3.4, 23, 8, 0.4, 8, blue); f.box(24, 1.3, 19.45, 4, 1.4, 0.1, 0x35505e); text(['SCALE'], face(s, 24, 19.4), 0, 3, 0, 3, 0.6, '#1f5f8a', '#ffffff');
+    for (const x of [-44, 6]) { f.box(x, -0.2, 143, 44, 2.6, 10, 0x7a3f30, 0x5b3026); f.box(x, 2.4, 143, 38, 0.9, 7, 0xb9c1c3); } f.box(-14, 0, 127, 3, 8, 3, gray2); f.pipe([-31, 30, 80], [-14, 8, 127], 0.7, gray2);
+    sign(['BARON ETHANOL', 'Hennepin'], S.toWorld(s, 0, 7), s.h + Math.PI, 11, 3.6, 1.4, '#1f5f8a'); sign(['Welcome to', 'HENNEPIN'], { x: TOWN.x + 2700, z: TOWN.z + 2885 }, 0.95 + Math.PI, 8, 4, 1.4); }
 
   /* rail crossing on Main Street */
   { const z = C.RAIL[3].z; for (const [x, dz, h] of [[-9.5, 9, 0], [9.5, -9, Math.PI]]) { const f = at(solid, { x: TOWN.x + x, z: z + dz, h }); f.box(0, 0, 0, 0.25, 4.4, 0.25, 0xcfd6da); f.box(0, 3.4, 0.2, 2.6, 0.4, 0.1, 0xf4f4ee); f.box(0, 2.6, 0.2, 0.4, 2, 0.1, 0xf4f4ee); for (const k of [-0.8, 0.8]) f.tube(k, 2.1, 0.1, 0.35, 0.35, 0.5, 8, 0xc8322b); f.box(1.2, 1, 0, 0.4, 6.5, 0.3, 0xf4f4ee); }

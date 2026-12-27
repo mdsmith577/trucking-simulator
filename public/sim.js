@@ -24,12 +24,19 @@ export const SITES = [
   town('grain', 'Prairie Grain Elevator', -36, -972, false, 0xc08a2e), town('dist', 'I-80 Freight Center', -104, -1228, true, 0x4a5d8a), town('market', 'Main Street Market', 103, 146, true, 0x8a3f36),
   town('timber', 'Timber Ridge Supply', 2083, 2383, false, 0x5d7a3a),
 ];
+// Drive-through places for corn: the elevator fills, the plant takes the dump. The lane runs along the building, z = LANE in the yard, with the spout or grate at x = 0.
+// w and d: half the width and the depth of the yard. boxes: what is solid in it, like BOXES. Names here are made up.
+export const LANE = 44, THRU = [
+  { id: 'farm', name: 'Homestead Farm Elevator', place: 'Princeton', x: TOWN.x + 830, z: TOWN.z, h: Math.PI, color: 0x8a6a1f, thru: true, w: 60, d: 100, boxes: [[-0.6, 0.6, 38, 39.2], [-0.6, 0.6, 48.8, 50], [-49, 49, 57, 97], [-27, -20, 19, 27]] },
+  { id: 'plant', name: 'Baron Ethanol', place: 'Hennepin', x: TOWN.x + 3140, z: TOWN.z + 3010, h: 0, color: 0x1f5f8a, thru: true, w: 70, d: 110, boxes: [[-9, 9, 37.6, 38.4], [-9, 9, 49.6, 50.4], [-62, 62, 59, 108], [20, 28, 19, 27]] },
+];
+export const ALL = [...SITES, ...THRU];
 export const BAYS = [-18, -6, 6, 18];
 // Where a trailer can be left: the four bays, then the painted spots on both sides of the building. back: where its rear end belongs.
 export const SPOT = 4, PLACES = [...BAYS.map(x => ({ x, back: DOCK_Z })), { x: 36, back: 82 }, { x: -36, back: 82 }];
 export const toWorld = (s, x, z) => ({ x: s.x + x * Math.cos(s.h) + z * Math.sin(s.h), z: s.z - x * Math.sin(s.h) + z * Math.cos(s.h) });
 export const toLocal = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return { x: dx * Math.cos(s.h) - dz * Math.sin(s.h), z: dx * Math.sin(s.h) + dz * Math.cos(s.h) }; };
-for (const s of SITES) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
+for (const s of ALL) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
 
 // Solid boxes inside a depot: [minX, maxX, minZ, maxZ]
 export const BOXES = [
@@ -39,14 +46,14 @@ export const BOXES = [
   [-39, -35, 14, 19],                    // gatehouse
   [34.4, 37.6, 83.2, 83.7], [-37.6, -34.4, 83.2, 83.7], // concrete stops behind the painted spots
 ];
-export const inYard = (x, z) => { for (const s of SITES) { const p = toLocal(s, x, z); if (Math.abs(p.x) < 42 && p.z > -2 && p.z < 88) return s; } return null; };
+export const inYard = (x, z) => { for (const s of ALL) { const p = toLocal(s, x, z); if (Math.abs(p.x) < (s.w || 42) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
 
 let ready = false; // scenery is only worked out when a truck needs it, so the server starts fast
-export const scenery = () => { if (!ready) { ready = true; Scene.build(SITES, toLocal); } return Scene; };
+export const scenery = () => { if (!ready) { ready = true; Scene.build(ALL, toLocal); } return Scene; };
 
 /* ---------- truck ---------- */
 export function newTruck(siteId = 'home', lane = 0) {
-  const s = SITES.find(q => q.id === siteId), p = toWorld(s, lane, 38), h = wrap(s.h + Math.PI);
+  const s = ALL.find(q => q.id === siteId), p = toWorld(s, s.thru ? 44 : lane, s.thru ? 22 : 38), h = wrap(s.h + Math.PI);
   return { x: p.x, z: p.z, h, th: h, v: 0, steer: 0, gear: 1, load: 0.6 };
 }
 export const trailerAt = (t, along, side = 0) => ({
@@ -66,9 +73,9 @@ const trailerPoints = t => t.solo ? [] : [
 export function hits(t) {
   scenery();
   for (const [pts, up] of [[cabPoints(t), deck(t.x, t.z, t.h) > 1], [trailerPoints(t), deck(t.x, t.z, t.th) > 1]]) for (const p of pts) {
-    if (p.x < -3620 || p.x > 770 || p.z < -1880 || p.z > 2930) return 'edge';
+    if (p.x < -3620 || p.x > 770 || p.z < -1880 || p.z > (p.x > -300 ? 3190 : 2930)) return 'edge';
     const s = inYard(p.x, p.z);
-    if (s) { const q = toLocal(s, p.x, p.z); for (const b of BOXES) if (q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]) return 'building'; }
+    if (s) { const q = toLocal(s, p.x, p.z); for (const b of s.boxes || BOXES) if (q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]) return 'building'; }
     const hit = Scene.solidAt(p.x, p.z, up); if (hit) return hit;
     if (Scene.treeAt(p.x, p.z)) return 'tree';
   }
@@ -107,10 +114,10 @@ const touches = (t, old, parked, skip) => parked.some(r => {
 // A free place in a depot's yard to park a trailer, nose toward the road, beside the docks.
 const SPOTS = [26.5, -26.5, 31, -31];
 export function parkSpot(s, parked, trucks = []) {
-  const all = SPOTS.map(x => ({ ...toWorld(s, x, 46), h: wrap(s.h + Math.PI) })).filter(q => !parked.some(r => overlap(asParked(q), asParked(r))));
+  const all = (s.thru ? [-9, 9] : SPOTS).map(x => ({ ...toWorld(s, x, s.thru ? 17 : 46), h: wrap(s.h + Math.PI) })).filter(q => !parked.some(r => overlap(asParked(q), asParked(r))));
   return all.find(q => !trucks.some(t => Math.hypot(t.x - q.x, t.z - q.z) < 11 || overlap(asParked(q), t))) || null;
 }
-export const nearestSite = (x, z) => SITES.reduce((a, s) => Math.hypot(s.ix - x, s.iz - z) < Math.hypot(a.ix - x, a.iz - z) ? s : a);
+export const nearestSite = (x, z) => ALL.reduce((a, s) => Math.hypot(s.ix - x, s.iz - z) < Math.hypot(a.ix - x, a.iz - z) ? s : a);
 // A parked trailer as a place the directions can lead to.
 export function placeOf(r) { const n = nearestRoad(r.x, r.z); return { id: `trailer ${r.id} ${Math.round(r.x)} ${Math.round(r.z)}`, e: n.e, off: n.off, ix: r.x, iz: r.z }; }
 
@@ -184,6 +191,11 @@ export function dockState(t, s, bay) {
   const p = trailerAt(t, -TRAILER_REAR), q = toLocal(s, p.x, p.z), { x, back } = PLACES[bay], park = bay >= SPOT;
   const side = q.x - x, gap = back - q.z, angle = wrap(t.th - s.h - Math.PI) * 180 / Math.PI;
   return { side, gap, angle, ok: Math.abs(side) < (park ? 0.9 : 1.1) && Math.abs(angle) < 7 && gap < 1.1 && gap > (park ? -1.1 : -0.2) };
+}
+// Under the spout or over the grate. go: meters still to roll forward, side: off the middle of the lane.
+export function chute(t, s) {
+  const c = trailerAt(t, -5.5), p = toLocal(s, c.x, c.z), h = wrap(t.th - s.h), side = p.z - LANE, go = -p.x * (Math.sin(h) < 0 ? -1 : 1), lined = Math.abs(side) < 1.8 && Math.abs(Math.cos(h)) < 0.22;
+  return { go, side, lined, ok: lined && Math.abs(go) < 2.6 };
 }
 // The trailers standing close to the bay of a squeeze delivery. They are there on every phone while somebody hauls that load.
 export function props(job) {

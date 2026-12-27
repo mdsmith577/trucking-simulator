@@ -10,12 +10,12 @@ const CARGO = {
   timber: ['Firewood', 'Roof trusses', 'Landscape stone', 'Log siding'],
 };
 export const named = cargo => cargo === 'Empty trailer' ? 'an empty trailer' : cargo.toLowerCase();
-export const siteOf = id => S.SITES.find(s => s.id === id);
-// How a load ends. reload: dock, unload and keep the trailer. drop: back in and leave the trailer. empty: the same, with nothing in it.
+export const siteOf = id => S.ALL.find(s => s.id === id);
+// How a load ends. corn: filled at the elevator and dumped at the plant, both drive-through. reload: dock, unload and keep the trailer. drop: back in and leave the trailer. empty: the same, with nothing in it.
 // Loads from before this have no kind and work like reload.
 export const leaves = j => j.kind === 'drop' || j.kind === 'empty';
 /* ---------- the mix on a board: one load for each role, easy ones first ---------- */
-export const ROLES = ['easy', 'empty', 'plain', 'rush', 'special', 'hard'];
+export const ROLES = ['easy', 'empty', 'corn', 'plain', 'rush', 'special', 'hard'], DOCK_ROLES = ROLES.filter(r => r !== 'corn');
 // type: what is special about the cargo. rate: pay compared with a plain load.
 export const TYPES = {
   fragile: { name: 'Fragile', note: 'Bumps cost double. 15% extra with no damage.', rate: 1.15, cargo: ['Wedding cakes', 'Window glass', 'Grandfather clocks', 'Chandeliers', 'Fresh eggs'] },
@@ -29,8 +29,16 @@ export const HARD = {
   spot: { name: 'Hard: tight parking spot', note: 'Leave the trailer in the painted spot beside the building.', rate: 1.3 },
   blind: { name: 'Hard: blind side', note: 'Stop in the yellow box, then back in from there. No overhead view.', rate: 1.4 },
 };
+// A corn haul: from the board to the elevator with an empty grain trailer, then on to the plant. full: it has been filled.
+function cornLoad(from, n) {
+  const f = siteOf('farm'), p = siteOf('plant'), dist = (from === 'farm' ? 0 : S.roadBetween(siteOf(from), f)) + S.roadBetween(f, p);
+  return { id: `${from}-${n}`, from, to: 'plant', role: 'corn', kind: 'corn', cargo: 'Corn', bay: 0, pay: Math.round((350 + dist * 0.55 + n * 37 % 90) / 10) * 10, weight: 38 + n % 5, dist: Math.round(dist), par: Math.round((100 + dist / 14) / 5) * 5 };
+}
+export const goalOf = j => siteOf(j.kind === 'corn' && !j.full ? 'farm' : j.to); // where to drive now
+export const isLoaded = j => !!j && (j.kind !== 'corn' || !!j.full);
 const pickBy = (list, n, salt) => list[((n * 2654435761 + salt * 40503) >>> 9) % list.length];
 export function makeLoad(from, to, n, role = 'easy') {
+  if (role === 'corn') return cornLoad(from, n);
   const dist = S.roadBetween(siteOf(from), siteOf(to)), at = S.SITES.findIndex(s => s.id === from), empty = role === 'empty';
   const type = role === 'special' ? pickBy(Object.keys(TYPES), n, at) : null, hard = role === 'hard' ? pickBy(Object.keys(HARD), n, at + 9) : null, list = type ? TYPES[type].cargo : CARGO[from];
   const kind = empty ? 'empty' : role === 'plain' || hard === 'spot' ? 'drop' : 'reload', rate = (empty ? 0.55 : kind === 'drop' ? 1.15 : 1) * (TYPES[type]?.rate || 1) * (HARD[hard]?.rate || 1);
@@ -51,17 +59,17 @@ export const earlyLeft = (job, used) => job.par ? Math.min(1, Math.max(0, (job.p
 export const frozen = (job, used) => job.type === 'frozen' ? Math.round(100 - 40 * Math.min(1, Math.max(0, used / job.par - 0.5) / 1.5)) : 100;
 // used: seconds the load has been hauled. It only counts while the driver with the load is driving.
 export function payFor(job, health, dock, used = 0) {
-  const grade = S.gradeDock(dock), part = (n, of = job.pay) => Math.round(of * n), lost = part((100 - health) / 100), thaw = part((100 - frozen(job, used)) / 100);
+  const grade = job.kind === 'corn' ? { name: 'Dumped and done', bonus: 0 } : S.gradeDock(dock), part = (n, of = job.pay) => Math.round(of * n), lost = part((100 - health) / 100), thaw = part((100 - frozen(job, used)) / 100);
   const early = part(0.2 * earlyLeft(job, used)), rush = job.rush && used <= job.par ? job.rush : 0, care = job.type === 'fragile' && health === 100 ? part(0.15) : 0;
   return { grade, lost, thaw, early, rush, care, late: !!job.rush && !rush, total: Math.max(0, job.pay - lost - thaw) + early + rush + care + grade.bonus };
 }
 export const label = s => s.place ? `${s.name}, ${s.place}` : s.name;
-// Six loads for a depot's board, one for each role and each to a different place.
-export const freshBoard = (from, n) => { const to = others(from); return ROLES.map((role, i) => makeLoad(from, to[(n + i) % to.length], n + i, role)); };
+// Seven loads for a depot's board, one for each role and each to a different place. The elevator and the plant only have corn.
+export const freshBoard = (from, n) => { const to = others(from), corn = cornLoad(from, n + 6); return siteOf(from).thru ? [corn] : [...DOCK_ROLES.map((role, i) => makeLoad(from, to[(n + i) % to.length], n + i, role)), corn]; };
 // Fills the gap on a board with the role that is missing. No more than two loads go to the same place.
-export const nextLoad = (from, board, n) => { const free = others(from).filter(id => board.filter(o => o.to === id).length < 2); return makeLoad(from, pickBy(free, n, 3), n, ROLES.find(r => !board.some(o => o.role === r)) || 'easy'); };
+export const nextLoad = (from, board, n) => { const free = others(from).filter(id => board.filter(o => o.to === id).length < 2); return makeLoad(from, pickBy(free, n, 3), n, siteOf(from).thru ? 'corn' : ROLES.find(r => !board.some(o => o.role === r)) || 'easy'); };
 // Puts a held load back on a new board, in place of the one going to the same depot.
-export const keepHeld = (board, h) => { const i = board.findIndex(o => o.to === h.to); board[i] = { ...h, role: board[i].role }; return board; };
+export const keepHeld = (board, h) => { const i = Math.max(0, board.findIndex(o => o.to === h.to)); board[i] = { ...h, role: board[i].role }; return board; };
 // Splits the pay for a load by how far each driver hauled it. legs: { driver: meters }. The one who delivers gets any rounding, and all of it if nobody went far.
 export function shares(legs, me, total) {
   const far = Object.entries(legs).filter(([id, m]) => id === me || m >= 50), sum = far.reduce((a, [, m]) => a + m, 0), out = {}; let left = total;

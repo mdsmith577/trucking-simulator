@@ -34,6 +34,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Free driving (trailers part 2): loads at every depot from the pause screen, the map or any board; one load held per driver as the next pickup, even while hauling, with a Pick up button on arrival; no arrow or directions with nothing picked; a full map that drags, pinches and gives directions to any road, depot, trailer or teammate, with a blue marker in the 3D view; a teammate's spot on the map with Go there too.
 - Clock (clock and jobs part 1): game time and date while driving and on the pause screen, one clock per company shared by both phones, sunrise, sunset and moonlit nights with stars, lit windows and yard lights, automatic headlights with a brights button, and a teammate's lights on your phone.
 - Jobs (clock and jobs part 2, push 1): six loads on every board, one per role (easy, empty, plain, rush, special, hard); early pay; rush jobs with a countdown under the clock; fragile, frozen, extra heavy and weird loads; hard deliveries (between two trailers, a painted spot beside the building, blind side from a yellow box with no overhead view).
+- Corn hauls (clock and jobs part 2, push 2): a corn load on every board; a grain trailer with corn you can see; Homestead Farm Elevator on US 6 beside the Lovejoy home, where a spout fills the trailer in 10 seconds; IL 26 extended past Timber Ridge to Hennepin and the river; Baron Ethanol there, where the corn is dumped over a grate in 8 seconds. Both are drive-through from either side.
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
@@ -53,6 +54,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - How dragging, pinching and tapping the full map feels on an iPhone. Holding loads and sharing a spot were tested on two simulated phones only.
 - How the night looks and how smoothly it runs on an iPhone, and whether the brights button is easy to reach. The two headlight lamps are always part of the scene, so they cost a little even by day.
 - How the hard deliveries feel by thumb, and whether the target times and pay are fair. A simple test driver can do every one of them at every depot without pulling forward.
+- How the corn haul feels by thumb and how smoothly the elevator and the plant run on an iPhone.
 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
@@ -68,10 +70,10 @@ Work in this order, one or two chats per step. Mark items done here as they ship
 4. **Trailers and free driving.** Done, shipped December 26, 2026. Unhitch and drive the cab alone, faster; special camera for backing up to a hitch; empty trailers to deliver; choose the next pickup instead of starting it on leaving the dock; free drive mode; GPS to any point.
    - Part 1, trailers: done, shipped December 26, 2026. See Built.
    - Part 2, free driving: done, shipped December 26, 2026. See Built.
-5. **Clock and jobs.** In progress. Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
+5. **Clock and jobs.** Done, shipped December 26, 2026. Date and time; day and night; headlights with brights; extra pay for early delivery; challenges with a deadline; easier and harder deliveries (drop a trailer, or back in between parked trailers); more load types.
    - Part 1, clock, day and night, headlights: done, shipped December 26, 2026. See Built.
    - Part 2, push 1, jobs: done, shipped December 26, 2026. See Built.
-   - Part 2, push 2, corn hauls: next. See Corn hauls under Roadmap decisions.
+   - Part 2, push 2, corn hauls: done, shipped December 26, 2026. See Built.
 6. **Money and needs.** Gas stops; food stops; sleep and eating improve driving; repair shop; rent for the headquarters; realistic income and costs.
 7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features.
 8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
@@ -99,7 +101,7 @@ Roadmap decisions:
 - Clock (decided December 26, 2026): a full game day lasts 24 real minutes, so one real second is one game minute. Each company has its own calendar, starting Monday, March 1 at 8 AM. Nights are moonlit: clearly night, but roads and docks can be made out without lights. Headlights come on by themselves at dusk, and one button switches to brights.
 - Jobs (decided December 26, 2026): every load pays up to 20% extra for arriving early, shrinking with time, and a normal load never loses pay for being late. Rush jobs pay about 50% more and have a deadline that starts when you hitch or load up; late means losing only the rush bonus. Hard deliveries are marked on the board and pay more: back in between parked trailers, a tight painted spot in the yard away from the dock, and blind side backing. Easier loads stay on every board. New load types: fragile (bumps cost double, extra pay if undamaged), frozen (thaws, so pay drops with time), extra heavy (slower to speed up and stop, pays more) and weird loads.
 - Job numbers: full early pay up to 65% of the target time, none at the target. Damage-free fragile loads pay 15% extra. Frozen loads hold for half the target time, then thaw to 60% at most. The time on a load runs only while the driver hauling it is driving, so parking it, pausing or being away costs nothing. Hard pays 25% more between trailers, 30% for the spot, 40% for blind side.
-- Corn hauls (decided December 26, 2026): push 2 of step 5 part 2, after the jobs. Hitch an empty grain trailer, stop under an elevator's spout to fill, haul it and dump it over a grate. Both ends are drive-through, no backing up. The owner wants a big farm elevator on US 6 just east of the Lovejoy home, and the drop-off modeled on the ethanol plant he knows as Marquis Energy, which he thinks is in Hennepin (check where it is). Use made-up names in the game, like other real brands.
+- Corn hauls (decided December 26, 2026): push 2 of step 5 part 2, after the jobs. Hitch an empty grain trailer, stop under an elevator's spout to fill, haul it and dump it over a grate. Both ends are drive-through, no backing up. The owner wants a big farm elevator on US 6 just east of the Lovejoy home, and the drop-off modeled on the ethanol plant he knows as Marquis Energy, which is in Hennepin (checked), by the Illinois River. Made-up names in the game, like other real brands: Homestead Farm Elevator and Baron Ethanol. Taking a corn load at a dock swaps your trailer for a grain trailer, and a normal load swaps it back. In just the cab, it waits in the yard to be hitched. The plant's own board offers another round trip.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
 
@@ -131,6 +133,9 @@ Watch out for:
 - `G.spot` is `{ x, z }` on a road or a depot (`spotAt` in `sim.js`). The phone owns it and sends it again after reconnecting. Names are worked out on each phone. Directions go: spot, delivery, trailer to hitch, held load. In the delivery yard the bay always wins.
 - A load has `role` (its place on the board), `kind` (how it ends), and maybe `type` (special cargo), `hard`, `rush` (bonus dollars, not in `pay`; show `worth()`) and `par` (target seconds). Loads from before have none of the new ones and pay as they did.
 - `G.job.used` is seconds hauled. The phone counts it, sends it as an 11th number in the position message and with `unhitch` and `deliver`, and the server keeps it as `d.used` or on the parked trailer. Pay on the phone and the server must come from the same rounded number.
+- `S.SITES` is the seven depots with docks. `S.THRU` is the elevator and the plant, which have no bays, and `S.ALL` is both. Use `siteOf` or `S.ALL` for anything that may be a corn place. Their yards have their own size and solid boxes.
+- A corn load has `kind: 'corn'` and goes to `farm` first, then `plant`. `full` means filled, `pour` is how far the filling or dumping is. Use `goalOf(job)`, not `siteOf(job.to)`, for where to drive, and `isLoaded(job)` to ask whether there is cargo to damage. The phone tells the server with `fill`, and again after reconnecting.
+- `grain` marks a grain trailer: on `t`, on a parked trailer and on the driver at the server.
 - `job.bay` can be 4 or 5, the painted spots. Use `S.PLACES[bay]`, never `S.BAYS[bay]`, for a job. `otherBay` gives the place to use when a teammate has the first.
 - The trailers beside a squeeze bay are not real ones: `stands()` works them out from every driver's job on each phone, with `prop: true`. They are solid but cannot be hitched.
 - A blind side job counts in the bay only after `job.set`. Use `docking()`, not `S.dockState`, to ask whether a load is in place.
@@ -160,10 +165,10 @@ Watch out for:
 - Materials that ignore light (signs, guide lanes, gauges) glow at night. Anything that should not needs dimming with `sky.night`, and things that light up go in `sky.glow`.
 - Windows are found by their color (`GLASS` in `world.js`). About half light up.
 - Flag 16 in the position message is brights. Low beams are worked out from the time on each phone.
-- In the private preview only, tapping the clock skips an hour, and the board has Try buttons that start a hard delivery just outside its yard.
+- In the private preview only, tapping the clock skips an hour, and the board has Try buttons that start a hard delivery or a corn haul just outside the yard.
 
 ## Before every push
 1. `node tests/routes.mjs`, `node tests/streets.mjs`, `node tests/hitch.mjs` and `node tests/hard.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs` and `node tests/jobs.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs` and `node tests/corn.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change.
