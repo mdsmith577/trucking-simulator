@@ -38,8 +38,8 @@ const two = await until(B, f => rig.surprise !== f, first, 40000), secs = await 
 // the silly sounds switch
 await B.click('#menu'); await B.click('#silly'); ok('silly sounds can be turned off', /off/.test(await text(B, '#silly')) && !(await B.evaluate(() => rig.G.silly))); await B.click('#resume'); const was = await B.evaluate(() => { Object.assign(rig.t, away); rig.t.gear = -1; rig.press.gas = true; window.quiet = setInterval(() => { rig.hurry(); if (Math.hypot(rig.t.x - away.x, rig.t.z - away.z) > 6) Object.assign(rig.t, away); }, 50); return rig.surprise; }), n0 = await A.evaluate(() => got.length); await w(4000);
 ok('off: no surprises on either phone', await B.evaluate(q => rig.t.v < -0.15 && rig.surprise === q, was) && await A.evaluate(() => got.length) === n0); await B.evaluate(() => { clearInterval(quiet); rig.press.gas = false; }); ok('the switch is kept for every game', await B.evaluate(() => rig.Saves.settings().silly === false));
-// jake brake: off the gas at speed, never on it, sound only
-await put(B, 49, 20); ok('Jake brake off the gas', await until(B, () => rig.Snd.heard.jake > 0)); await B.evaluate(() => { rig.press.gas = true; }); ok('quiet on the gas', await until(B, () => rig.Snd.heard.jake === 0)); await B.evaluate(() => { rig.press.gas = false; rig.press.brake = true; });
+// coasting is quiet: no extra sound when the gas is let go (the old Jake brake is gone for good)
+await put(B, 49, 20); ok('no Jake brake', await B.evaluate(() => !rig.Snd.jakeBrake && !('jake' in rig.Snd.heard))); await B.evaluate(() => { rig.press.brake = true; });
 ok('stops', await until(B, () => rig.t.v === 0)); await B.evaluate(() => { rig.press.brake = false; });
 // miles
 const odo = await B.evaluate(() => rig.odo); ok('miles add up', odo > 10, odo.toFixed(0) + ' m'); ok('and reach the other phone', await until(A, o => Math.abs(([...rig.mates.values()][0].odo || 0) - o) < 2, odo));

@@ -158,21 +158,29 @@ export function wheelAngle(t, thumb, easy, hook = null) {
 }
 
 // Moves the truck by dt seconds. Returns { hit, speed, jack } when something happened.
+// How hard full gas pushes right now, and what slows a rolling truck.
+const heft = t => t.solo ? 1 : (1 - 0.25 * t.load) * (1 - 0.35 * Math.max(0, t.load - 1)); // only the extra heavy loads are over 1
+const pull = (t, speed) => (t.gear < 0 ? 1.3 : t.solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heft(t) * (t.gear < 0 ? 1 : t.perk || 1); // perk: a fed or rested driver, see costs.js
+const rolling = speed => 0.35 + 0.0009 * speed * speed;
+// The gas cruise control needs to hold a speed. Zero when the truck is over it, so it coasts back down.
+export const cruiseGas = (t, set) => { const v = Math.abs(t.v); return v > set + 0.01 ? 0 : clamp(rolling(v) / pull(t, v) + (set - v) * 1.2, 0, 1); };
+export const topSpeed = t => t.solo ? CAB_TOP : 29;
+
 export function step(t, input, dt, easy, mates = [], parked = []) {
   const solo = !!t.solo, hook = solo && t.gear < 0 ? nearHitch(t, parked) : null;
   const target = wheelAngle(t, input.steer, easy, hook), rate = ((t.gear < 0 && easy) || solo ? 1.6 : 1.3) * dt;
   t.steer += clamp(target - t.steer, -rate, rate);
 
   const yard = inLot(t.x, t.z), paved = yard || nearestRoad(t.x, t.z, t.h).over < 1.8;
-  const extra = solo ? 0 : Math.max(0, t.load - 1), heavy = solo ? 1 : (1 - 0.25 * t.load) * (1 - 0.35 * extra), // extra: only the extra heavy loads are over 1
-    speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear, perk = t.perk || 1; // perk: a fed or rested driver, see costs.js
+  const extra = solo ? 0 : Math.max(0, t.load - 1),
+    speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear, perk = t.perk || 1;
   let a = 0;
   const wrongWay = t.v * t.gear < -0.05;
   if (input.gas > 0 && !wrongWay) {
-    const top = t.gear < 0 ? 3.4 : t.limp ? LIMP : !paved ? 9 : solo ? CAB_TOP : 29;
-    if (speed < top) a += t.gear * input.gas * (t.gear < 0 ? 1.3 : solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heavy * (t.gear < 0 ? 1 : perk);
+    const top = t.gear < 0 ? 3.4 : t.limp ? LIMP : !paved ? 9 : topSpeed(t);
+    if (speed < top) a += t.gear * input.gas * pull(t, speed);
   }
-  let drag = 0.35 + 0.0009 * speed * speed;
+  let drag = rolling(speed);
   if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5 * (1 - 0.6 * extra)) * perk * Math.max(input.brake, wrongWay ? input.gas : 0);
   if (!paved && speed > 8) drag += 5;
   if (t.gear < 0 && !input.gas) drag += 1.6;

@@ -232,6 +232,15 @@ function drawGuide(t) {
 
 /* ---------- controls ---------- */
 const input = { steer: 0, gas: 0, brake: 0 }, keys = {}, thumb = { on: false, value: 0 }, press = { gas: false, brake: false, horn: false }, fingers = new Map(); // fingers on the screen, oldest first, and what each one is doing
+// Cruise control: the speed it holds in m/s, 0 when off. Steering stays with the driver. Braking, a bump, reverse, limping and any screen turn it off.
+let cruise = 0;
+const cruiseReady = () => t.gear > 0 && t.v > 6.7 && !t.limp; // about 15 mph
+function setCruise() {
+  if (!playing) return; if (cruise) { cruise = 0; blip(320, 0.04, 0.04); return drawCruise(); }
+  if (!cruiseReady()) return toast('Cruise works above 15 mph');
+  cruise = Math.min(t.v, S.topSpeed(t) - 0.1); blip(520, 0.04, 0.04); if (!G.seen.cruise) { G.seen.cruise = 1; toast('Cruise is holding your speed. You still steer. Brake to turn it off.', 4500); } drawCruise();
+}
+function drawCruise() { const b = $('cruise'), n = Math.round(cruise * 2.237), say = cruise ? `${n}` : ''; b.hidden = !cruise && !cruiseReady(); if (b.dataset.at === say) return; b.dataset.at = say; b.classList.toggle('on', !!cruise); $('cSet').textContent = say; b.setAttribute('aria-label', cruise ? `Cruise is holding ${n} miles an hour. Tap to turn it off.` : 'Hold this speed with cruise control'); }
 // Dragging the open part of the screen looks around. It eases back when let go.
 const gaze = { on: false, id: null, x: 0, y: 0, yaw: 0, tilt: 0, fromYaw: 0, fromTilt: 0 };
 const mayLook = () => playing && camMode !== 'top';
@@ -255,6 +264,7 @@ const mayLook = () => playing && camMode !== 'top';
     const el = q.target.nodeType === 1 ? q.target : q.target.parentElement;
     if (el?.closest('#gear')) { if (fresh) shift(); return 'none'; }
     if (el?.closest('#beam')) { if (fresh) flip(); return 'none'; }
+    if (el?.closest('#cruise')) { if (fresh) setCruise(); return 'none'; }
     if (el?.closest('#acts')) { if (fresh) act(el.closest('button')?.dataset.do); return 'none'; }
     if (el?.closest('#tools, #cbs') || !(el === view || el?.closest('#hud'))) return 'none';
     const own = el.closest('.pedal'); if (own) return own.id;
@@ -291,14 +301,15 @@ const mayLook = () => playing && camMode !== 'top';
   addEventListener('blur', letGo);
   $('gear').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') shift(); });
   $('beam').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') flip(); }); $('beam').addEventListener('click', e => { if (e.detail === 0) flip(); });
+  $('cruise').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') setCruise(); }); $('cruise').addEventListener('click', e => { if (e.detail === 0) setCruise(); });
   $('acts').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') act(e.target.closest('button')?.dataset.do); });
   $('acts').addEventListener('click', e => { if (e.detail === 0) act(e.target.closest('button')?.dataset.do); });
   $('gear').addEventListener('click', e => { if (e.detail === 0) shift(); });
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (/^(Arrow|Space)/.test(e.code) && playing) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (!playing) return; if (e.code === 'KeyR') shift(); if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyL') flip(); if (e.code === 'Escape') openPause(); });
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (/^(Arrow|Space)/.test(e.code) && playing) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (!playing) return; if (e.code === 'KeyR') shift(); if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyL') flip(); if (e.code === 'KeyX') setCruise(); if (e.code === 'Escape') openPause(); });
   addEventListener('keyup', e => { keys[e.code] = false; });
   for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 }
-function letGo() { Object.assign(press, { gas: false, brake: false, horn: false }); for (const id in press) $(id).classList.remove('on'); thumb.on = false; thumb.value = 0; gaze.on = false; gaze.id = null; fingers.clear(); for (const k in keys) keys[k] = false; }
+function letGo() { cruise = 0; Object.assign(press, { gas: false, brake: false, horn: false }); for (const id in press) $(id).classList.remove('on'); thumb.on = false; thumb.value = 0; gaze.on = false; gaze.id = null; fingers.clear(); for (const k in keys) keys[k] = false; }
 function shift() { if (Math.abs(t.v) > 2.5) return toast('Slow down to change direction'); t.gear *= -1; camMode = t.gear < 0 ? 'top' : 'chase'; if (t.solo) { if (t.gear < 0 && !G.seen.hitch && S.nearHitch(t, lot())) { G.seen.hitch = 1; toast(G.assist === 'easy' ? 'Hold Gas. The cab lines itself up. Slide the wheel to help it.' : 'Put the yellow marks on the green lane', 4500); } } else if (t.gear < 0 && !G.seen.back) { G.seen.back = 1; toast(G.assist === 'easy' ? 'Slide toward where you want the back of the trailer to go' : 'The trailer swings opposite to the way you steer', 4500); } showGear(); }
 const showGear = () => { $('gD').classList.toggle('on', t.gear > 0); $('gR').classList.toggle('on', t.gear < 0); };
 
@@ -322,7 +333,7 @@ function showClock() {
 /* ---------- sound (the sounds themselves are in sounds.js) ---------- */
 Snd.useSetting(() => G.sound);
 const wakeSound = Snd.wake, blip = Snd.blip, hornLevel = Snd.hornLevel, myHorn = new Snd.Horn();
-let nextBeep = 0, surpriseIn = 4 + Math.random() * 8, lastSurprise = '', rolling = false, coast = 0, demo = null;
+let nextBeep = 0, surpriseIn = 4 + Math.random() * 8, lastSurprise = '', rolling = false, demo = null;
 // Over the backup beeps, a random sound every 4 to 12 seconds of backing up. The other driver hears it too.
 function surprise() {
   const list = Snd.SURPRISES.filter(q => q !== lastSurprise), id = lastSurprise = list[Math.floor(Math.random() * list.length)];
@@ -335,7 +346,6 @@ function sounds(dt) {
   let rpm = revs(v), gas = input.gas, on = playing && G.sound;
   if (demo) { demo.at += dt; const d = demo.at; rpm = d < 0.5 ? 0 : d < 1.4 ? (d - 0.5) / 0.9 : Math.max(0, 1 - (d - 1.7) / 0.7); gas = d > 0.5 && d < 1.7 ? 1 : 0; on = G.sound; if (d > 2.7 || playing) demo = null; }
   Snd.engine(G.engine, rpm, gas, on);
-  coast = moving && t.gear > 0 && v > 9 && !press.gas && input.gas < 0.05 ? coast + dt : 0; Snd.jakeBrake(coast > 0.2 && G.sound, rpm); // lets off the gas above 20 mph. Sound only.
   if (moving && t.gear < 0) {
     if (Snd.running() && Snd.time() > nextBeep) { blip(1150, 0.32, 0.03); nextBeep = Snd.time() + 0.95; }
     surpriseIn -= dt; if (surpriseIn <= 0) { if (G.silly) surprise(); else surpriseIn = 1; }
@@ -981,7 +991,7 @@ $('map').onclick = openAtlas; $('aLoads').onclick = () => openLoads();
 $('aZoom').onclick = () => { chart = chart.k < whole().k * 2.2 ? near() : whole(); drawAtlas(); }; $('aBack').onclick = () => show(null);
 const miles = m => { const q = m / 1609 * 4; return q < 0.1 ? 'now' : `${q.toFixed(1)} mi`; };
 function drawHud() {
-  showClock();
+  showClock(); drawCruise();
   $('mph').textContent = Math.round(Math.abs(t.v) * 2.237);
   $('knob').style.transform = `translateX(${input.steer * ($('track').offsetWidth / 2 - 36)}px)`;
   drawMap();
@@ -1085,10 +1095,13 @@ function tick(dt, now) {
   const kb = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
   input.steer = thumb.on ? thumb.value : kb ? S.clamp(input.steer + kb * dt * 3, -1, 1) : input.steer * Math.exp(-dt * 12);
   const ease = (v, on, up) => S.clamp(v + (on ? up : -8) * dt, 0, 1);
-  input.gas = ease(input.gas, press.gas || keys.ArrowUp || keys.KeyW, 3.5); input.brake = ease(input.brake, press.brake || keys.ArrowDown || keys.KeyS || keys.Space, 6);
+  const foot = press.gas || keys.ArrowUp || keys.KeyW, stop = press.brake || keys.ArrowDown || keys.KeyS || keys.Space; if (cruise && (stop || t.gear < 0 || t.limp || waitFor)) cruise = 0;
+  const auto = cruise && !foot, was = t.v; // gas goes over the set speed, then it coasts back
+  input.gas = auto ? S.clamp(S.cruiseGas(t, cruise), input.gas - 8 * dt, input.gas + 3.5 * dt) : ease(input.gas, foot, 3.5); input.brake = ease(input.brake, stop, 6);
   t.limp = Cost.limping(G); t.perk = Cost.perk(G);
   const r = waitFor ? null : S.step(t, input, dt, G.assist === 'easy', solidMates(), [...lot(), ...stands()]); still = Math.abs(t.v) < 0.15 ? still + dt : 0;
   if (!C && G.trailers.length && (tidyIn -= dt) < 0) { tidyIn = 1; const l = tidy(G.trailers, [t]); if (l.length !== G.trailers.length) G.trailers = l; }
+  if (r) cruise = 0; else if (auto && (was <= cruise ? t.v > cruise : t.v < cruise)) t.v = cruise; // settles on the exact speed
   if (r) bump(r, now); else G.odo += Math.abs(t.v) * dt;
   if (G.spot && S.reached(t, G.spot)) arrived();
   skidding = input.brake > 0.85 && Math.abs(t.v) > (skidding ? 0.4 : 6.7);
@@ -1138,5 +1151,5 @@ resize(); showNear = buildWorld(scene, S, words); buildDepots(); sky.glow.push(n
   if (code.length === 8) arrive(code); else if (Saves.game(again)) { play(again); if (G.job) openPause(); } else goHome();
 }
 if (window.TAMARACK_PREVIEW) { $('clock').style.pointerEvents = 'auto'; $('clock').onclick = () => { G.time += 60; }; $('clock').addEventListener('touchstart', () => { G.time += 60; }); } // only in the private preview: tap the clock to skip an hour
-window.rig = { mine, Cost, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, inside, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
+window.rig = { mine, Cost, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, get cruise() { return cruise; }, setCruise, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, inside, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
 requestAnimationFrame(loop);

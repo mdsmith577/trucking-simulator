@@ -75,7 +75,6 @@ const DRAW = {
   hiss: () => { const r = dice(9); let a = 0; return clip(0.95, t => { const n = r() * 2 - 1; a += (n - a) * 0.35; return (n - a) * Math.min(1, t * 60) * Math.exp(-t * 4.2) * clamp((0.95 - t) * 12, 0, 1); }); },
   grain: () => { const r = dice(17); let a = 0, b = 0; return clip(1.3, t => { const n = r() * 2 - 1; a += (n - a) * 0.5; b += (a - b) * 0.12; return (a - b + (r() < 0.006 ? n * 2 : 0)) * hump(t, 0, 1.28, 0.3); }); }, // corn pouring
   snore: () => voice(2.4, path([[0, 62], [0.9, 88], [1.1, 70], [1.3, 150], [2.3, 105]]), t => t < 1.15 ? [[420, 160, 1], [1100, 300, 0.6], [2300, 500, 0.3]] : [[300, 120, 0.8], [1700, 500, 0.4]], t => Math.max(hump(t, 0, 1.1, 0.25), hump(t, 1.3, 2.35, 0.3) * 0.3), { rough: 0.35, breath: 0.6, seed: 41 }), // taking a nap
-  jake: () => knocks(1, 34, [[95, 0.011, 1], [210, 0.007, 0.8], [640, 0.003, 0.5]], { uneven: 0.3, noise: 0.5 }),
   // engines, one loop each
   rattler: () => knocks(2, 44, [[62, 0.022, 1], [118, 0.014, 0.7], [410, 0.005, 0.35], [1350, 0.004, 0.22]], { uneven: 0.6, noise: 0.35, skip: h => h % 11 === 5 ? 0.3 : h % 4 ? 0.8 : 1 }),
   mower: () => knocks(2, 92, [[140, 0.009, 1], [390, 0.005, 0.9], [980, 0.003, 0.6]], { uneven: 0.35, noise: 0.3 }),
@@ -154,10 +153,4 @@ export function engine(kind, rpm, gas, on) {
   if (kind === 'stock') { for (const o of hum.parts) o.frequency.setTargetAtTime((34 + rpm * 46) * o.ratio, now, 0.08); hum.tone.frequency.setTargetAtTime(170 + rpm * 240 + gas * 260, now, 0.08); hum.gain.gain.setTargetAtTime(on ? 0.05 + gas * 0.05 : 0, now, 0.1); return; }
   hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) : 0, now, 0.1);
 }
-const jake = {};
-export function jakeBrake(on, rpm) {
-  if (!ac || (!on && !jake.gain)) return;
-  if (!jake.gain) { jake.gain = ac.createGain(); jake.gain.gain.value = 0; jake.src = Object.assign(ac.createBufferSource(), { buffer: clipOf('jake'), loop: true }); jake.src.connect(jake.gain).connect(out); jake.src.start(); }
-  jake.level = on ? 0.42 : 0; jake.gain.gain.setTargetAtTime(jake.level, ac.currentTime, on ? 0.12 : 0.05); jake.src.playbackRate.setTargetAtTime(0.75 + rpm * 0.8, ac.currentTime, 0.1);
-}
-export const heard = { get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get jake() { return jake.level || 0; }, get made() { return made.size; } };
+export const heard = { get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get made() { return made.size; } };

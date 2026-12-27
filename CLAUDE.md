@@ -27,7 +27,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Phase 1: driving, docking, pay, three depots on the Tamarack Loop.
 - Phase 2: shared company with an 8-character code, live trucks, shared board, horn that fades to silence at 900 m, CB messages, away summary, offline finish.
 - Map: Princeton at half scale (Main St, both downtowns, courthouse square, 7th to 10th St, I-80 Exit 56 with overpass, US 6, IL 26, Timber Ridge), four Princeton depots, turn-by-turn directions, full-screen map.
-- Quick wins part 1: sound shop (6 engines, 13 horns), horns shared between phones, surprise sounds over the backup beeps, air brake hiss, Jake brake (sound only), delivery pop-up, miles driven per driver and company.
+- Quick wins part 1: sound shop (6 engines, 13 horns), horns shared between phones, surprise sounds over the backup beeps, air brake hiss, delivery pop-up, miles driven per driver and company.
 - Quick wins part 2: tire marks that fade after 25 seconds and show on both phones, look around by dragging, cab interior with working gauges, turning wheel, bobblehead moose, fuzzy dice and coffee.
 - Home screen: three saved games (solo or shared), Continue button, who is driving now, save and exit, free a slot, quit a company for good, delete a solo game.
 - Trailers part 1: hitch and unhitch anywhere, the cab alone (95 mph, stronger brakes), close-up hitch camera with guide lines, Easy backing that lines the cab up by itself, three load types, parked trailers shared between phones and listed on the pause screen (Take me there, Tow to a depot), split credit, and opening the board at any depot you stop at with no load.
@@ -37,6 +37,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Corn hauls (clock and jobs part 2, push 2): a corn load on every board; a grain trailer with corn you can see; Homestead Farm Elevator on US 6 beside the Lovejoy home, where a spout fills the trailer in 10 seconds; IL 26 extended past Timber Ridge to Hennepin and the river; Baron Ethanol there, where the corn is dumped over a grate in 8 seconds. Both are drive-through from either side.
 - Money (step 6, push 1): a fuel gauge and a truck gauge beside the speed and on the dashboard; four drive-through truck stops with two lanes, on the map (Loose Lug Truck Stop by I-80 Exit 56, Elm City Fuel on US 6, River Rat Fuel in Hennepin, Moose Juice Fuel on the Tamarack Loop); full or part tanks and repairs; limping at 20 mph; a rescue on the spot; rent each game morning; a button for the nearest truck stop on the pause screen.
 - Food and naps (step 6, push 2): a snack and a hot meal at every truck stop, each with its own goofy menu; a 10 second nap from the pause screen anywhere the truck is stopped, with snoring; 10% better pickup and brakes for each; fork and moon bars under the two gauges while they last; Zzz over a napping teammate's truck, and a horn within 100 m wakes them with no bonus.
+- Cruise control (step 7, push 1): a Cruise button above the horn, shown above 15 mph. One tap holds the speed and shows it, a second tap or the brake turns it off.
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
@@ -58,6 +59,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - How the hard deliveries feel by thumb, and whether the target times and pay are fair. A simple test driver can do every one of them at every depot without pulling forward.
 - Whether the costs feel fair over a few game days, how the two gauges read on an iPhone, and whether pulling up to the pumps is easy by thumb.
 - Whether the food and nap bonuses can be felt by thumb, how the snoring sounds, and the horn wake-up on two real phones.
+- Whether the Cruise button is easy to reach on an iPhone, and whether 15 mph is the right point for it to appear.
 - How the corn haul feels by thumb and how smoothly the elevator and the plant run on an iPhone.
 
 ## Roadmap (agreed December 26, 2026)
@@ -67,7 +69,7 @@ Work in this order, one or two chats per step. Mark items done here as they ship
    - Magnifier: `touchstart` is blocked on the 3D view and driving controls. The top buttons and CB list are left out because they need taps.
    - Stuck steering: the newest touch always takes the wheel, every touch checks which fingers are really down, and past full turn the center follows the thumb.
    - Jitter: reproduced. The fixed 60 Hz steps drifted against the screen, so some frames moved zero steps and the next moved two. The truck is now drawn between steps, and the camera easing is exact for any frame length.
-2. **Quick wins.** Done, shipped December 26, 2026. Custom and funny engine sounds and horns; air brake hiss when stopped; Jake brake; tire marks on hard braking; sporadic backup horn (a steady beep exists); pop-up when the other driver delivers; miles driven; look left and right; better in-cab view (a basic one exists).
+2. **Quick wins.** Done, shipped December 26, 2026. Custom and funny engine sounds and horns; air brake hiss when stopped; Jake brake (removed again in step 7); tire marks on hard braking; sporadic backup horn (a steady beep exists); pop-up when the other driver delivers; miles driven; look left and right; better in-cab view (a basic one exists).
    - Part 1, sounds and stats: done, shipped December 26, 2026. See Built. Engine and horn choices cover realistic big rigs, funny vehicles, animals, and rude and silly. Backing up always beeps; a random surprise plays on top every 4 to 12 seconds, and the other driver hears it.
    - Part 2, views: done, shipped December 26, 2026. See Built. Dragging right looks right. It works outside and in the cab, not in the overhead view. The cab's mirrors are for looks only for now. The mph badge hides in the cab because the dashboard shows it.
 3. **Home screen.** Done, shipped December 26, 2026. New landing page; better save and exit; three active games per person.
@@ -81,7 +83,10 @@ Work in this order, one or two chats per step. Mark items done here as they ship
 6. **Money and needs.** Done, shipped December 26, 2026. Gas stops; food stops; sleep and eating improve driving; repair shop; rent for the headquarters; realistic income and costs.
    - Push 1, gas, repairs, rent and rescues: done, shipped December 26, 2026. See Built.
    - Push 2, food and naps: done, shipped December 26, 2026. See Built.
-7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features.
+7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features. Three pushes (plan approved December 26, 2026).
+   - Push 1, quick fixes: done, shipped December 26, 2026. Jake brake removed, cruise control added. See Built.
+   - Push 2, goals: a Goals screen from the pause screen, badges, leaderboard, daily race, weekly team goal. Not built yet.
+   - Push 3, weird unlocks, with a settings switch to turn them all off. Not built yet.
 8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
 9. **Living world.** Weather; holiday themes; city, interstate and hilly areas; realistic buildings in chosen neighborhoods; construction zones and road closures; stoplights; traffic; pedestrians and other characters.
 10. **Big extras.** Recorded CB voice messages and a soundboard, live voice later; FM radio; manual shifting; driving out to help a stuck teammate; hired helpers who earn income; chaos mode; features inspired by GTA, HCR2 and Rocket League; themes inspired by Trailer Park Boys and other shows and movies.
@@ -92,10 +97,6 @@ Earlier ideas not yet placed in a step:
 - Truck purchases and upgrades, driver licenses, company tiers, phone notifications.
 - Improved diesel engine sound (asked for December 26, 2026).
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
-
-Asked for with step 7 (December 26, 2026), not built yet:
-- Remove the Jake brake completely. The owner finds it loud and annoying whenever the gas is not pressed. Do not bring it back.
-- Add cruise control.
 
 Roadmap decisions:
 - The three games are separate companies, each solo or shared.
@@ -118,6 +119,10 @@ Roadmap decisions:
 - Money numbers (plan approved December 26, 2026): a tank is 60 miles on screen and $2,400, and any part of one can be bought. The truck wears out in 135 miles with no crashes and costs $3,000 to fix fully, so about $200 a load; crashes wear it faster. A rescue is $1,200 for at least a quarter tank and 40% truck. Rent is $1,000 a company at 8 AM each game day, only while someone is playing. Pine Hollow Depot is the headquarters until step 8. The bank never goes below zero and unpaid rent is forgiven. Each truck has its own fuel and wear, and both drivers pay from the shared bank. Everyone started with a full tank and a fixed truck. Together this is about 31% of pay before food.
 - Food and naps (plan approved December 26, 2026): a snack is $60 and lasts 9 miles, a hot meal is $150 and lasts 27, and food never adds up to more than 27. A nap is free and lasts 27. Fed and rested each add 10% to pickup and brakes, forward only for pickup, with the same top speed. Both wear off by miles driven, so pausing costs nothing. Each driver has their own, paid from the shared bank. The load's timer waits during a nap. Waking up early or being honked awake gives nothing. With food, costs are about 33% of pay.
 - Goals (decided December 26, 2026): leaderboards compare only the drivers in the same company, this week and all time. Daily challenges are a race between drivers, and the weekly one is a team effort. Both follow real days and weeks (new weekly each Monday), not the game clock. Weird unlocks cover all four kinds: silly truck looks, odd physics, weird sounds and exhaust, strange world events.
+- Goals plan (approved December 26, 2026): about 24 badges, counting miles and deliveries already made. The leaderboard shows money earned, deliveries, perfect docks and miles. The first to finish the daily race wins $1,000 and the other driver gets $500 for finishing; the weekly team goal pays $5,000 and a sure unlock. All of it goes to the shared bank. In a solo game you race the clock. About 12 unlocks to start, three of each kind, with about a 1 in 8 chance per delivery and better odds after daily wins. Unlocks belong to the company, each driver turns each one on or off, and a teammate sees yours. Odd physics turns off near docks. Show screenshots before push 3 goes live.
+- Weird unlocks switch (decided December 26, 2026): settings has one switch that turns all weird unlocks off for a driver who wants a more realistic game.
+- No Jake brake (decided December 26, 2026): the owner found it loud and annoying whenever the gas was not pressed. Do not bring it back, and add no other sound for coasting.
+- Cruise control (decided December 26, 2026): it only holds speed, the driver steers. Gas goes faster for a moment, then the truck coasts back to the set speed. Reverse, a bump, limping, pausing or leaving the app also turn it off.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
 
@@ -158,6 +163,7 @@ Watch out for:
 - The board has two modes. `roadside`, or a depot other than `G.at`, means loads can only be held, not taken.
 - Split pay uses miles: `d.since` is the driver's `odo` when the load was hitched, `legs` the meters of earlier drivers.
 - Tire marks travel as flag 8 in the position message (1 horn, 2 brake lights, 4 driving). Each phone draws its own.
+- `cruise` in `main.js` is the speed cruise control holds in m/s, 0 when off. `letGo` clears it, so every screen change turns it off. `cruiseGas` in `sim.js` works out the gas from the same `pull` and `rolling` that `step` uses. The Cruise button must stay clear of the headlight button and the clock, which grows with a rush or frozen load.
 - Buttons cover the lower corners and top right of the screen. In landscape, put cab details people should see between them.
 - Draw the truck from the `seen` position passed to `render`, not from `t`, or the jitter comes back. `t` is only for physics, saving and the live link.
 - Touch is read from the list of all fingers on every touch event (`read` in `main.js`), never from one control's own pointer events. Pointer events are for the mouse only. A new held control needs a job there.
@@ -192,6 +198,6 @@ Watch out for:
 
 ## Before every push
 1. `node tests/routes.mjs`, `node tests/streets.mjs`, `node tests/hitch.mjs`, `node tests/hard.mjs` `RULES=1 node tests/money.mjs` and `RULES=1 node tests/naps.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs`, `node tests/corn.mjs`, `node tests/money.mjs` and `node tests/naps.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/cruise.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs`, `node tests/corn.mjs`, `node tests/money.mjs` and `node tests/naps.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change. Claude's cloud browser has 3D turned off, so the live game is a blank blue page there. Open a changed file such as `/sim.js` to check the version, and test that the game opens in local Chrome.
