@@ -100,7 +100,12 @@ Earlier ideas not yet placed in a step:
 - More towns, with different scenery between them: mountains, pine forest, coast, desert, snow, big bridges, one larger city.
 - Split orders, weekly contracts, convoys, oversize loads with an escort.
 - Truck purchases and upgrades, driver licenses, company tiers, phone notifications.
-- Improved diesel engine sound (asked for December 26, 2026). In progress: six candidates to listen to at https://claude.ai/artifact/NQntwgyvedkAHDwtQAwhic, waiting for the owner to pick. The code to reuse is the `DIESELS`, `drawLoop` and `Diesel` part of that page. Each engine is drawn as loops at five engine speeds, coasting and pulling, that stay in step while they blend. Phone speakers play almost nothing below about 250 Hz, which is why the current Road diesel (a filtered hum) sounds weak, so new engines need knock and rasp above that. Checked by measurement only, never by ear.
+- Improved diesel engine sound (asked for December 26, 2026). In progress, being chosen by ear at https://claude.ai/artifact/NQntwgyvedkAHDwtQAwhic. Nothing is in the game yet.
+  - The target (December 27, 2026) is https://youtu.be/CVrYGh7gcGY, a Peterbilt with a Cat 3406E (straight six, 14.6 liters) turned up to 750 hp. Claude could not play it, so the match is by the engine's known numbers and the owner's ear. Do not copy its audio into the game: it belongs to its maker.
+  - The page has that engine from three places (`Cat`, `drawCat` and `PLACES` in its code) with five sliders the owner can set and copy back. The first six candidates are kept lower down (`Diesel`).
+  - It is drawn as loops at five engine speeds, exhaust and ironwork apart, all with the same firings so they stay in step while they blend. Pipe tones are live filters so they stay put as the revs climb. It picks its own six gears from the speed.
+  - The owner would love real recordings in the game. Only use ones that are CC0 or that we have written permission for, and note where each came from. Candidates, both CC0: freesound.org sounds 128160 (idle, 34 s) and 637914 (pulling up a hill, 25 s). Waiting for the owner to attach the files.
+  - Phone speakers play almost nothing below about 250 Hz, which is why the current Road diesel (a filtered hum) sounds weak. New engines need knock and rasp above that.
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
 
 Roadmap decisions:
