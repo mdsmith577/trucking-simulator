@@ -171,4 +171,4 @@ Watch out for:
 1. `node tests/routes.mjs`, `node tests/streets.mjs`, `node tests/hitch.mjs` and `node tests/hard.mjs`: no FAIL lines.
 2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs` and `node tests/corn.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
-4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change.
+4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change. Claude's cloud browser has 3D turned off, so the live game is a blank blue page there. Open a changed file such as `/sim.js` to check the version, and test that the game opens in local Chrome.
