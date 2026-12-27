@@ -44,7 +44,8 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
 - The owner tried the bug fixes in the private preview and approved them (December 26, 2026).
-- Phones in use: iPhone 16 and iPhone 16 Pro Max.
+- Phones in use: iPhone 16, iPhone 16 Pro Max, and an iPhone 14 Pro Max (the owner's dad, who opened the game from a link).
+- On the iPhone 14 Pro Max the Pause button did not work while driving held sideways (reported December 26, 2026). Reproduced in Chrome: the top buttons waited for a `click`, which never comes while another finger is on the screen. iPhones are also known to ignore taps along the top edge when held sideways (WebKit bugs 261053 and 207458). Not known which one he hit. Fix for both built and tested in Chrome, waiting for the owner's yes to push: the top buttons act when the finger lands, and sideways the clock sits above them.
 - Seen on the version before the bug fixes: jitter on the driver's own truck, now and then while moving; steering stuck full left or right; the iOS magnifier when holding a control.
 - The owner tried the home screen in the private preview and liked it (December 26, 2026). He found that holding a pedal while steering sometimes dropped a finger or set off the iOS swipe up.
 
@@ -99,7 +100,7 @@ Earlier ideas not yet placed in a step:
 - More towns, with different scenery between them: mountains, pine forest, coast, desert, snow, big bridges, one larger city.
 - Split orders, weekly contracts, convoys, oversize loads with an escort.
 - Truck purchases and upgrades, driver licenses, company tiers, phone notifications.
-- Improved diesel engine sound (asked for December 26, 2026).
+- Improved diesel engine sound (asked for December 26, 2026). In progress: six candidates to listen to at https://claude.ai/artifact/NQntwgyvedkAHDwtQAwhic, waiting for the owner to pick. The code to reuse is the `DIESELS`, `drawLoop` and `Diesel` part of that page. Each engine is drawn as loops at five engine speeds, coasting and pulling, that stay in step while they blend. Phone speakers play almost nothing below about 250 Hz, which is why the current Road diesel (a filtered hum) sounds weak, so new engines need knock and rasp above that. Checked by measurement only, never by ear.
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
 
 Roadmap decisions:
