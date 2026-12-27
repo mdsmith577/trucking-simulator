@@ -75,7 +75,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
-Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. Suggested split, not agreed yet: traffic and stoplights; weather; construction and road closures; hills, buildings, people and holidays.
+Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. It is split into four parts, listed under step 9. Part 1 is next.
 
 1. **Bug fixes.** Done, shipped December 26, 2026.
    - Magnifier: `touchstart` is blocked on the 3D view and driving controls. The top buttons and CB list were left out then, and joined December 27, 2026.
@@ -100,7 +100,11 @@ Order change (decided December 27, 2026): step 9, Living world, comes next, befo
    - Push 2, goals: done, shipped December 26, 2026. See Built.
    - Push 3, weird unlocks: done, shipped December 26, 2026. See Built.
 8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
-9. **Living world.** Weather; holiday themes; city, interstate and hilly areas; realistic buildings in chosen neighborhoods; construction zones and road closures; stoplights; traffic; pedestrians and other characters.
+9. **Living world.** Next up. Four parts, one chat each. Every feature gets its own on/off switch. The owner agreed to part 1 on December 27, 2026; parts 2 to 4 are the suggested order and still need his questions and a plan.
+   - Part 1, traffic and stoplights: a few cars on the roads, now and then heavier inside towns at rush hour; working stoplights; damage and a fine for hitting a car; a cost for running a red light; a switch for traffic. See Traffic under Roadmap decisions.
+   - Part 2, weather: rain, fog and snow that change grip and how far you can see. A switch for weather.
+   - Part 3, construction zones and road closures: work zones, detours, and directions that route around them. A switch for construction.
+   - Part 4, places and people: city, interstate and hilly areas; realistic buildings in chosen neighborhoods; pedestrians and other characters; holiday themes. Switches for people and for holiday themes. Probably more than one chat, because hills reach into roads, physics and scenery.
 10. **Big extras.** Recorded CB voice messages and a soundboard, live voice later; FM radio; manual shifting; driving out to help a stuck teammate; hired helpers who earn income; chaos mode; features inspired by GTA, HCR2 and Rocket League; themes inspired by Trailer Park Boys and other shows and movies.
 
 Earlier ideas not yet placed in a step:
@@ -137,6 +141,8 @@ Roadmap decisions:
 - Weird numbers: 1 in 8 a delivery, plus 2.5% for each daily race that driver has won, up to 1 in 4. A new unlock starts off, and locked ones keep their names secret. The rocket pushes for 3 seconds and rests 15, up to about 100 mph with a trailer and 120 without. Odd physics is off within 40 m of any depot, corn place or truck stop, and in reverse. Cows and moose are not solid.
 - No Jake brake (decided December 26, 2026): the owner found it loud and annoying whenever the gas was not pressed. Do not bring it back, and add no other sound for coasting.
 - Road diesel (decided December 27, 2026): the owner picked engine P at https://claude.ai/artifact/NQntwgyvedkAHDwtQAwhic, tuned to Deep 5, Rasp 2, Knock 0, Turbo 5, Echo 5. It replaced the old hum under the same id, `stock`. The target was https://youtu.be/CVrYGh7gcGY, a Peterbilt with a Cat 3406E turned up to 750 hp. The owner's recording of it was used only for measuring. Never put its audio in the game or this repository without written permission from its maker (powerlabsdiesel.com). Real recordings are welcome only if they are CC0 or we have permission in writing.
+- Living world switches (decided December 27, 2026): each step 9 feature can be turned on and off by itself, so a driver can have a relaxed game.
+- Traffic (decided December 27, 2026): a few cars most of the time, with occasional heavier traffic inside towns at rush hour, by the game clock. Hitting a car damages the truck and brings a fine. Running a red light costs something. Traffic can be switched off for relaxed driving. Still to ask the owner: the size of the fines, whether stoplights have their own switch or go with traffic, whether a switch belongs to each driver or the whole company (two phones must agree on which cars are there), and what a car does after a hit.
 - Cruise control (decided December 26, 2026): it only holds speed, the driver steers. Gas goes faster for a moment, then the truck coasts back to the set speed. Reverse, a bump, limping, pausing or leaving the app also turn it off.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
