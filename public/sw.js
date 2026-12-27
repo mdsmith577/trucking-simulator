@@ -1,6 +1,6 @@
 // Keeps a copy of the game on the phone. Uses the newest version online, the saved copy offline.
 const CACHE = 'tamarack-haul';
-const FILES = ["./","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","main.js","sim.js","roads.js","scenery.js","world.js","loads.js","net.js","saves.js","sounds.js","skids.js","cab.js","sky.js","clock.js","config.js","three.module.min.js","overpass-600.woff2","overpass-900.woff2"];
+const FILES = ["./","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","main.js","sim.js","roads.js","scenery.js","world.js","loads.js","net.js","saves.js","sounds.js","skids.js","cab.js","sky.js","clock.js","costs.js","config.js","three.module.min.js","overpass-600.woff2","overpass-900.woff2"];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

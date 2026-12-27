@@ -37,7 +37,7 @@ const RIDGE = { x: 2060, z: 2430 }; // middle of Timber Ridge
 export const BULBS = NODES.filter(n => n.edges.length === 1 && n.edges[0].kind === 'local'); // cul-de-sacs, wide enough to turn a truck
 export const HOUSES = [], SHOPS = [], TREES = [], FARMS = [], STOPS = [];
 const zones = []; // [x, z, half width, half depth] kept clear
-export function build(SITES, toLocal) {
+export function build(SITES, toLocal, PUMPS = []) {
   if (HOUSES.length) return;
   const zone = (x, z, w, d) => { const p = T(x, z); zones.push([p.x, p.z, w, d]); };
   zone(0, 90, 50, 82); zone(0, -632, 50, 68); zone(0, 210, 84, 48); zone(308, -148, 92, 46); zone(300, 500, 92, 72); zone(-80, -756, 62, 22); zone(700, -40, 24, 24); zone(520, 44, 30, 24); zone(-122, -868, 26, 36);
@@ -98,6 +98,8 @@ export function build(SITES, toLocal) {
   for (const n of NODES) if (n.edges.length === 1) { const e = n.edges[0], q = e.a === n ? e.pts[2] : e.pts.at(-3), f = Math.atan2(n.x - q.x, n.z - q.z); if (e.bridge || e.kind === 'local') continue; const s = { x: n.x - Math.sin(f) * 4, z: n.z - Math.cos(f) * 4, h: f, half: e.half, name: e.label }; STOPS.push(s); block(s.x, s.z, f, e.half * 2 + 3, 1.4, 'closed'); }
   const b = EDGES.find(e => e.bridge), a = b.a.edges.length > 1 ? b.pts : [...b.pts].reverse(), q = a[Math.round(70 / 4)], q2 = a[Math.round(74 / 4)], f = Math.atan2(q2.x - q.x, q2.z - q.z);
   PLACES.bar = { x: q.x, z: q.z, h: f }; block(q.x, q.z, f, 13, 1.2, 'bridge');
+  // Truck stops came later. Their trees are taken out at the end, so everything else stays exactly where it was.
+  for (let i = TREES.length; i--;) if (PUMPS.some(s => { const p = toLocal(s, TREES[i].x, TREES[i].z); return Math.abs(p.x) < s.w + 5 && p.z > -26 && p.z < s.d + 5; })) TREES.splice(i, 1);
   trees.clear(); for (const k of TREES) { const c = key(k.x, k.z); (trees.get(c) || trees.set(c, []).get(c)).push(k); }
 }
 const solidNear = (x, z) => { for (const [a, b] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) if (solidAt(x + a, z + b, false)) return true; return false; };

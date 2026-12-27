@@ -4,7 +4,7 @@
 import { CORNERS, EDGES, TOWN, deck, nearestRoad, distance, route as findRoute } from './roads.js';
 import * as Scene from './scenery.js';
 export { deck, nearestRoad, EDGES, TOWN };
-export const WHEELBASE = 5, TRAILER = 9.5, TRAILER_REAR = 12, DOCK_Z = 62, CAB_TOP = 42.5;
+export const WHEELBASE = 5, TRAILER = 9.5, TRAILER_REAR = 12, DOCK_Z = 62, CAB_TOP = 42.5, LIMP = 9; // LIMP: 20 mph, with an empty tank or a broken truck
 const JACKKNIFE = 1.3;
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -31,12 +31,21 @@ export const LANE = 44, THRU = [
   { id: 'plant', name: 'Baron Ethanol', place: 'Hennepin', x: TOWN.x + 3140, z: TOWN.z + 3010, h: 0, color: 0x1f5f8a, thru: true, w: 70, d: 110, boxes: [[-9, 9, 37.6, 38.4], [-9, 9, 49.6, 50.4], [-62, 62, 59, 108], [20, 28, 19, 27]] },
 ];
 export const ALL = [...SITES, ...THRU];
+// Truck stops: fuel and repairs. Drive-through, with a lane on each side of the pumps. They have no loads, so they are not in ALL. Names are made up.
+const pumps = (id, name, place, { x, z, h, color }, boxes = []) => ({ id, name, place, x, z, h, color, w: 60, d: 86, boxes: [[-5, 5, 43.2, 44.8], [-0.9, 0.9, 10.6, 12.4], [-40, 40, 63, 80], ...boxes] }); // the pumps, the tall sign and the building
+export const PUMPS = [
+  pumps('lug', 'Loose Lug Truck Stop', 'I-80 Exit 56', town('', '', -95, -1200, false, 0xb5432f)),
+  pumps('elm', 'Elm City Fuel', 'US 6', { x: TOWN.x + 975, z: TOWN.z, h: 0, color: 0x2c7a4b }),
+  pumps('rat', 'River Rat Fuel', 'Hennepin', { x: TOWN.x + 3060, z: TOWN.z + 3010, h: Math.PI, color: 0x1f5f8a }),
+  pumps('moose', 'Moose Juice Fuel', 'Tamarack Loop', loop('', '', 3, 0x7a4a1f), [[-24, -18, 9.5, 13]]), // and a moose
+];
+export const PUMP_LANES = [36.5, 51.5];
 export const BAYS = [-18, -6, 6, 18];
 // Where a trailer can be left: the four bays, then the painted spots on both sides of the building. back: where its rear end belongs.
 export const SPOT = 4, PLACES = [...BAYS.map(x => ({ x, back: DOCK_Z })), { x: 36, back: 82 }, { x: -36, back: 82 }];
 export const toWorld = (s, x, z) => ({ x: s.x + x * Math.cos(s.h) + z * Math.sin(s.h), z: s.z - x * Math.sin(s.h) + z * Math.cos(s.h) });
 export const toLocal = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return { x: dx * Math.cos(s.h) - dz * Math.sin(s.h), z: dx * Math.sin(s.h) + dz * Math.cos(s.h) }; };
-for (const s of ALL) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
+for (const s of [...ALL, ...PUMPS]) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
 
 // Solid boxes inside a depot: [minX, maxX, minZ, maxZ]
 export const BOXES = [
@@ -46,10 +55,14 @@ export const BOXES = [
   [-39, -35, 14, 19],                    // gatehouse
   [34.4, 37.6, 83.2, 83.7], [-37.6, -34.4, 83.2, 83.7], // concrete stops behind the painted spots
 ];
-export const inYard = (x, z) => { for (const s of ALL) { const p = toLocal(s, x, z); if (Math.abs(p.x) < (s.w || 42) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
+const within = (list, x, z) => { for (const s of list) { const p = toLocal(s, x, z); if (Math.abs(p.x) < (s.w || 42) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
+export const inYard = (x, z) => within(ALL, x, z), inStop = (x, z) => within(PUMPS, x, z); // a depot with loads, or a truck stop
+export const inLot = (x, z) => inYard(x, z) || inStop(x, z);
+// The truck stop where this truck stands beside the pumps, on either side of them.
+export function atPump(t) { const x = t.x + Math.sin(t.h) * 2.5, z = t.z + Math.cos(t.h) * 2.5, s = inStop(x, z); if (!s) return null; const p = toLocal(s, x, z); return Math.abs(p.x) < 9 && PUMP_LANES.some(l => Math.abs(p.z - l) < 5.5) ? s : null; }
 
 let ready = false; // scenery is only worked out when a truck needs it, so the server starts fast
-export const scenery = () => { if (!ready) { ready = true; Scene.build(ALL, toLocal); } return Scene; };
+export const scenery = () => { if (!ready) { ready = true; Scene.build(ALL, toLocal, PUMPS); } return Scene; };
 
 /* ---------- truck ---------- */
 export function newTruck(siteId = 'home', lane = 0) {
@@ -74,7 +87,7 @@ export function hits(t) {
   scenery();
   for (const [pts, up] of [[cabPoints(t), deck(t.x, t.z, t.h) > 1], [trailerPoints(t), deck(t.x, t.z, t.th) > 1]]) for (const p of pts) {
     if (p.x < -3620 || p.x > 770 || p.z < -1880 || p.z > (p.x > -300 ? 3190 : 2930)) return 'edge';
-    const s = inYard(p.x, p.z);
+    const s = inLot(p.x, p.z);
     if (s) { const q = toLocal(s, p.x, p.z); for (const b of s.boxes || BOXES) if (q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]) return 'building'; }
     const hit = Scene.solidAt(p.x, p.z, up); if (hit) return hit;
     if (Scene.treeAt(p.x, p.z)) return 'tree';
@@ -150,13 +163,13 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
   const target = wheelAngle(t, input.steer, easy, hook), rate = ((t.gear < 0 && easy) || solo ? 1.6 : 1.3) * dt;
   t.steer += clamp(target - t.steer, -rate, rate);
 
-  const yard = inYard(t.x, t.z), paved = yard || nearestRoad(t.x, t.z, t.h).over < 1.8;
+  const yard = inLot(t.x, t.z), paved = yard || nearestRoad(t.x, t.z, t.h).over < 1.8;
   const extra = solo ? 0 : Math.max(0, t.load - 1), heavy = solo ? 1 : (1 - 0.25 * t.load) * (1 - 0.35 * extra), // extra: only the extra heavy loads are over 1
     speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear;
   let a = 0;
   const wrongWay = t.v * t.gear < -0.05;
   if (input.gas > 0 && !wrongWay) {
-    const top = t.gear < 0 ? 3.4 : !paved ? 9 : solo ? CAB_TOP : 29;
+    const top = t.gear < 0 ? 3.4 : t.limp ? LIMP : !paved ? 9 : solo ? CAB_TOP : 29;
     if (speed < top) a += t.gear * input.gas * (t.gear < 0 ? 1.3 : solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heavy;
   }
   let drag = 0.35 + 0.0009 * speed * speed;
@@ -218,14 +231,14 @@ export function gradeDock(d) {
 export const route = (t, s) => findRoute(t, s);
 // A spot picked on the map: a depot, or a point on the closest road, kept clear of dead ends. null: only a low bridge is there.
 export function spotAt(x, z) {
-  const s = inYard(x, z); if (s) return { x: Math.round(s.ix), z: Math.round(s.iz) };
+  const s = inLot(x, z); if (s) return { x: Math.round(s.ix), z: Math.round(s.iz) };
   const { e, off } = nearestRoad(x, z); if (e.bridge) return null;
   const end = n => n.edges.length < 2 ? Math.min(25, e.len / 2) : 0, at = clamp(off, end(e.a), e.len - end(e.b)), p = e.pts.reduce((a, q) => Math.abs(q.s - at) < Math.abs(a.s - at) ? q : a);
   return { x: Math.round(p.x), z: Math.round(p.z) };
 }
 // The same spot as a place to route to, with a name. Phones share only x and z.
-export function spotPlace(p) { const s = inYard(p.x, p.z); if (s) return s; const n = nearestRoad(p.x, p.z); return { id: `spot ${p.x} ${p.z}`, name: n.e.label, e: n.e, off: n.off, ix: p.x, iz: p.z }; }
-export const reached = (t, p) => { const s = inYard(p.x, p.z); return s ? inYard(t.x, t.z) === s : Math.hypot(t.x - p.x, t.z - p.z) < 30; };
+export function spotPlace(p) { const s = inLot(p.x, p.z); if (s) return s; const n = nearestRoad(p.x, p.z); return { id: `spot ${p.x} ${p.z}`, name: n.e.label, e: n.e, off: n.off, ix: p.x, iz: p.z }; }
+export const reached = (t, p) => { const s = inLot(p.x, p.z); return s ? inLot(t.x, t.z) === s : Math.hypot(t.x - p.x, t.z - p.z) < 30; };
 export const roadBetween = (a, b) => distance(a, b);
 // A clear spot on the nearest road, facing the right way.
 export function towSpot(t, goal, parked = []) {

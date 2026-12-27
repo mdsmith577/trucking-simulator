@@ -1,0 +1,36 @@
+// Fuel, repairs, rent and rescues. Shared by the phone (solo) and the company server.
+// Nothing here is counted down. Each driver has two readings, both in game meters like the odometer:
+// dry: the odometer reading at which the tank is empty. breaks: the reading of odometer plus knocks at which the truck breaks down.
+// knocks: wear from crashes, as extra meters. Like the odometer, it only ever goes up.
+import { START, DAY } from './clock.js';
+const MILE = 1609 / 4; // game meters in a mile on screen
+export const RANGE = Math.round(60 * MILE), LIFE = Math.round(135 * MILE); // a full tank, and a fixed truck driven with no crashes
+export const FUEL = 24, FIX = 30, RENT = 1000, RESCUE = 1200; // dollars for 1% of a tank, for 1% of the truck, for a day, for a rescue
+export const LOW = 20; // percent, when the gauges turn orange
+const pct = (left, all) => Math.min(100, Math.max(0, left / all * 100));
+export const fuel = d => pct(d.dry - (d.odo || 0), RANGE);
+export const shape = d => pct(d.breaks - (d.odo || 0) - (d.knocks || 0), LIFE);
+export const range = d => Math.max(0, d.dry - (d.odo || 0)) / MILE; // miles left in the tank
+export const limping = d => fuel(d) <= 0 || shape(d) <= 0;
+// A full tank and a fixed truck, for a new driver and for one from before there was fuel. Changes nothing for anyone else.
+export function outfit(d) { if (!Number.isFinite(d.dry)) d.dry = Math.round((d.odo || 0) + RANGE); d.knocks ||= 0; if (!Number.isFinite(d.breaks)) d.breaks = Math.round((d.odo || 0) + d.knocks + LIFE); return d; }
+const add = (d, kind, points) => {
+  if (kind === 'fuel') d.dry = Math.round(Math.max(d.dry, d.odo || 0) + points / 100 * RANGE);
+  else d.breaks = Math.round(Math.max(d.breaks, (d.odo || 0) + (d.knocks || 0)) + points / 100 * LIFE);
+};
+// What some fuel or repair work costs. want: percent. It stops at 100% and at what the bank holds, so money never goes below zero.
+export function quote(d, kind, want, bank) {
+  const rate = kind === 'fuel' ? FUEL : FIX, room = 100 - (kind === 'fuel' ? fuel(d) : shape(d)), points = Math.max(0, Math.min(want, room)), cost = Math.round(points * rate);
+  return cost <= bank ? { points, cost, all: true } : { points: Math.max(0, bank) / rate, cost: Math.max(0, bank), all: false };
+}
+export function buy(d, kind, want, bank) { const q = quote(d, kind, want, bank); if (q.cost > 0) add(d, kind, q.points); return q.cost; }
+// A rescue on the spot: at least a quarter tank and a basic fix. Costs more than a truck stop. Returns 0 if it is not needed or not affordable.
+export function rescue(d, bank) {
+  if (!limping(d) || bank < RESCUE) return 0;
+  const f = fuel(d), s = shape(d); if (f < 25) add(d, 'fuel', 25 - f); if (s < 40) add(d, 'fix', 40 - s); return RESCUE;
+}
+// Wear from hitting something, in meters. speed: meters a second.
+export const knock = speed => Math.round(Math.min(20, speed * 1.1) / 100 * LIFE);
+// Rent is due each morning at 8, when the company's clock passes it. paid: the last day it was paid for. What the bank cannot cover is forgiven.
+export const rentDay = m => Math.floor((m - START) / DAY);
+export function rentDue(paid, m, bank) { const day = rentDay(m); if (!Number.isFinite(paid)) return { day, due: 0, cost: 0 }; const due = Math.max(0, day - paid) * RENT; return { day: Math.max(day, paid), due, cost: Math.min(due, Math.max(0, bank)) }; }

@@ -35,6 +35,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Clock (clock and jobs part 1): game time and date while driving and on the pause screen, one clock per company shared by both phones, sunrise, sunset and moonlit nights with stars, lit windows and yard lights, automatic headlights with a brights button, and a teammate's lights on your phone.
 - Jobs (clock and jobs part 2, push 1): six loads on every board, one per role (easy, empty, plain, rush, special, hard); early pay; rush jobs with a countdown under the clock; fragile, frozen, extra heavy and weird loads; hard deliveries (between two trailers, a painted spot beside the building, blind side from a yellow box with no overhead view).
 - Corn hauls (clock and jobs part 2, push 2): a corn load on every board; a grain trailer with corn you can see; Homestead Farm Elevator on US 6 beside the Lovejoy home, where a spout fills the trailer in 10 seconds; IL 26 extended past Timber Ridge to Hennepin and the river; Baron Ethanol there, where the corn is dumped over a grate in 8 seconds. Both are drive-through from either side.
+- Money (step 6, push 1): a fuel gauge and a truck gauge beside the speed and on the dashboard; four drive-through truck stops with two lanes, on the map (Loose Lug Truck Stop by I-80 Exit 56, Elm City Fuel on US 6, River Rat Fuel in Hennepin, Moose Juice Fuel on the Tamarack Loop); full or part tanks and repairs; limping at 20 mph; a rescue on the spot; rent each game morning; a button for the nearest truck stop on the pause screen.
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
@@ -54,6 +55,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - How dragging, pinching and tapping the full map feels on an iPhone. Holding loads and sharing a spot were tested on two simulated phones only.
 - How the night looks and how smoothly it runs on an iPhone, and whether the brights button is easy to reach. The two headlight lamps are always part of the scene, so they cost a little even by day.
 - How the hard deliveries feel by thumb, and whether the target times and pay are fair. A simple test driver can do every one of them at every depot without pulling forward.
+- Whether the costs feel fair over a few game days, how the two gauges read on an iPhone, and whether pulling up to the pumps is easy by thumb.
 - How the corn haul feels by thumb and how smoothly the elevator and the plant run on an iPhone.
 
 ## Roadmap (agreed December 26, 2026)
@@ -75,6 +77,8 @@ Work in this order, one or two chats per step. Mark items done here as they ship
    - Part 2, push 1, jobs: done, shipped December 26, 2026. See Built.
    - Part 2, push 2, corn hauls: done, shipped December 26, 2026. See Built.
 6. **Money and needs.** Gas stops; food stops; sleep and eating improve driving; repair shop; rent for the headquarters; realistic income and costs.
+   - Push 1, gas, repairs, rent and rescues: done, shipped December 26, 2026. See Built.
+   - Push 2, food and naps: next, in a new chat. Meals at the truck stops, naps anywhere you are parked, each giving better pickup and brakes for a while.
 7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features.
 8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
 9. **Living world.** Weather; holiday themes; city, interstate and hilly areas; realistic buildings in chosen neighborhoods; construction zones and road closures; stoplights; traffic; pedestrians and other characters.
@@ -103,6 +107,7 @@ Roadmap decisions:
 - Job numbers: full early pay up to 65% of the target time, none at the target. Damage-free fragile loads pay 15% extra. Frozen loads hold for half the target time, then thaw to 60% at most. The time on a load runs only while the driver hauling it is driving, so parking it, pausing or being away costs nothing. Hard pays 25% more between trailers, 30% for the spot, 40% for blind side.
 - Corn hauls (decided December 26, 2026): push 2 of step 5 part 2, after the jobs. Hitch an empty grain trailer, stop under an elevator's spout to fill, haul it and dump it over a grate. Both ends are drive-through, no backing up. The owner wants a big farm elevator on US 6 just east of the Lovejoy home, and the drop-off modeled on the ethanol plant he knows as Marquis Energy, which is in Hennepin (checked), by the Illinois River. Made-up names in the game, like other real brands: Homestead Farm Elevator and Baron Ethanol. Taking a corn load at a dock swaps your trailer for a grain trailer, and a normal load swaps it back. In just the cab, it waits in the yard to be hitched. The plant's own board offers another round trip.
 - Money and needs (decided December 26, 2026): fuel, food, repairs and rent together take about a third of what loads pay. For scale, an average load pays about $2,650 for about 9 miles on screen, and about 4 fit in a game day. An empty tank or a broken truck never leaves you stuck: it limps along slowly until it is filled or fixed, and paying for a rescue on the spot is a choice. Being fed and rested only adds a bonus (better pickup and brakes); hungry or tired drives like the truck does today. Sleep is a quick nap of about 10 seconds that does not move the clock.
+- Money numbers (plan approved December 26, 2026): a tank is 60 miles on screen and $2,400, and any part of one can be bought. The truck wears out in 135 miles with no crashes and costs $3,000 to fix fully, so about $200 a load; crashes wear it faster. A rescue is $1,200 for at least a quarter tank and 40% truck. Rent is $1,000 a company at 8 AM each game day, only while someone is playing. Pine Hollow Depot is the headquarters until step 8. The bank never goes below zero and unpaid rent is forgiven. Each truck has its own fuel and wear, and both drivers pay from the shared bank. Everyone started with a full tank and a fixed truck. Together this is about 31% of pay before food.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
 
@@ -116,7 +121,7 @@ Watch out for:
 ## How it fits together
 - `public/sim.js` truck physics, depots, docking, collisions. No graphics.
 - `public/roads.js` road network, nearest road, routes, the overpass. `public/scenery.js` buildings, trees, what is solid. `public/world.js` draws both.
-- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/saves.js` the three slots and the move from the one-game version. `public/sounds.js` every sound, drawn in code. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/clock.js` the calendar, shared by phone and server. `public/sky.js` sky, sun, moon, stars and headlights. `public/main.js` everything else on the phone.
+- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/saves.js` the three slots and the move from the one-game version. `public/sounds.js` every sound, drawn in code. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/clock.js` the calendar, shared by phone and server. `public/costs.js` fuel, wear, rent and rescue prices and rules, shared by phone and server. `public/sky.js` sky, sun, moon, stars and headlights. `public/main.js` everything else on the phone.
 - `server/index.js` one Cloudflare Durable Object per company. It owns money and loads; each phone owns its own truck position.
 - Distances are game meters. Miles on screen are 4x the real distance. x is east, z is south. Princeton's zero point is Main and Peru.
 
@@ -166,10 +171,15 @@ Watch out for:
 - Materials that ignore light (signs, guide lanes, gauges) glow at night. Anything that should not needs dimming with `sky.night`, and things that light up go in `sky.glow`.
 - Windows are found by their color (`GLASS` in `world.js`). About half light up.
 - Flag 16 in the position message is brights. Low beams are worked out from the time on each phone.
-- In the private preview only, tapping the clock skips an hour, and the board has Try buttons that start a hard delivery or a corn haul just outside the yard.
+- Fuel and wear are never counted down. `dry` is the odometer reading where the tank is empty, `breaks` the reading of odometer plus `knocks` where the truck breaks, and `knocks` is wear from crashes in meters. `odo` and `knocks` only go up and belong to the phone; `dry` and `breaks` belong to the server in a shared game. Use the functions in `costs.js`, and `outfit` for anyone who has none yet.
+- `knocks` is the 12th number in the position message; 9 to 11 numbers are still accepted. `buy` is the message for fuel, repairs and rescues, and the server works out the price. `c.rent` is the last day rent was paid, `G.rent` in a solo game.
+- Log entries can have a negative amount now. Only amounts above zero are deliveries.
+- `S.PUMPS` is the truck stops. They are not in `S.ALL` and `inYard` ignores them. Use `inStop` for them, and `inLot` for anything about pavement, walls or directions.
+- Scenery comes from one chain of random numbers, so a new place must not change what is drawn before it, or houses and trees move under parked trucks. Take trees out at the end of `build`, as the truck stops do.
+- In the private preview only, tapping the clock skips an hour, and the board has Try buttons that start a hard delivery or a corn haul just outside the yard, or put you near a truck stop with a low or nearly empty tank.
 
 ## Before every push
-1. `node tests/routes.mjs`, `node tests/streets.mjs`, `node tests/hitch.mjs` and `node tests/hard.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs` and `node tests/corn.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+1. `node tests/routes.mjs`, `node tests/streets.mjs`, `node tests/hitch.mjs`, `node tests/hard.mjs` and `RULES=1 node tests/money.mjs`: no FAIL lines.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs`, `node tests/corn.mjs` and `node tests/money.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change. Claude's cloud browser has 3D turned off, so the live game is a blank blue page there. Open a changed file such as `/sim.js` to check the version, and test that the game opens in local Chrome.

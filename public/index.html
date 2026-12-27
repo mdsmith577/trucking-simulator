@@ -36,7 +36,9 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #guide[hidden]~#mate{top:var(--t)}
 #speed{left:calc(var(--l) + min(210px,40vw) + 12px);bottom:calc(var(--low) + 4px);text-align:center;color:#fff;background:#17231fd9;border-radius:12px;padding:9px 12px 4px;min-width:74px;font-size:14px;pointer-events:none}
 #speed b{font-weight:900;font-size:34px;line-height:.9;font-variant-numeric:tabular-nums;display:block}
-.cabin #speed{display:none}
+.cabin #speed,.cabin #needs{display:none}
+#needs{left:calc(var(--l) + min(210px,40vw) + 12px);bottom:calc(var(--low) + 74px);width:74px;background:#17231fd9;color:#fff;border-radius:12px;padding:8px 9px;display:grid;gap:7px;pointer-events:none}.gauge{display:flex;align-items:center;gap:6px}.gauge svg{width:17px;height:17px;flex:none}.gauge i{flex:1;height:8px;border-radius:4px;background:#ffffff40;overflow:hidden}.gauge i::before{content:"";display:block;height:100%;width:var(--p);border-radius:4px;background:#5fd39a}.gauge.low i::before{background:#ff8a3d}.gauge.low svg{color:#ffa868}.gauge.out i{background:#ff5a36}.gauge.out svg{color:#ff8a6b}
+#stop .part{display:grid;gap:10px;background:#eef4f1;border-radius:12px;padding:13px 16px}#stop .part b{font-weight:900;font-size:19px}#stop .part div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}#stop .part div span{color:var(--soft);font-size:15px;text-align:right}#stop .gauge{display:block;height:12px;border-radius:6px;background:#d3ddd8;overflow:hidden}#stop .gauge::before{content:"";display:block;height:100%;width:var(--p);background:var(--sign);border-radius:6px}#stop .gauge.low::before,#stop .gauge.out::before{background:var(--go)}#stop .part .buys{justify-content:flex-start;flex-wrap:wrap;gap:8px}#stop .buys button{background:#fff;padding:3px 14px 0}#stop .buys .go{background:var(--go);color:#fff;font-weight:900}#stop .buys button:disabled{opacity:.5}
 #pad{left:0;bottom:0;width:46vw;height:min(60vh,290px);touch-action:none}
 #track{position:absolute;left:var(--l);bottom:var(--low);width:min(210px,40vw);height:72px;border-radius:36px;background:#ffffff8c;box-shadow:inset 0 0 0 2px #fff}
 #track::after{content:"";position:absolute;left:50%;top:16px;bottom:16px;width:2px;background:#17231f55}
@@ -59,7 +61,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #toast.on{opacity:1}
 #clock{right:var(--r);top:calc(var(--t) + 56px);background:#fffffff0;border-radius:10px;padding:6px 10px 2px;text-align:center;pointer-events:none;line-height:1.15;white-space:nowrap}#clock b{display:block;font-weight:900;font-size:17px;font-variant-numeric:tabular-nums}#clock span{font-size:13px;color:var(--soft)}#clock i{display:block;font-style:normal;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;margin:3px -5px 3px;padding:4px 6px 1px;border-radius:6px;background:#dff0e6;color:var(--sign)}#clock i[hidden]{display:none}#clock .rush{background:var(--go);color:#fff}#clock .soon{background:#a3321c}#clock .late{background:#e6eae8;color:var(--soft)}#clock #cold{background:#dfe9f5;color:#1f4f8a}
 #beam{right:calc(var(--r) + 176px);bottom:calc(var(--low) + 104px);width:52px;height:46px;background:#fffffff0;padding:0;display:grid;place-items:center;touch-action:none}#beam svg{width:28px;height:28px}#beam.on{background:#1f6fd6;color:#fff}#beam .hi{display:none}#beam.on .hi{display:block}#beam.on .lo{display:none}
-@media (orientation:portrait){#clock{right:auto;left:calc(var(--l) + 84px);top:auto;bottom:calc(var(--low) + 86px)}#beam{right:calc(var(--r) + 88px);bottom:calc(var(--low) + 152px);width:78px}#acts{bottom:calc(var(--low) + 246px)}#gear{right:var(--r);bottom:calc(var(--low) + 128px);width:78px}#speed{left:var(--l);bottom:calc(var(--low) + 86px)}#dock{top:calc(var(--t) + 146px)}#toast{top:calc(var(--t) + 210px)}#map{width:84px;height:80px}#guide{max-width:52vw}#tools{flex-wrap:wrap;justify-content:flex-end;width:112px}}
+@media (orientation:portrait){#clock{right:auto;left:calc(var(--l) + 84px);top:auto;bottom:calc(var(--low) + 86px)}#beam{right:calc(var(--r) + 88px);bottom:calc(var(--low) + 152px);width:78px}#acts{bottom:calc(var(--low) + 246px)}#gear{right:var(--r);bottom:calc(var(--low) + 128px);width:78px}#speed{left:var(--l);bottom:calc(var(--low) + 86px)}#needs{left:var(--l);bottom:calc(var(--low) + 156px)}#dock{top:calc(var(--t) + 146px)}#toast{top:calc(var(--t) + 210px)}#map{width:84px;height:80px}#guide{max-width:52vw}#tools{flex-wrap:wrap;justify-content:flex-end;width:112px}}
 
 .sheet{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;padding:var(--t) var(--r) var(--b) var(--l)}
 .card{flex:none;margin:auto;width:min(560px,100%);background:var(--paper);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px #0b2a2055}
@@ -128,6 +130,7 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
     <button id="menu" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
   <div id="dock" hidden><div>Off center<b id="dSide"></b></div><div>Angle<b id="dAng"></b></div><div><span id="dWhat">To dock</span><b id="dGap"></b></div></div>
   <div id="speed"><b id="mph">0</b>mph</div>
+  <div id="needs"><div class="gauge" id="gFuel" role="img"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.5L17 6.5l1.4-1.4L22 8.700v8.800a3 3 0 0 1-6 0V14h-1v7zM6 5.5V10h7V5.5z"/></svg><i></i></div><div class="gauge" id="gTruck" role="img"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 6.200a6 6 0 0 1-8 7.300L6.700 20.300a2.1 2.1 0 0 1-3-3l6.800-6.800a6 6 0 0 1 7.300-8L14.200 6l.6 3.200 3.200.6z"/></svg><i></i></div></div>
   <div id="pad" aria-label="Steering"><div id="track"><div id="knob"></div></div></div>
   <button id="gear" aria-label="Switch between drive and reverse"><i id="gD" class="on">D</i><i id="gR">R</i></button>
   <div id="pedals"><button class="pedal" id="brake">Brake</button><button class="pedal" id="gas">Gas</button></div>
@@ -208,6 +211,7 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
   <header><h2>Paused</h2><p id="pTime"></p><p id="pStats"></p></header>
   <div class="body">
     <button class="plain" id="loadsOpen">Loads at every depot</button>
+    <button class="plain" id="pumpGo"></button>
     <div><p class="hint" style="margin-bottom:6px">Backing up</p><div class="seg" id="assist"><button data-v="easy">Easy</button><button data-v="lines">Guide lines</button><button data-v="pro">Pro</button></div><p class="hint" id="assistNote" style="margin-top:6px"></p></div>
     <div class="two"><button class="plain" id="sound"></button><button class="plain" id="silly"></button><button class="plain" id="shopOpen">Sound shop</button><button class="plain" id="saver"></button><button class="plain" id="tow">Tow to the road</button><button class="plain" id="rename">Change names</button></div>
     <button class="plain" id="lotOpen"></button>
@@ -215,6 +219,10 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
     <button class="main" id="resume">Keep driving</button>
     <button class="plain" id="exit">Save and exit</button>
   </div></div></div>
+
+<div class="sheet" id="stop" hidden><div class="card">
+  <header><h2 id="stTitle"></h2><p id="stSub"></p></header>
+  <div class="body"><p id="stSay" style="margin:0"></p><div id="stParts" style="display:grid;gap:10px"></div><button class="main" id="stBack"></button></div></div></div>
 
 <div class="sheet" id="lot" hidden><div class="card">
   <header><h2>Parked trailers</h2><p id="lotSub"></p></header>

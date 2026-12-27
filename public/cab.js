@@ -1,7 +1,7 @@
 // The inside of your own cab. Only drawn in the cab view. +x is the driver's left, +z is forward.
 import * as T from './three.module.min.js';
 export const EYE = [0.5, 2.98, 3.3];
-const DIALS = { mph: { x: 128, max: 100, step: 20 }, rpm: { x: 384, max: 25, step: 5 } }, W = 512, H = 236, SWEEP = 2.2, BW = 0.62, BH = BW * H / W; // needles swing this far each side of straight up
+const DIALS = { mph: { x: 128, max: 100, step: 20 }, rpm: { x: 492, max: 25, step: 5 } }, SMALL = { fuel: { y: 44, name: 'fuel', ends: ['E', 'F'] }, truck: { y: 126, name: 'truck', ends: ['0', '100'] } }, W = 620, H = 236, SWEEP = 2.2, BW = 0.62 * 620 / 512, BH = BW * H / W; // needles swing this far each side of straight up
 export function makeCab(parent, paint, { mat, box, labelTexture }) {
   const g = new T.Group(); g.visible = false; parent.add(g);
   const M = { dash: mat(0x4a4440), dark: mat(0x2b2a2b), trim: mat(0x8a6a48), cloth: mat(0xb9ad98), seat: mat(0x6e4a3a), chrome: mat(0xcfd6da), white: mat(0xf4f1e6), sky: new T.MeshBasicMaterial({ color: 0xb4ccd4 }), red: new T.MeshBasicMaterial({ color: 0xff5a36 }) };
@@ -31,6 +31,10 @@ export function makeCab(parent, paint, { mat, box, labelTexture }) {
       for (let v = 0; v <= d.max; v += d.step / 2) { const a = -SWEEP + v / d.max * SWEEP * 2, big = v % d.step === 0, s = Math.sin(a), c = -Math.cos(a); x.lineWidth = big ? 6 : 3; x.beginPath(); x.moveTo(d.x + s * 98, 112 + c * 98); x.lineTo(d.x + s * (big ? 82 : 88), 112 + c * (big ? 82 : 88)); x.stroke(); if (big) { x.font = '900 26px Overpass, Arial'; x.fillText(v, d.x + s * 62, 114 + c * 62); } }
       x.font = '600 17px Overpass, Arial'; if (k === 'mph') x.fillText('mph', d.x, 82); else { x.fillText('rpm', d.x, 146); x.fillText('x100', d.x, 164); }
     }
+    for (const d of Object.values(SMALL)) { // fuel and the shape the truck is in: the needle swings from left to right
+      x.fillStyle = '#f6f3e8'; x.beginPath(); x.arc(W / 2, d.y, 38, 0, 7); x.fill(); x.lineWidth = 6; for (let i = 0; i < 20; i++) { const a = (-1.2 + i / 20 * 2.4) - Math.PI / 2; x.strokeStyle = i < 4 ? '#d8432b' : '#17191b'; x.beginPath(); x.arc(W / 2, d.y + 9, 35, a, a + 0.1); x.stroke(); }
+      x.fillStyle = '#17191b'; x.font = '900 13px Overpass, Arial'; x.fillText(d.ends[0], W / 2 - 23, d.y + 13); x.fillText(d.ends[1], W / 2 + 21, d.y + 13); x.font = '900 14px Overpass, Arial'; x.fillText(d.name, W / 2, d.y + 27);
+    }
   });
   const panel = new T.Group(); panel.position.set(EYE[0], 2.585, 4.2); panel.rotation.set(0.24, Math.PI, 0, 'YXZ'); panel.rotation.x = -0.24; g.add(panel); // faces the driver
   b(BW + 0.05, BH + 0.05, 0.06, M.dark, 0, 0, -0.04, panel); b(BW + 0.09, 0.03, 0.13, M.dark, 0, BH / 2 + 0.03, 0.01, panel);
@@ -38,6 +42,7 @@ export function makeCab(parent, paint, { mat, box, labelTexture }) {
   glass(face, BW, BH, 0, 0, 0);
   const px = BW / W, needles = {};
   for (const [k, d] of Object.entries(DIALS)) { const n = new T.Group(); n.position.set((d.x - W / 2) * px, (H / 2 - 112) * px, 0.006); b(0.009, 0.1, 0.002, M.red, 0, 0.04, 0, n); tube(0.012, 0.012, 0.006, 12, M.dark, 0, 0, 0.001, n).rotation.x = Math.PI / 2; panel.add(n); needles[k] = n; }
+  for (const [k, d] of Object.entries(SMALL)) { const n = new T.Group(); n.position.set(0, (H / 2 - d.y - 9) * px, 0.006); b(0.006, 0.038, 0.002, M.red, 0, 0.015, 0, n); tube(0.008, 0.008, 0.006, 10, M.dark, 0, 0, 0.001, n).rotation.x = Math.PI / 2; panel.add(n); needles[k] = n; }
   const small = document.createElement('canvas'); small.width = 176; small.height = 44; const smallMap = new T.CanvasTexture(small); smallMap.colorSpace = T.SRGBColorSpace;
   glass(smallMap, 74 * px, 19 * px, (DIALS.mph.x - W / 2) * px, (H / 2 - 154) * px, 0.004); let shown = '';
   const odometer = text => { if (text === shown) return; shown = text; const x = small.getContext('2d'); x.fillStyle = '#17191b'; x.fillRect(0, 0, 176, 44); x.fillStyle = '#ffd98a'; x.font = text.length > 7 ? '900 34px Overpass, Arial' : '900 38px Overpass, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 88, 25); smallMap.needsUpdate = true; };
@@ -67,9 +72,10 @@ export function makeCab(parent, paint, { mat, box, labelTexture }) {
   const spring = () => ({ a: 0, v: 0 }), sway = { nod: spring(), tilt: spring(), dx: spring(), dz: spring() }; let was = null;
   const pull = (s, force, stiff, damp, dt) => { s.v += (force - stiff * s.a - damp * s.v) * dt; s.a = Math.max(-0.9, Math.min(0.9, s.a + s.v * dt)); };
   return { group: g, mirror: M.sky, wheel, needles, head, dice, get miles() { return shown; },
-    move(p, rpm, miles, dt) { // p is where the truck is drawn
+    move(p, rpm, miles, dt, fuel = 100, shape = 100) { // p is where the truck is drawn. fuel and shape: percent
       wheel.rotation.z = p.steer * 4; odometer(miles);
       const turn = (n, v) => { const to = SWEEP - Math.max(0, Math.min(1, v)) * SWEEP * 2; n.rotation.z = n.on ? n.rotation.z + (to - n.rotation.z) * (1 - Math.exp(-dt * 12)) : to; n.on = true; };
+      for (const [n, v] of [[needles.fuel, fuel], [needles.truck, shape]]) n.rotation.z = 1.2 - v / 100 * 2.4;
       turn(needles.mph, Math.abs(p.v) * 2.237 / DIALS.mph.max); turn(needles.rpm, (6 + rpm * 12) / DIALS.rpm.max);
       if (was && dt > 0) {
         const lim = (v, m) => Math.max(-m, Math.min(m, v)), fwd = lim((p.v - was.v) / dt, 8), side = lim(p.v * Math.atan2(Math.sin(p.h - was.h), Math.cos(p.h - was.h)) / dt, 6), hum = Math.abs(p.v) > 1 ? Math.sin(p.x * 1.7 + p.z * 1.3) * 3 : 0, n = Math.ceil(dt / 0.008);

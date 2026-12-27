@@ -130,6 +130,22 @@ export function buildWorld(scene, S, text) {
     for (const x of [-44, 6]) { f.box(x, -0.2, 143, 44, 2.6, 10, 0x7a3f30, 0x5b3026); f.box(x, 2.4, 143, 38, 0.9, 7, 0xb9c1c3); } f.box(-14, 0, 127, 3, 8, 3, gray2); f.pipe([-31, 30, 80], [-14, 8, 127], 0.7, gray2);
     sign(['BARON ETHANOL', 'Hennepin'], S.toWorld(s, 0, 7), s.h + Math.PI, 11, 3.6, 1.4, '#1f5f8a'); sign(['Welcome to', 'HENNEPIN'], { x: TOWN.x + 2700, z: TOWN.z + 2885 }, 0.95 + Math.PI, 8, 4, 1.4); }
 
+  /* truck stops: a store and a repair shop behind two lanes of pumps under a roof */
+  for (const s of S.PUMPS) {
+    const f = at(solid, s), g = at(road, s), l = at(lines, s), c = s.color, hex = '#' + new T.Color(c).getHexString(), cream = 0xf1ece0, tin = 0xc3cacd; at(pads, s).flat(0, s.d / 2 + 3, s.w * 2 - 4, s.d - 8, 0xb4b1a7, 0.055);
+    for (const x of [-38, 38]) g.flat(x, 24, 13, 50, 0x7d8183, 0.07); g.flat(0, S.LANE, 89, 27, 0x7d8183, 0.07);
+    for (const z of S.PUMP_LANES) for (const k of [-1, 1]) l.flat(0, z + k * 2.6, 18, 0.22, 0xf2c230, 0.1);
+    f.box(0, 0, 44, 10, 0.35, 1.6, 0xd8d5ca); for (const x of [-3, 3]) { f.box(x, 0.35, 44, 1.5, 2.3, 0.9, c); for (const k of [-1, 1]) { f.box(x, 1.6, 44 + k * 0.46, 1, 0.7, 0.04, 0x35505e); f.box(x + 0.55, 0.7, 44 + k * 0.5, 0.14, 1.1, 0.1, 0x22262a); } } // pumps
+    for (const x of [-4.6, 4.6]) f.box(x, 0, 44, 0.5, 6, 0.5, cream); f.box(0, 6, 44, 13, 0.9, 25, c, 0xe6e2d6); f.box(0, 5.9, 44, 12.4, 0.12, 24.4, cream);
+    f.box(-17, 0, 71.5, 44, 5.4, 17, cream, 0x9a968a); f.box(-17, 4.6, 71.4, 44.6, 1.3, 17.4, c, 0x9a968a); for (const x of [-35, -30, -25, -9, -4, 1]) f.box(x, 0.9, 62.95, 4, 2.6, 0.12, 0x35505e); f.box(-17, 0, 62.95, 4, 3, 0.14, 0x2b3a42); f.box(-17, 3.3, 61.9, 7, 0.3, 2.4, c); // store
+    f.box(23, 0, 71.5, 34, 7.6, 17, tin, 0x8f989b); f.box(23, 6.8, 71.4, 34.5, 1, 17.4, c, 0x8f989b); for (const x of [15, 31]) { f.box(x, 0, 62.93, 8, 5.4, 0.14, 0x6d7679); for (const y of [1.3, 2.6, 3.9]) f.box(x, y, 62.85, 8, 0.12, 0.1, 0x55595c); f.box(x, 3.1, 62.83, 5, 0.6, 0.08, 0x35505e); } f.tube(6.6, 0, 60.6, 0.7, 0.7, 1.4, 10, 0x1b1d1f); // repair shop, with a stack of tires
+    f.box(0, 0, 11.5, 1.5, 9.4, 1.3, 0x55595c); f.box(0, 9.3, 11.5, 13, 5.6, 0.9, c); // tall sign
+    text(s.name.toUpperCase(), face(s, -17, 62.6), 0, 5.25, 0, 24, 1.15, hex, '#ffffff'); text('REPAIRS', face(s, 23, 62.6), 0, 7.3, 0, 12, 0.95, hex, '#ffffff');
+    for (const k of [0, 1]) text([s.name, 'Fuel and repairs'], { ...S.toWorld(s, 0, 11.5 + (k ? 0.5 : -0.5)), h: s.h + (k ? 0 : Math.PI) }, 0, 12.1, 0, 12.4, 5, hex, '#ffffff'); for (const k of [-1, 1]) text(s.name, { ...S.toWorld(s, k * 6.55, 44), h: s.h + k * Math.PI / 2 }, 0, 6.45, 0, 16, 0.8, hex, '#ffffff');
+    if (s.id === 'moose') { const m = at(solid, { ...S.toWorld(s, -21, 11), h: s.h + Math.PI }), fur = 0x7a5236, horn = 0xe2cda0; m.box(0, 0, 0, 6, 0.8, 3.4, 0xb9b3a6); for (const x of [-0.7, 0.7]) for (const z of [-1, 1]) m.box(x, 0.8, z, 0.5, 2.6, 0.5, 0x5b3d29); m.box(0, 3.2, 0, 2.2, 2.2, 3.4, fur); m.box(0, 4.6, 1.8, 1.3, 1.8, 1.4, fur); m.box(0, 5.7, 2.6, 1.3, 1.3, 1.6, fur); m.box(0, 5.5, 3.7, 1.1, 0.9, 0.9, 0xb98a5c); for (const k of [-1, 1]) { m.box(k * 1.5, 7, 2.4, 1.9, 0.35, 0.5, horn); for (const x of [1.2, 1.8, 2.4]) m.box(k * x, 7.2, 2.4, 0.28, 1, 0.4, horn); m.box(k * 0.66, 6.2, 3.1, 0.05, 0.25, 0.25, 0x1b1d1f); } }
+    if (s.id === 'lug') { f.tube(0, 15, 11.5, 2, 2, 1.5, 6, tin, 0x8f989b); f.tube(0, 16.5, 11.5, 0.9, 0.9, 0.1, 12, 0x22262a); f.box(0, 14, 11.5, 0.8, 1, 0.8, 0x55595c); } // a giant lug nut
+  }
+
   /* rail crossing on Main Street */
   { const z = C.RAIL[3].z; for (const [x, dz, h] of [[-9.5, 9, 0], [9.5, -9, Math.PI]]) { const f = at(solid, { x: TOWN.x + x, z: z + dz, h }); f.box(0, 0, 0, 0.25, 4.4, 0.25, 0xcfd6da); f.box(0, 3.4, 0.2, 2.6, 0.4, 0.1, 0xf4f4ee); f.box(0, 2.6, 0.2, 0.4, 2, 0.1, 0xf4f4ee); for (const k of [-0.8, 0.8]) f.tube(k, 2.1, 0.1, 0.35, 0.35, 0.5, 8, 0xc8322b); f.box(1.2, 1, 0, 0.4, 6.5, 0.3, 0xf4f4ee); }
     const f = at(pads, { x: TOWN.x, z }); f.flat(0, 0, 16, 12, 0x7a7d7c, 0.085);
