@@ -2,11 +2,12 @@
 // it keeps the money, loads and log, and passes live truck positions between phones.
 import { DurableObject } from 'cloudflare:workers';
 import { MOST, freshBoard, keepHeld, leaves, named, nextLoad, otherBay, payFor, shares, tidy, towTrailer } from '../public/loads.js';
-import { START } from '../public/clock.js';
+import { START, lightsOn } from '../public/clock.js';
+import { advance, carry, quitting, tallyUp, today } from '../public/goals.js';
 import { FOOD, buy, eat, outfit, rentDay, rentDue, rescue, slept } from '../public/costs.js';
 import { ALL as DEPOTS, PLACES, parkSpot, toWorld } from '../public/sim.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 13, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, APP = 14, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -50,7 +51,15 @@ export class Company extends DurableObject {
     const day = new Date().toISOString().slice(0, 10); // one backup a day, a week of them
     if (this.c.backup !== day) { this.c.backup = day; await this.ctx.storage.put({ ['backup:' + day]: this.c, company: this.c }); const old = [...(await this.ctx.storage.list({ prefix: 'backup:' })).keys()].slice(0, -7); if (old.length) await this.ctx.storage.delete(old); }
   }
-  note(driver, what, amount = 0) { this.c.log.unshift({ at: Date.now(), driver, what, amount }); this.c.log.length = Math.min(this.c.log.length, 60); }
+  note(driver, what, amount = 0, more = {}) { this.c.log.unshift({ at: Date.now(), driver, what, amount, ...more }); this.c.log.length = Math.min(this.c.log.length, 60); }
+
+  // Goals: a new day or week, and anything just finished. Returns what to tell the phones after the new state.
+  goals() {
+    const now = Date.now(), fresh = now >= (this.turns || 0); if (fresh) this.turns = now + today(now).left; const out = advance(this.c, now), name = id => this.c.drivers.find(d => d.id === id)?.name;
+    for (const e of out) if (e.what === 'race') this.note(name(e.id), e.won ? 'won the daily race' : 'finished the daily race', e.prize, { prize: true }); else if (e.what === 'week') this.note(this.c.name, 'reached the weekly goal', e.prize, { prize: true }); // prize: not a delivery
+    return { out, fresh };
+  }
+  cheer(out) { if (out.length) for (const w of this.ctx.getWebSockets()) this.send(w, { t: 'goals', e: out }); }
 
   async start(code, b) {
     if (this.c) return { error: 'Try again' };
@@ -59,6 +68,7 @@ export class Company extends DurableObject {
     this.boards();
     this.c.rent = rentDay(this.c.clock.m); const me = this.hire(b); me.solo = !!old.cab;
     Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home', odo: whole(old.odo, 0, 1e10), knocks: whole(old.knocks, 0, 1e10) }); for (const k of ['dry', 'breaks']) if (Number.isFinite(old[k])) me[k] = whole(old[k], 0, 1e11); else delete me[k]; for (const k of ['fed', 'rested']) me[k] = Math.min(whole(old[k], 0, 1e11), slept(me)); outfit(me); // the solo truck comes along as it is
+    carry(me, this.c, old); this.goals();
     this.note(me.name, 'started the company');
     await this.save();
     return { code, me: me.id, company: this.c };
@@ -73,7 +83,7 @@ export class Company extends DurableObject {
   async look() { return this.c ? { code: this.c.code, name: this.c.name, full: this.c.drivers.length >= MAX_DRIVERS, money: this.c.money, runs: this.c.runs, online: this.online(), drivers: this.c.drivers.map(d => ({ id: d.id, name: d.name, truckName: d.truckName, paint: d.paint })) } : { error: 'No company has that code' }; }
   async join(b) {
     if (!this.c) return { error: 'No company has that code' };
-    let d = this.c.drivers.find(q => q.id === b.id);
+    let d = this.c.drivers.find(q => q.id === b.id); this.goals();
     if (!d) {
       if (this.c.drivers.length >= MAX_DRIVERS) return { error: 'This company already has 4 drivers' };
       d = this.hire(b); this.note(d.name, 'joined the company'); await this.save(); this.tellAll();
@@ -87,7 +97,7 @@ export class Company extends DurableObject {
     const d = this.c.drivers.find(q => q.id === b.id);
     if (d) {
       this.c.hired = this.lastId(); this.c.past = (this.c.past || 0) + (d.odo || 0);
-      this.letGo(d); this.c.drivers = this.c.drivers.filter(q => q !== d); this.note(d.name, 'quit the company'); await this.save();
+      quitting(this.c, d); this.letGo(d); this.c.drivers = this.c.drivers.filter(q => q !== d); this.note(d.name, 'quit the company'); await this.save();
       for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.id === d.id) { w.serializeAttachment({ id: d.id, gone: true }); try { w.close(4004, 'Quit'); } catch { /* closed */ } }
       this.tellAll();
     }
@@ -134,9 +144,9 @@ export class Company extends DurableObject {
     for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.id === id) { w.serializeAttachment({ id, gone: true }); try { w.close(4001, 'Opened on another phone'); } catch { /* closed */ } }
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id });
-    const missed = this.c.log.filter(l => l.at > d.seen && l.driver !== d.name && l.amount > 0);
+    const missed = this.c.log.filter(l => l.at > d.seen && l.driver !== d.name && l.amount > 0 && !l.prize), { out } = this.goals(); await this.save();
     this.send(server, { t: 'hello', v: APP, c: this.c, online: this.online(), time: this.time(), missed });
-    this.tellAll();
+    this.tellAll(); this.cheer(out);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -151,6 +161,7 @@ export class Company extends DurableObject {
       if (!Array.isArray(m.p) || m.p.length < 9 || m.p.length > 12 || !m.p.every(Number.isFinite)) return;
       d.pos = m.p.slice(0, 9); d.odo = Math.max(d.odo || 0, whole(m.p[9], 0, 1e10)); if (d.job && m.p.length > 10) d.used = whole(m.p[10], 0, 1e6); if (m.p.length > 11) d.knocks = Math.max(d.knocks || 0, whole(m.p[11], 0, 1e10)); if (this.c.trailers?.length && this.clean()) { await this.save(); this.tellAll(); } rest({ t: 'pos', id: d.id, p: m.p, s: Number(m.s) || 0 });
       this.settle(); const now = Date.now(); if (m.keep || now - (this.kept || 0) > 20000) { this.kept = now; await this.save(); } await this.rent();
+      const { out, fresh } = this.goals(); if (out.length || fresh) { await this.save(); this.tellAll(); this.cheer(out); } // miles count as they are driven
     } else if (m.t === 'drive') { // this phone started or stopped driving. m: its own clock, after driving with no signal. That can add no more time than has really passed.
       const q = this.clock(), was = this.minutes(), most = q.m + (Date.now() - q.seen) / 1000;
       ws.serializeAttachment({ ...ws.deserializeAttachment(), drive: !!m.on }); this.settle(Number.isFinite(m.m) ? Math.max(was, Math.min(m.m, most)) : was); await this.save();
@@ -185,7 +196,7 @@ export class Company extends DurableObject {
       const r = this.trailers().find(q => q.id === m.id); if (!r) return no('That trailer is gone.');
       if (!towTrailer(r, this.trailers(), this.trucks())) return no('Every yard is full right now.'); this.clean(); await this.save(); this.tellAll();
     } else if (m.t === 'at') { if (!d.job && SITES.includes(m.id) && m.id !== d.at) { d.at = m.id; d.bay = null; await this.save(); this.tellAll(); }
-    } else if (m.t === 'deliver') {
+    } else if (m.t === 'deliver') { let out = [];
       if (d.job && d.job.id === m.id && (d.job.kind !== 'corn' || d.job.full || m.full)) { // paid once: the job is gone after this
         const dock = { side: Number(m.side) || 0, angle: Number(m.angle) || 0 }, p = payFor(d.job, whole(m.health, 20, 100), dock, Number.isFinite(m.used) ? whole(m.used, 0, 1e6) : d.used);
         miles(); const part = shares(this.legsOf(d), d.id, p.total), help = this.c.drivers.filter(o => o !== d && part[o.id] !== undefined); part[d.id] = p.total - help.reduce((a, o) => a + part[o.id], 0);
@@ -193,13 +204,13 @@ export class Company extends DurableObject {
         if (p.grade.bonus === 250) { this.c.perfect++; d.perfect++; }
         this.note(d.name, `${help.length ? `and ${help.map(o => o.name).join(' and ')} ` : ''}delivered ${named(d.job.cargo)}`, p.total);
         rest({ t: 'drop', id: d.id, cargo: d.job.cargo, to: d.job.to, pay: p.total, grade: p.grade.name, ...(p.rush ? { rush: p.rush } : {}), ...(help.length ? { part } : {}) });
-        const job = d.job; d.at = job.to; d.bay = job.bay; this.haul(d, null);
+        const job = d.job; tallyUp(d, job, p, whole(m.health, 20, 100), lightsOn(this.minutes())); out = this.goals().out; d.at = job.to; d.bay = job.bay; this.haul(d, null);
         if (leaves(job)) { // the trailer stays in the bay
           const s = DEPOTS.find(q => q.id === job.to), { x, back } = PLACES[job.bay], at = m.drop && [m.drop.x, m.drop.z, m.drop.h].every(Number.isFinite) ? m.drop : { ...toWorld(s, x, back - 12.6), h: s.h + Math.PI }; this.park(d, at, null); d.solo = true;
         }
         await this.save();
       }
-      this.tellAll();
+      this.tellAll(); this.cheer(out);
     } else if (m.t === 'buy') { // fuel, repairs or food at a truck stop, or a rescue on the road. The price is worked out here.
       miles(); const cost = m.what === 'rescue' ? rescue(d, this.c.money) : Object.hasOwn(FOOD, m.what) ? eat(d, m.what, this.c.money) : ['fuel', 'fix'].includes(m.what) && Number.isFinite(m.n) ? buy(d, m.what, Math.min(100, Math.max(0, m.n)), this.c.money) : 0;
       if (cost) { this.c.money -= cost; this.note(d.name, { fuel: 'bought fuel', fix: 'fixed the truck', rescue: 'paid for a rescue', snack: 'had a snack', meal: 'had a hot meal' }[m.what], -cost); await this.save(); } this.tellAll();

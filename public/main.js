@@ -10,15 +10,16 @@ import * as Saves from './saves.js';
 import { Sky } from './sky.js';
 import { START, dateText, lightsOn, timeText } from './clock.js';
 import * as Cost from './costs.js';
+import * as Goal from './goals.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
 
 /* ---------- the game being played. The three saved games are kept in saves.js ---------- */
 const PAINT = ['#c8322b', '#1f5fa8', '#e8a317', '#2c7a4b', '#26292e', '#7a3f8f'];
-const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, silly: true, saver: false, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null, hold: null, spot: null, time: START, knocks: 0, dry: null, breaks: null, rent: null, fed: 0, rested: 0 }; // knocks, dry, breaks: fuel and wear, see costs.js. rent: the last day it was paid in a solo game. The server owns dry, breaks, rent and fed in a shared one. fed, rested: how long food and a nap last, see costs.js
+const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, silly: true, saver: false, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null, hold: null, spot: null, time: START, knocks: 0, dry: null, breaks: null, rent: null, fed: 0, rested: 0, earned: null, tally: null, badges: null, mark: null, goals: null }; // knocks, dry, breaks: fuel and wear, see costs.js. rent: the last day it was paid in a solo game. The server owns dry, breaks, rent and fed in a shared one. fed, rested: how long food and a nap last, see costs.js. earned, tally, badges, mark, goals: a solo game's goals, see goals.js
 // // time: the game clock, in minutes. The server owns it in a shared game. hold: the next pickup in a solo game. spot: a place picked on the map, { x, z }. trailers: the parked ones in a solo game, parked: how many so far, taken: loads taken, aim: the parked trailer to head for. odo: meters driven. kit: a sound choice the server has not heard yet
-const APP = 13; // goes up when both phones need the new version. Must match server/index.js. It is separate from the map number there, which also makes new boards.
+const APP = 14; // goes up when both phones need the new version. Must match server/index.js. It is separate from the map number there, which also makes new boards.
 let slot = 0; // the game being played, 1 to 3. 0 on the home screen: nothing is saved or connected then, and G is only the truck in the picture.
 let G = structuredClone(BLANK), C = null; // C: the shared company, as last heard from the server
 let t = S.newTruck(G.at);
@@ -358,7 +359,7 @@ function toast(m, ms = 2200) { $('toast').textContent = m; $('toast').classList.
 const driven = m => { const q = m / 1609 * 4; return (q < 100 ? q.toFixed(1) : Math.round(q).toLocaleString('en-US')) + ' mi'; };
 const odoOf = d => d.id === G.me ? G.odo : Math.max(d.odo || 0, mates.get(d.id)?.odo || 0), companyOdo = () => C ? C.drivers.reduce((a, d) => a + odoOf(d), C.past || 0) : G.odo; // past: miles by drivers who quit
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
-const sheets = ['home', 'fresh', 'manage', 'setup', 'join', 'board', 'pause', 'crew', 'atlas', 'shop', 'lot', 'stop', 'nap'];
+const sheets = ['home', 'fresh', 'manage', 'setup', 'join', 'board', 'pause', 'crew', 'atlas', 'shop', 'lot', 'stop', 'nap', 'goals'];
 function show(id) { if (id !== 'nap' && nap) { if (camMode !== nap.cam) { camMode = nap.cam; snap = true; } nap = null; report(true); } document.body.classList.toggle('driving', !id); for (const s of sheets) $(s).hidden = s !== id; playing = !id; $('hud').hidden = !!id; $('cbs').hidden = true; if (id) $('toast').classList.remove('on'); letGo(); before = null; if (!id) last = 0; }
 const nextCam = () => { const o = ['chase', 'cab', 'top']; camMode = o[(o.indexOf(camMode) + 1) % 3]; if (camMode !== 'top' && !G.seen.look) { G.seen.look = 1; toast(touch ? 'Drag the open part of the screen to look around' : 'Drag the view to look around', 4000); } };
 
@@ -465,6 +466,7 @@ function drawBoard() {
   $('bSum').replaceChildren(...(done ? [['Load pay', money(done.job.pay)], ...[['Rush bonus', done.rush], ['Early', done.early], ['No damage', done.care]].filter(q => q[1]).map(([a, n]) => [a, '+' + money(n)]), ...(done.late ? [['Rush bonus', 'Missed']] : []), ...(done.grade.bonus ? [[done.grade.name + ' bonus', '+' + money(done.grade.bonus)]] : []), ...(done.lost ? [['Damage', '-' + money(done.lost)]] : []), ...(done.thaw ? [['Thawed', '-' + money(done.thaw)]] : []), ['Company bank', money(G.money), 'tot'], ...(done.help || [])] : []).map(line));
   $('bSum').hidden = !done;
   $('bExit').hidden = roadside; $('bGo').textContent = roadside ? 'Keep driving' : hold && hold.from !== G.at ? 'Drive to your next pickup' : t.solo ? 'Drive off in just the cab' : 'Drive on without a load';
+  $('bRace').hidden = !goalLine() || roadside; $('brName').textContent = goalLine(); $('brSub').textContent = raceSub();
   $('bInvite').hidden = roadside || !(C && C.drivers.length < 2); $('bCode').textContent = pretty(G.code);
   $('loads').replaceChildren(...offers(seeing).map(j => {
     const b = document.createElement('button'); b.className = 'load'; const my = isMine(j), other = j.by && !my && C?.drivers.find(d => d.id === j.by); b.classList.toggle('mine', my); b.disabled = waiting || asking || !!booking || !!other || (my && !taking);
@@ -492,7 +494,8 @@ function delivered(d, drop) { // drop: where the trailer was left, for loads tha
   const j = G.job, p = payFor(j, j.health, d, Math.round(j.used || 0)), me = C?.drivers.find(q => q.id === G.me); let help = [];
   if (me?.legs) { const part = shares({ ...me.legs, [G.me]: (me.legs[G.me] || 0) + Math.max(0, G.odo - (me.since ?? G.odo)) }, G.me, p.total); help = C.drivers.filter(q => q.id !== G.me && part[q.id] !== undefined).map(q => [`Credit to ${q.name}`, money(part[q.id])]); }
   if (G.code) { G.pending = { t: 'deliver', id: j.id, health: j.health, used: Math.round(j.used || 0), ...(j.full ? { full: true } : {}), side: d.side, angle: d.angle, total: p.total, k: G.knocks, perfect: p.grade.bonus === 250, o: Math.round(G.odo), ...(drop ? { drop } : {}) }; link.send(G.pending); }
-  G.money += p.total; G.runs++; if (p.grade.bonus === 250) G.perfect++; G.at = j.to; G.job = null; t.v = 0; weigh(); if (drop) { if (!G.code) G.trailers.push({ id: 't' + ++G.parked, ...drop, job: null, legs: {}, paint: G.paint }); cut(); t.gear = 1; showGear(); clunk(); } setTarget(); save(); report(true);
+  if (!G.code) { soloGoals(); G.earned += p.total; Goal.tallyUp(G, j, p, j.health, lightsOn(G.time)); }
+  G.money += p.total; G.runs++; if (p.grade.bonus === 250) G.perfect++; soloGoals(); G.at = j.to; G.job = null; t.v = 0; weigh(); if (drop) { if (!G.code) G.trailers.push({ id: 't' + ++G.parked, ...drop, job: null, legs: {}, paint: G.paint }); cut(); t.gear = 1; showGear(); clunk(); } setTarget(); save(); report(true);
   [523, 659, 784].forEach((f, i) => setTimeout(() => blip(f, 0.3, 0.06, 'triangle'), i * 120));
   openBoard({ job: j, help, ...p });
 }
@@ -530,7 +533,7 @@ function openPause() {
   { const s = nearPump(); $('pumpGo').hidden = !!S.inStop(t.x, t.z); $('pumpGo').textContent = `Nearest truck stop: ${s.name}, ${(S.route(t, s).left / 1609 * 4).toFixed(1)} mi`; }
   for (const b of $('assist').children) b.setAttribute('aria-pressed', b.dataset.v === G.assist);
   $('assistNote').textContent = NOTES[G.assist]; $('sound').textContent = `Sound ${G.sound ? 'on' : 'off'}`; $('silly').textContent = `Silly sounds ${G.silly ? 'on' : 'off'}`; $('saver').textContent = `Battery saver ${G.saver ? 'on' : 'off'}`;
-  $('lotOpen').hidden = !waiting().length; $('lotOpen').textContent = `Parked trailers (${waiting().length})`;
+  $('goalsOpen').textContent = goalLine() || 'Goals'; $('lotOpen').hidden = !waiting().length; $('lotOpen').textContent = `Parked trailers (${waiting().length})`;
   $('team').hidden = !G.code && !server; $('team').textContent = G.code ? 'Company and crew' : 'Play with a teammate';
   save(); show('pause');
 }
@@ -649,13 +652,73 @@ $('loadsOpen').onclick = () => { wakeSound(); openLoads(); }; $('bnDrop').onclic
 $('bGo').onclick = () => { wakeSound(); show(null); };
 
 /* pop-up when the other driver delivers */
-let newsTimer;
+let newsTimer, cheers = [];
+// One pop-up at a time. A teammate's delivery goes first, goals wait their turn.
+function pop({ who, how, pay = '', best = false, notes = [784, 1175] }) {
+  $('nWho').textContent = who; $('nPay').textContent = pay; $('nHow').textContent = how; $('news').classList.toggle('best', best); $('news').classList.add('on'); clearTimeout(newsTimer); newsTimer = setTimeout(() => { $('news').classList.remove('on'); newsTimer = setTimeout(nextCheer, 350); }, 6000);
+  notes.forEach((f, i) => setTimeout(() => blip(f, 0.25, 0.05, 'triangle'), i * 110));
+}
+const nextCheer = () => { const q = cheers.shift(); if (q) pop(q); };
 function news(m) {
   const d = C?.drivers.find(q => q.id === m.id), to = siteOf(m.to); if (!d || !to) return;
-  const mine = m.part?.[G.me]; $('nWho').textContent = mine !== undefined ? `${d.name} finished your load` : `${d.name} delivered ${named(m.cargo)}`; $('nPay').textContent = '+' + money(m.pay); $('nHow').textContent = (m.rush ? 'Rush job on time. ' : '') + (mine !== undefined ? `${money(mine)} of it is credited to you` : `${m.grade} at ${to.name}`);
-  $('news').classList.toggle('best', m.grade === 'Perfect dock'); $('news').classList.add('on'); clearTimeout(newsTimer); newsTimer = setTimeout(() => $('news').classList.remove('on'), 6000);
-  (m.grade === 'Perfect dock' ? [784, 988, 1175, 1568] : [784, 1175]).forEach((f, i) => setTimeout(() => blip(f, 0.25, 0.05, 'triangle'), i * 110));
+  const mine = m.part?.[G.me], best = m.grade === 'Perfect dock'; pop({ who: mine !== undefined ? `${d.name} finished your load` : `${d.name} delivered ${named(m.cargo)}`, pay: '+' + money(m.pay), best, notes: best ? [784, 988, 1175, 1568] : [784, 1175], how: (m.rush ? 'Rush job on time. ' : '') + (mine !== undefined ? `${money(mine)} of it is credited to you` : `${m.grade} at ${to.name}`) });
 }
+
+/* ---------- goals: badges, the leaderboard, the daily race and the weekly goal (the rules are in goals.js) ---------- */
+let goalsIn = 0, goalsFrom = 'pause', since = 'week', shelf = null; // since: which leaderboard. shelf: whose badges
+const book = () => { const b = G.code ? C : { drivers: [G], goals: G.goals }; return b?.goals && b.drivers.every(d => d.mark) ? b : null; }; // null until the server has been heard
+const mineIn = b => b.drivers.find(d => d.id === G.me) || b.drivers[0], fullOf = d => G.code ? { ...d, odo: odoOf(d) } : d, nameOf = d => !G.code || d.id === G.me ? 'You' : d.name;
+function soloGoals() { if (G.code || !slot) return; const c = { drivers: [G], goals: G.goals, money: G.money }, was = G.goals?.day, out = Goal.advance(c, Date.now(), true); G.goals = c.goals; G.money = c.money; if (out.length || was !== G.goals.day) save(); if (out.length) { cheer(out); refresh(); } }
+function cheer(list) {
+  const b = book(); if (!b) return; const solo = !G.code;
+  for (const e of list) {
+    const d = e.id && b.drivers.find(q => q.id === e.id), me = solo || e.id === G.me; if (e.id && !d) continue;
+    if (e.what === 'race') cheers.push({ who: e.won ? solo ? 'You beat the clock!' : `${me ? 'You' : d.name} won today\u2019s race!` : `${me ? 'You' : d.name} finished today\u2019s race`, how: Goal.raceOf(b.goals.day).say, pay: '+' + money(e.prize), best: e.won, notes: e.won ? [523, 659, 784, 1047, 1319] : [659, 784, 1047] });
+    else if (e.what === 'week') cheers.push({ who: solo ? 'Weekly goal done!' : 'Team goal done!', how: Goal.weekOf(b.goals.week, solo).say, pay: '+' + money(e.prize), best: true, notes: [523, 659, 784, 1047, 784, 1047] });
+    else if (e.what === 'badges') { const all = e.got.map(id => Goal.BADGES.find(q => q.id === id)).filter(Boolean); if (all.length) cheers.push({ who: `${me ? 'You' : d.name} earned ${all.length > 1 ? `${all.length} badges` : 'a badge'}`, how: all.length > 3 ? `${all.slice(0, 2).map(q => q.name).join(', ')} and ${all.length - 2} more` : all.map(q => q.name).join(', '), notes: [988, 1319] }); }
+  }
+  if (!$('news').classList.contains('on')) { clearTimeout(newsTimer); nextCheer(); }
+}
+const tell = (of, v, n) => of === 'odo' ? n ? `${(Math.min(v, n) / 402.25).toFixed(1)} of ${Math.round(n / 402.25).toLocaleString('en-US')} mi` : driven(v) : of === 'earned' ? n ? `${money(Math.min(v, n))} of ${money(n)}` : money(v) : n ? `${Math.min(v, n)} of ${n}` : String(v);
+const hours = ms => { const m = Math.ceil(ms / 6e4), h = Math.floor(m / 60); return h >= 48 ? `${Math.floor(h / 24)} days` : h > 1 ? `${h} hours` : `${m} minutes`; };
+function goalLine() { const b = book(); return b ? `Today\u2019s race: ${Goal.raceOf(b.goals.day).say.split(':')[0]}` : ''; }
+function raceSub() { const b = book(); if (!b) return ''; const q = Goal.raceOf(b.goals.day), me = fullOf(mineIn(b)); return me.mark.done ? me.mark.done === 1 ? 'Done. You won it!' : 'Done' : tell(q.of, Goal.since(me, 'day', q.of), q.n) + (b.goals.first ? `. ${b.drivers.find(d => d.id === b.goals.first)?.name || 'A teammate'} finished first` : ''); }
+const ART = {
+  truck: '<path d="M2 6h12v10H2zM14 9h4l4 4v3h-8z"/><circle cx="6.500" cy="17.500" r="2"/><circle cx="17.500" cy="17.500" r="2"/>', road: '<path d="M8 3 4 21M16 3l4 18M12 4v3M12 10.500v3M12 17v3"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  flame: '<path d="M12 2.500c1 4 6 6 6 11.500a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5 .3 2 1 3 2 3.500C10 9 10.500 5 12 2.500z"/>', cash: '<path d="M12 2.500v19M16.500 6.500C15.500 5.300 14 5 12 5c-2.500 0-4.500 1-4.500 3.300C7.500 13 16.800 10.700 16.800 15.500c0 2.300-2.100 3.500-4.800 3.500-2.300 0-4-.7-5-2.200"/>',
+  corn: '<path d="M12 2.500c3 2 4 5 4 8s-1.500 7-4 7-4-4-4-7 1-6 4-8zM12 21.500c-4 0-7-3-7.500-8 2 .3 3.300 1.200 4 2.500M12 21.500c4 0 7-3 7.500-8-2 .3-3.300 1.200-4 2.500M9 8h6M8.500 12h7M12 4v13"/>', clock: '<circle cx="12" cy="13" r="8.500"/><path d="M12 8v5l3.500 2M9.500 1.800h5"/>', box: '<path d="M2.500 4v16M21.500 4v16M7.500 5h9v14h-9zM7.500 9.500h9"/>',
+  eye: '<path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12zM4 20 20 4"/>', egg: '<path d="M12 3c4 0 6.500 6 6.500 10.500a6.500 6.500 0 0 1-13 0C5.500 9 8 3 12 3zM9 12l2 2 2-2.500 2 2"/>', duck: '<path d="M8.500 10.500A4 4 0 1 1 15 8.500c0 1.500-.6 2.300-.6 3 2 1 4.600.3 6.600-1.500 0 6-3 10-9 10-5.500 0-8-3-8-6 0-1.500.5-2.300 1.500-3.500M7.500 6.500 3.500 8l4 1.500M11.500 7h.1"/>',
+  moon: '<path d="M19.500 14.500A8.500 8.500 0 1 1 9.500 4.500a7 7 0 0 0 10 10z"/>', pin: '<path d="M12 21.500S5 15 5 9.500a7 7 0 0 1 14 0c0 5.500-7 12-7 12z"/><circle cx="12" cy="9.500" r="2.500"/>', flag: '<path d="M5 22V3h14l-3 5 3 5H5"/>', star: '<path d="m12 2.500 2.900 6.100 6.700.9-4.900 4.600 1.200 6.700L12 17.600l-5.900 3.200 1.200-6.700L2.400 9.500l6.700-.9z"/>',
+};
+function bar(v, n, cls = '') { const e = el('div', 'bar ' + cls); e.style.setProperty('--p', Math.min(100, v / n * 100) + '%'); return e; }
+function drawGoals() {
+  const b = book(), body = $('glBody'); if (!b) return body.replaceChildren(el('p', 'hint', 'Waiting for signal. Your goals will show when you reconnect.'));
+  const solo = !G.code, now = Goal.today(), all = b.drivers.map(fullOf), me = all.find(d => solo || d.id === G.me) || all[0], race = Goal.raceOf(b.goals.day), goal = Goal.weekOf(b.goals.week, solo), stale = b.goals.day !== now.day;
+  const card = (title, side) => { const c = el('div', 'goal'), top = el('div', 'top'); top.append(el('h3', '', title), el('span', '', side)); c.append(top); return c; };
+  // the daily race
+  const day = card('Today\u2019s race', stale ? 'A new one is coming' : `${hours(now.left)} left`); day.id = 'glRace'; day.append(el('b', 'big', race.say));
+  for (const d of solo ? [me] : [...all].sort((a, c) => (a.mark.done || 9) - (c.mark.done || 9) || Goal.since(c, 'day', race.of) - Goal.since(a, 'day', race.of))) { const v = Goal.since(d, 'day', race.of), row = el('div', 'who'); row.append(el('span', '', nameOf(d)), el('span', d.mark.done ? 'won' : '', d.mark.done ? d.mark.done === 1 ? solo ? `Beat the clock, ${money(Goal.PRIZE.first)}` : `Won ${money(Goal.PRIZE.first)}` : `Finished, ${money(Goal.PRIZE.next)}` : tell(race.of, v, race.n))); day.append(row, bar(d.mark.done ? 1 : v, d.mark.done ? 1 : race.n, d.mark.done === 1 ? 'gold' : '')); }
+  if (solo) { const left = race.par * 60 - Goal.since(me, 'day', 'secs'); if (!me.mark.done) day.append(el('p', 'hint', left > 0 ? `${money(Goal.PRIZE.first)} if you finish in ${span(left)} of driving, ${money(Goal.PRIZE.next)} after that.` : `The clock ran out. Finish it for ${money(Goal.PRIZE.next)}.`)); } else day.append(el('p', 'hint', `First to finish wins ${money(Goal.PRIZE.first)}. Finishing after that pays ${money(Goal.PRIZE.next)}. It goes in the company bank.`));
+  // the weekly goal
+  const sum = Goal.teamSum({ drivers: all, goals: b.goals }), week = card(solo ? 'This week\u2019s goal' : 'This week\u2019s team goal', stale && b.goals.week !== now.week ? 'A new one is coming' : `${hours(now.weekLeft)} left`), row = el('div', 'who'); week.id = 'glWeek'; row.append(el('span', '', solo ? 'You' : all.map(d => `${nameOf(d)} ${tell(goal.of, Goal.since(d, 'week', goal.of))}`).join(', ')), el('span', b.goals.team ? 'won' : '', b.goals.team ? 'Done!' : tell(goal.of, sum, goal.n)));
+  week.append(el('b', 'big', goal.say), row, bar(b.goals.team ? 1 : sum, b.goals.team ? 1 : goal.n, b.goals.team ? 'gold' : ''), el('p', 'hint', b.goals.team ? `${money(Goal.PRIZE.week)} is in the bank. Your weird unlock is saved for when unlocks arrive.` : `${solo ? 'Pays' : 'Everyone adds to it. Pays'} ${money(Goal.PRIZE.week)}, plus a weird unlock when those arrive.`));
+  // the leaderboard
+  const table = card(solo ? 'Your numbers' : 'Leaderboard', ''), seg = el('div', 'seg'), grid = el('div', 'board'), cols = [['earned', 'Earned'], ['runs', 'Loads'], ['perfect', 'Perfect'], ['odo', 'Miles']], get = (d, k) => since === 'week' ? Goal.since(d, 'week', k) : Goal.count(d, k); table.id = 'glTable';
+  for (const [id, name] of [['week', 'This week'], ['all', 'All time']]) { const q = el('button', '', name); q.dataset.v = id; q.setAttribute('aria-pressed', since === id); q.onclick = () => { since = id; drawGoals(); }; seg.append(q); }
+  grid.append(el('span', '', ''), ...cols.map(([, n]) => el('span', '', n))); for (const d of [...all].sort((a, c) => get(c, 'earned') - get(a, 'earned'))) grid.append(el('b', 'name', nameOf(d)), ...cols.map(([k]) => { const v = get(d, k), top = all.length > 1 && v > 0 && all.every(q => q === d || get(q, k) < v); return el('span', top ? 'lead' : 'num', k === 'odo' ? driven(v).replace(' mi', '') : tell(k, v)); }));
+  table.append(seg, grid); if (all.length > 1) table.append(el('p', 'hint', 'Green is in the lead.'));
+  // badges
+  const who = all.find(d => d.id === shelf) || me, have = Goal.BADGES.filter(q => who.badges?.[q.id]).length, wall = card('Badges', `${have} of ${Goal.BADGES.length}`), tiles = el('div', 'tiles'); wall.id = 'glBadges';
+  if (all.length > 1) { const pick = el('div', 'seg'); for (const d of all) { const q = el('button', '', nameOf(d)); q.setAttribute('aria-pressed', d === who); q.onclick = () => { shelf = d.id; drawGoals(); }; pick.append(q); } wall.append(pick); }
+  tiles.append(...[...Goal.BADGES].sort((a, c) => !!who.badges?.[c.id] - !!who.badges?.[a.id]).map(q => { const got = !!who.badges?.[q.id], v = Goal.count(who, q.of), e = el('div', `badge r${q.rank}${got ? ' got' : ''}`), art = el('i', ''), text = el('div', ''); art.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[q.art]}</svg>`; text.append(el('b', '', q.name), el('span', '', q.say)); if (!got && q.n > 1) text.append(bar(v, q.n), el('small', '', tell(q.of, v, q.n))); e.append(art, text); return e; })); wall.append(tiles);
+  body.replaceChildren(day, week, table, wall, ...(window.TAMARACK_PREVIEW && solo ? [tryGoals(race, goal)] : []));
+}
+function tryGoals(race, goal) { // only in the private preview
+  const row = el('div', 'chips'), add = (name, q, when) => { const b = el('button', '', name); b.onclick = () => { const more = Math.ceil(q.n - Goal.since(G, when, q.of)); if (more > 0) { if (['runs', 'perfect', 'earned', 'odo'].includes(q.of)) G[q.of] += more; else G.tally[q.of] = (G.tally[q.of] || 0) + more; } soloGoals(); drawGoals(); }; row.append(b); }; add('Try: finish the race', race, 'day'); add('Try: finish the weekly goal', goal, 'week'); return row;
+}
+function openGoals(from) { goalsFrom = from; shelf = null; wakeSound(); soloGoals(); drawGoals(); show('goals'); $('goals').scrollTop = 0; }
+$('goalsOpen').onclick = () => openGoals('pause'); $('bRace').onclick = () => openGoals('board'); $('glBack').onclick = () => { if (goalsFrom === 'board') { drawBoard(); show('board'); } else openPause(); };
+setInterval(() => { if (!$('goals').hidden) { soloGoals(); drawGoals(); } }, 20000); // the time left, and a teammate's miles
 
 /* ---------- the shared company ---------- */
 let online = [], missed = '', server = null, setupFor = 'new', joinCode = '', busy = false; // server: null until the first check, then whether it can be reached
@@ -693,7 +756,7 @@ function takeCompany(c) {
   for (const d of c.drivers) if (d.id !== G.me) mate(d);
   save(); refresh();
 }
-function refresh() { if (!$('board').hidden) drawBoard(); if (!$('crew').hidden) drawCrew(); if (!$('lot').hidden) drawLot(); if (!$('stop').hidden) drawStop(); }
+function refresh() { if (!$('board').hidden) drawBoard(); if (!$('crew').hidden) drawCrew(); if (!$('lot').hidden) drawLot(); if (!$('stop').hidden) drawStop(); if (!$('goals').hidden) drawGoals(); }
 function hear(m) {
   if (m.t === 'hello' || m.t === 'state') {
     if (m.t === 'hello') { catching = !!m.time && G.time > m.time.m + 1; sendDriving(catching ? G.time : undefined); } if (!catching) hearClock(m.time); // catching: this phone drove with no signal and is waiting for the server to add that time
@@ -710,6 +773,7 @@ function hear(m) {
   else if (m.t === 'fx') { const q = mates.get(m.id); if (q && live(q) && G.silly) Snd.shot(m.fx, 0.6, q.away); }
   else if (m.t === 'drop') news(m);
   else if (m.t === 'rent') rentPaid(m.due, m.cost);
+  else if (m.t === 'goals') cheer(m.e);
   else if (m.t === 'clock') { catching = false; hearClock(m); if (!$('pause').hidden) $('pTime').textContent = `${dateText(G.time)}, ${timeText(G.time)}`; }
   else if (m.t === 'cb') { const q = mates.get(m.id); if (q) { toast(`${q.d.name}: ${CB[m.i]}`, 4000); blip(620, 0.09, 0.05); setTimeout(() => blip(820, 0.12, 0.05), 90); } }
   else if (m.t === 'no') { asking = false; booking = null; wait(null); toast(m.why); refresh(); }
@@ -759,7 +823,7 @@ function report(keep = false) {
 /* the home screen */
 function load(n, fresh) { // put a saved game, or a new one, on screen
   for (const [id, q] of mates) unmate(id, q);
-  G = { ...structuredClone(BLANK), ...(n ? Saves.game(n) : fresh), ...Saves.settings() }; C = n && G.code ? Saves.company(n) : null; Cost.outfit(G); if (G.rent === null) G.rent = Cost.rentDay(G.time); if (paying) clearTimeout(paying.timer); paying = null; needKey = ''; lowTold = {}; // games from before there was fuel start with a full tank
+  G = { ...structuredClone(BLANK), ...(n ? Saves.game(n) : fresh), ...Saves.settings() }; C = n && G.code ? Saves.company(n) : null; Cost.outfit(G); if (G.rent === null) G.rent = Cost.rentDay(G.time); cheers = []; clearTimeout(newsTimer); goalsIn = 0; since = 'week'; if (paying) clearTimeout(paying.timer); paying = null; needKey = ''; lowTold = {}; // games from before there was fuel start with a full tank
   t = G.truck || S.newTruck(G.at); t.gear ||= 1; wait(null); still = 0; told = false; actKey = '-';
   online = []; missed = ''; asking = false; booking = null; roadside = false; seeing = G.at; sel = null; result = null; demo = null; before = null; settled = 0; rolling = skidding = false; shake = 0; owed = 0; snap = true; camMode = 'chase';
   brights = teamDriving = catching = false; toldDriving = null; clockText = timerKey = '-';
@@ -768,7 +832,7 @@ function load(n, fresh) { // put a saved game, or a new one, on screen
 }
 function play(n) { // open a saved game. Only now does it connect and show as online.
   wakeSound(); load(n); slot = n; save();
-  if (G.code) link.open(G.code, G.me);
+  if (G.code) link.open(G.code, G.me); else soloGoals();
   rest();
 }
 function goHome() { slot = 0; link.close(); load(Saves.last()); drawHome(); show('home'); check(); }
@@ -862,11 +926,11 @@ $('form').onsubmit = async e => {
     busy = true; $('sGo').disabled = true; $('sErr').textContent = 'Connecting...';
     try {
       if (setupFor === 'hire') enter(await Net.join(joinCode, n), true);
-      else { const out = await Net.startCompany({ ...n, solo: { money: G.money, runs: G.runs, perfect: G.perfect, at: G.at, odo: G.odo, time: G.time, cab: !!t.solo, knocks: G.knocks, dry: G.dry, breaks: G.breaks, fed: G.fed, rested: G.rested } }); const lost = G.job; G.job = null; enter(out, false); setTarget(); openBoard(); if (lost) toast('Shared company created. Pick a load from the new board.', 4000); }
+      else { const out = await Net.startCompany({ ...n, solo: { money: G.money, runs: G.runs, perfect: G.perfect, at: G.at, odo: G.odo, time: G.time, cab: !!t.solo, knocks: G.knocks, dry: G.dry, breaks: G.breaks, fed: G.fed, rested: G.rested, earned: G.earned, tally: G.tally, badges: G.badges, mark: G.mark, goals: G.goals } }); const lost = G.job; G.job = null; enter(out, false); setTarget(); openBoard(); if (lost) toast('Shared company created. Pick a load from the new board.', 4000); }
     } catch (err) { $('sErr').textContent = plain(err); $('sGo').disabled = false; }
     busy = false; return;
   }
-  slot ||= Saves.free(); Object.assign(G, n); dress(); save(); rest();
+  slot ||= Saves.free(); Object.assign(G, n); dress(); save(); if (!G.code) soloGoals(); rest();
 };
 const plain = err => /fetch|load failed|network|timed|abort|json|pattern/i.test(String(err.message || err.name)) ? 'Could not reach the company server. Check your signal and try again.' : err.message;
 function openJoin(code = joinCode) { blank(); $('jCode').value = pretty(code); $('jErr').textContent = ''; $('jWho').replaceChildren(); $('jWhoBox').hidden = true; show('join'); if (code.length === 8) find(); }
@@ -1103,6 +1167,7 @@ function tick(dt, now) {
   if (!C && G.trailers.length && (tidyIn -= dt) < 0) { tidyIn = 1; const l = tidy(G.trailers, [t]); if (l.length !== G.trailers.length) G.trailers = l; }
   if (r) cruise = 0; else if (auto && (was <= cruise ? t.v > cruise : t.v < cruise)) t.v = cruise; // settles on the exact speed
   if (r) bump(r, now); else G.odo += Math.abs(t.v) * dt;
+  if (!G.code && slot) { if (G.tally) G.tally.secs = (G.tally.secs || 0) + dt; if ((goalsIn -= dt) < 0) { goalsIn = 1; soloGoals(); } }
   if (G.spot && S.reached(t, G.spot)) arrived();
   skidding = input.brake > 0.85 && Math.abs(t.v) > (skidding ? 0.4 : 6.7);
   if (r) rolling = false; else if (Math.abs(t.v) > 2.2) rolling = true; else if (rolling && Math.abs(t.v) < 0.05) { rolling = false; Snd.shot('hiss', 0.4); } // air brakes, once per stop
@@ -1151,5 +1216,5 @@ resize(); showNear = buildWorld(scene, S, words); buildDepots(); sky.glow.push(n
   if (code.length === 8) arrive(code); else if (Saves.game(again)) { play(again); if (G.job) openPause(); } else goHome();
 }
 if (window.TAMARACK_PREVIEW) { $('clock').style.pointerEvents = 'auto'; $('clock').onclick = () => { G.time += 60; }; $('clock').addEventListener('touchstart', () => { G.time += 60; }); } // only in the private preview: tap the clock to skip an hour
-window.rig = { mine, Cost, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, get cruise() { return cruise; }, setCruise, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, inside, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
+window.rig = { mine, Cost, Goal, book, openGoals, soloGoals, cheer, get cheers() { return cheers; }, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, get cruise() { return cruise; }, setCruise, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, inside, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
 requestAnimationFrame(loop);

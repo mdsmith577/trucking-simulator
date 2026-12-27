@@ -46,7 +46,7 @@ const odo = await B.evaluate(() => rig.odo); ok('miles add up', odo > 10, odo.to
 // delivery pop-up
 const dock = p => p.evaluate(() => { const S = rig.S, s = S.SITES.find(q => q.id === rig.G.job.to), q = S.toWorld(s, (S.PLACES?.[rig.G.job.bay] || { x: S.BAYS[rig.G.job.bay] }).x, (S.PLACES?.[rig.G.job.bay]?.back || 62) - 12.7), h = S.wrap(s.h + Math.PI); Object.assign(rig.t, { x: q.x, z: q.z, h, th: h, v: 0, steer: 0, gear: -1 }); });
 await A.evaluate(() => rig.press.gas = false); await dock(B); ok('pop-up on the other phone', await until(A, () => document.querySelector('#news.on'))); await w(300); await A.screenshot({ path: '/tmp/s5.png' });
-ok('pop-up says who, what and how', /Dave delivered/.test(await text(A, '#nWho')) && /Perfect dock at/.test(await text(A, '#nHow')) && /^\+\$/.test(await text(A, '#nPay')), await text(A, '#news')); ok('not on the driver\'s own phone', !(await B.evaluate(() => document.querySelector('#news.on'))));
+ok('pop-up says who, what and how', /Dave delivered/.test(await text(A, '#nWho')) && /Perfect dock at/.test(await text(A, '#nHow')) && /^\+\$/.test(await text(A, '#nPay')), await text(A, '#news')); ok('not on the driver\'s own phone', !/delivered/.test(await text(B, '#nWho')), await text(B, '#nWho')); // a badge may pop up there
 await w(400); await B.screenshot({ path: '/tmp/s6.png' }); ok('pop-up goes away', await until(A, () => !document.querySelector('#news.on'), 0, 9000));
 await A.tap('#menu'); await A.click('#team'); await w(200); await A.screenshot({ path: '/tmp/s7.png' }); ok('miles on the crew screen', / mi driven/.test(await text(A, '#cSub')), await text(A, '#cSub'));
 // sound off means silent

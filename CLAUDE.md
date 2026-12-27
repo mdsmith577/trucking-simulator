@@ -38,6 +38,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Money (step 6, push 1): a fuel gauge and a truck gauge beside the speed and on the dashboard; four drive-through truck stops with two lanes, on the map (Loose Lug Truck Stop by I-80 Exit 56, Elm City Fuel on US 6, River Rat Fuel in Hennepin, Moose Juice Fuel on the Tamarack Loop); full or part tanks and repairs; limping at 20 mph; a rescue on the spot; rent each game morning; a button for the nearest truck stop on the pause screen.
 - Food and naps (step 6, push 2): a snack and a hot meal at every truck stop, each with its own goofy menu; a 10 second nap from the pause screen anywhere the truck is stopped, with snoring; 10% better pickup and brakes for each; fork and moon bars under the two gauges while they last; Zzz over a napping teammate's truck, and a horn within 100 m wakes them with no bonus.
 - Cruise control (step 7, push 1): a Cruise button above the horn, shown above 15 mph. One tap holds the speed and shows it, a second tap or the brake turns it off.
+- Goals (step 7, push 2): a Goals screen from the pause screen and a strip on the board; a daily race, a weekly goal, a leaderboard for this week and all time, and 24 badges, with pop-ups that both phones see.
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
@@ -60,6 +61,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - Whether the costs feel fair over a few game days, how the two gauges read on an iPhone, and whether pulling up to the pumps is easy by thumb.
 - Whether the food and nap bonuses can be felt by thumb, how the snoring sounds, and the horn wake-up on two real phones.
 - Whether the Cruise button is easy to reach on an iPhone, and whether 15 mph is the right point for it to appear.
+- Whether the race and weekly goal are the right size, and how the pop-ups come across while driving on an iPhone.
 - How the corn haul feels by thumb and how smoothly the elevator and the plant run on an iPhone.
 
 ## Roadmap (agreed December 26, 2026)
@@ -85,7 +87,7 @@ Work in this order, one or two chats per step. Mark items done here as they ship
    - Push 2, food and naps: done, shipped December 26, 2026. See Built.
 7. **Goals.** Achievement badges; leaderboards; daily and weekly challenges; random unlocks of weird features. Three pushes (plan approved December 26, 2026).
    - Push 1, quick fixes: done, shipped December 26, 2026. Jake brake removed, cruise control added. See Built.
-   - Push 2, goals: a Goals screen from the pause screen, badges, leaderboard, daily race, weekly team goal. Not built yet.
+   - Push 2, goals: done, shipped December 26, 2026. See Built.
    - Push 3, weird unlocks, with a settings switch to turn them all off. Not built yet.
 8. **Style and headquarters.** Custom decals designed in the shop; driver outfits and appearance; hats and apparel for driver and truck; headquarters to park and hang out, with a relax room and TV, a kitchen with slow-cooked chili, and coffee.
 9. **Living world.** Weather; holiday themes; city, interstate and hilly areas; realistic buildings in chosen neighborhoods; construction zones and road closures; stoplights; traffic; pedestrians and other characters.
@@ -120,6 +122,7 @@ Roadmap decisions:
 - Food and naps (plan approved December 26, 2026): a snack is $60 and lasts 9 miles, a hot meal is $150 and lasts 27, and food never adds up to more than 27. A nap is free and lasts 27. Fed and rested each add 10% to pickup and brakes, forward only for pickup, with the same top speed. Both wear off by miles driven, so pausing costs nothing. Each driver has their own, paid from the shared bank. The load's timer waits during a nap. Waking up early or being honked awake gives nothing. With food, costs are about 33% of pay.
 - Goals (decided December 26, 2026): leaderboards compare only the drivers in the same company, this week and all time. Daily challenges are a race between drivers, and the weekly one is a team effort. Both follow real days and weeks (new weekly each Monday), not the game clock. Weird unlocks cover all four kinds: silly truck looks, odd physics, weird sounds and exhaust, strange world events.
 - Goals plan (approved December 26, 2026): about 24 badges, counting miles and deliveries already made. The leaderboard shows money earned, deliveries, perfect docks and miles. The first to finish the daily race wins $1,000 and the other driver gets $500 for finishing; the weekly team goal pays $5,000 and a sure unlock. All of it goes to the shared bank. In a solo game you race the clock. About 12 unlocks to start, three of each kind, with about a 1 in 8 chance per delivery and better odds after daily wins. Unlocks belong to the company, each driver turns each one on or off, and a teammate sees yours. Odd physics turns off near docks. Show screenshots before push 3 goes live.
+- Goals numbers: a day starts at 4 AM Central (Princeton time) on every phone, so a late night counts as one day, and a week starts then on Monday. Ten races and seven weekly goals take turns. A solo game has half the weekly goal, and its race has a limit in minutes of driving. Badges for miles, deliveries, perfect docks and money count what was already done; the rest start from this update. The weekly unlock is saved as `goals.gifts` until push 3 can hand it out, and race wins are kept as `tally.wins` for the better odds.
 - Weird unlocks switch (decided December 26, 2026): settings has one switch that turns all weird unlocks off for a driver who wants a more realistic game.
 - No Jake brake (decided December 26, 2026): the owner found it loud and annoying whenever the gas was not pressed. Do not bring it back, and add no other sound for coasting.
 - Cruise control (decided December 26, 2026): it only holds speed, the driver steers. Gas goes faster for a moment, then the truck coasts back to the set speed. Reverse, a bump, limping, pausing or leaving the app also turn it off.
@@ -136,7 +139,7 @@ Watch out for:
 ## How it fits together
 - `public/sim.js` truck physics, depots, docking, collisions. No graphics.
 - `public/roads.js` road network, nearest road, routes, the overpass. `public/scenery.js` buildings, trees, what is solid. `public/world.js` draws both.
-- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/saves.js` the three slots and the move from the one-game version. `public/sounds.js` every sound, drawn in code. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/clock.js` the calendar, shared by phone and server. `public/costs.js` fuel, wear, food, naps, rent and rescue prices and rules, shared by phone and server. `public/sky.js` sky, sun, moon, stars and headlights. `public/main.js` everything else on the phone.
+- `public/loads.js` cargo, boards and pay, shared by phone and server. `public/net.js` live link and smoothing. `public/saves.js` the three slots and the move from the one-game version. `public/sounds.js` every sound, drawn in code. `public/cab.js` the inside of your own cab. `public/skids.js` tire marks. `public/clock.js` the calendar, shared by phone and server. `public/costs.js` fuel, wear, food, naps, rent and rescue prices and rules, shared by phone and server. `public/goals.js` badges, races, weekly goals and the leaderboard numbers, shared by phone and server. `public/sky.js` sky, sun, moon, stars and headlights. `public/main.js` everything else on the phone.
 - `server/index.js` one Cloudflare Durable Object per company. It owns money and loads; each phone owns its own truck position.
 - Distances are game meters. Miles on screen are 4x the real distance. x is east, z is south. Princeton's zero point is Main and Peru.
 
@@ -191,13 +194,17 @@ Watch out for:
 - `fed` and `rested` are odometer readings where each bonus ends, and missing means none. `fed` belongs to the server in a shared game. `rested` belongs to the phone, which sends `nap` when a nap is finished and again after reconnecting; both sides keep the higher number. `t.perk` is worked out from them every step.
 - `nap` in `main.js` is a nap under way. It is a screen like pause, so the clock, the load timer and driving stop. `show()` with any other screen ends it with no bonus. Flag 32 in the position message is napping. The horn wake-up is checked when a position arrives, because a quick tap can begin and end between two frames.
 - `knocks` is the 12th number in the position message; 9 to 11 numbers are still accepted. `buy` is the message for fuel, repairs, food and rescues, and the server works out the price. `c.rent` is the last day rent was paid, `G.rent` in a solo game.
-- Log entries can have a negative amount now. Only amounts above zero are deliveries.
+- Log entries can have a negative amount now. Only amounts above zero are deliveries, except those with `prize`, which come from a goal.
+- Goals never count events for a day or a week. `tally` and the driver's `runs`, `perfect`, `earned` and `odo` only go up, and `mark` holds a copy from when the day and week began. `advance` in `goals.js` is the only place that starts a new day, pays prizes and gives badges. In a shared game only the server calls it. A solo game uses `G` itself as the driver.
+- Never rename a badge id. The race and week lists are picked by day number, so changing their length or order changes today's race for everyone.
+- `goals` is the live message for pop-ups. All pop-ups go through `pop` and `cheers` in `main.js`, one at a time.
+- A test that checks exact money after several deliveries may finish today's race and get a prize on top.
 - `S.PUMPS` is the truck stops. They are not in `S.ALL` and `inYard` ignores them. Use `inStop` for them, and `inLot` for anything about pavement, walls or directions.
 - Scenery comes from one chain of random numbers, so a new place must not change what is drawn before it, or houses and trees move under parked trucks. Take trees out at the end of `build`, as the truck stops do.
-- In the private preview only, tapping the clock skips an hour, and the board has Try buttons that start a hard delivery or a corn haul just outside the yard, or put you near a truck stop with a low or nearly empty tank.
+- In the private preview only, tapping the clock skips an hour, and the board has Try buttons that start a hard delivery or a corn haul just outside the yard, or put you near a truck stop with a low or nearly empty tank. The Goals screen has Try buttons that finish the race or the weekly goal.
 
 ## Before every push
-1. `node tests/routes.mjs`, `node tests/streets.mjs`, `node tests/hitch.mjs`, `node tests/hard.mjs` `RULES=1 node tests/money.mjs` and `RULES=1 node tests/naps.mjs`: no FAIL lines.
-2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/cruise.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs`, `node tests/corn.mjs`, `node tests/money.mjs` and `node tests/naps.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
+1. `node tests/routes.mjs`, `node tests/streets.mjs`, `node tests/hitch.mjs`, `node tests/hard.mjs` `RULES=1 node tests/money.mjs`, `RULES=1 node tests/naps.mjs` and `RULES=1 node tests/goals.mjs`: no FAIL lines.
+2. `npx wrangler dev --port 8787`, then `node tests/two-phones.mjs`, `node tests/controls.mjs`, `node tests/cruise.mjs`, `node tests/sounds.mjs`, `node tests/views.mjs`, `node tests/games.mjs`, `node tests/trailers.mjs`, `node tests/free.mjs`, `node tests/clock.mjs`, `node tests/jobs.mjs`, `node tests/corn.mjs`, `node tests/money.mjs`, `node tests/naps.mjs` and `node tests/goals.mjs`: ALL PASSED. Install playwright outside the repository or with `npm i --no-save playwright`.
 3. `npx wrangler deploy --dry-run`.
 4. After pushing, confirm the Cloudflare check succeeds and the live address serves the change. Claude's cloud browser has 3D turned off, so the live game is a blank blue page there. Open a changed file such as `/sim.js` to check the version, and test that the game opens in local Chrome.
