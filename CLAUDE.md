@@ -89,6 +89,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 Work in this order, one or two chats per step. Mark items done here as they ship.
 Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. It is split into four parts, listed under step 9. Parts 1 and 2 are done.
 Order change (decided December 27, 2026): next is **Player help and engine volume**, one chat, before anything else. Construction zones and road closures (step 9, part 3) move to a later step, not placed yet. What follows Player help is still the owner's choice.
+Order change (decided December 27, 2026): next is the **headquarters** half of step 8. Under way: the owner has answered the first questions, and the plan still needs his yes. Decals, outfits and hats get their own chat later, unless he says otherwise.
 
 **Player help and engine volume.** Done, shipped December 27, 2026 as version 18. The owner said yes to the push before reporting anything from the preview, so nothing in it is confirmed on a real iPhone yet. See Built, and Player help and Engine volume under Roadmap decisions.
 
@@ -168,6 +169,8 @@ Roadmap decisions:
 - Engine volume (decided December 27, 2026): the top setting is double today's strength, clearly louder but still clean, and the horn, rain and blinkers keep their own level. Today's level is the default.
 - Engine volume, measured in Chrome (December 27, 2026), road diesel at full gas through the game's limiter: today -18 dB with peaks at -6; at 1.5 times -15; at double -12 with peaks at 0; at 3 times it goes over and would clip. Idle today is -36 dB. Rain alone is -33 dB, so at full gas the engine covers it, and the engine has to come down to about a quarter (-30 dB) to match it. Not yet heard on an iPhone. The engine does not push the rain or the horn down (0.1 dB). Max with the horn went a hair over the ceiling, so `guard` in `sounds.js` bends peaks above 0.85 and leaves everything below untouched.
 - Engine volume numbers: Quiet 0.25, Low 0.5, Normal 1, Loud 1.5, Max 2, for all six engines and all three games. Kept as `G.rumble`, 0 to 4.
+- Headquarters (decided December 27, 2026): its own new lot in Princeton with a building and truck parking. Inside is a 3D room you look around by dragging, and you tap things to use them; no walking. It starts small and the company buys upgrades from the shared bank. Besides the TV, chili and coffee he wants a trophy wall for badges, seeing each other inside, and a mini game to play together. He did not pick free fuel or cheaper repairs.
+- Headquarters lot (checked December 27, 2026, not approved yet): the north side of US 34 (Elm Pl) near x 325, z -701 from Princeton's zero point has about 76 by 74 m free of houses, trees, roads and depots.
 - Cruise control (decided December 26, 2026): it only holds speed, the driver steers. Gas goes faster for a moment, then the truck coasts back to the set speed. Reverse, a bump, limping, pausing or leaving the app also turn it off.
 
 Decide later: which GTA, HCR2 and Rocket League features to build.
