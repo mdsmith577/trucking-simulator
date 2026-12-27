@@ -83,7 +83,14 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
-Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. It is split into four parts, listed under step 9. Parts 1 and 2 are done, part 3 is next.
+Order change (decided December 27, 2026): step 9, Living world, comes next, before step 8. It is split into four parts, listed under step 9. Parts 1 and 2 are done.
+Order change (decided December 27, 2026): next is **Player help and engine volume**, one chat, before anything else. Construction zones and road closures (step 9, part 3) move to a later step, not placed yet. What follows Player help is still the owner's choice.
+
+**Next: Player help and engine volume.** Asked for December 27, 2026. Still needs his questions and a plan.
+   - A tutorial that players can choose to take, to learn how to play.
+   - A page that lists all the features in the game.
+   - A place that shows which version of the game the player is running. `APP` is only raised when phones must match, so it may not be enough by itself.
+   - An engine volume control in the settings on the pause screen, louder or quieter than today's level. The owner likes to hear the engine, and sometimes wants it quieter to hear the rain. Today's level stays the default. The engine's loudness is `hum.gain` in `engine()` in `sounds.js`, and every sound goes through one limiter (`out`), so check that louder does not just get squashed or drown out the other sounds.
 
 1. **Bug fixes.** Done, shipped December 26, 2026.
    - Magnifier: `touchstart` is blocked on the 3D view and driving controls. The top buttons and CB list were left out then, and joined December 27, 2026.
@@ -111,7 +118,7 @@ Order change (decided December 27, 2026): step 9, Living world, comes next, befo
 9. **Living world.** Under way. Four parts, one chat each. Every feature gets its own on/off switch. Parts 2 to 4 are the suggested order and still need his questions and a plan.
    - Part 1, traffic and stoplights: done, shipped December 27, 2026. See Built. A few cars on the roads, now and then heavier inside towns at rush hour; working stoplights; damage and a fine for hitting a car; a cost for running a red light; a switch for traffic. See Traffic under Roadmap decisions.
    - Part 2, weather and blinkers: done, shipped December 27, 2026. See Built, and Weather and Blinkers under Roadmap decisions.
-   - Part 3, construction zones and road closures (next): work zones, detours, and directions that route around them. A switch for construction.
+   - Part 3, construction zones and road closures (moved to a later step December 27, 2026): work zones, detours, and directions that route around them. A switch for construction.
    - Part 4, places and people: city, interstate and hilly areas; realistic buildings in chosen neighborhoods; pedestrians and other characters; holiday themes. Switches for people and for holiday themes. Probably more than one chat, because hills reach into roads, physics and scenery.
 10. **Big extras.** Recorded CB voice messages and a soundboard, live voice later; FM radio; manual shifting; driving out to help a stuck teammate; hired helpers who earn income; chaos mode; features inspired by GTA, HCR2 and Rocket League; themes inspired by Trailer Park Boys and other shows and movies.
 
@@ -121,9 +128,6 @@ Earlier ideas not yet placed in a step:
 - Truck purchases and upgrades, driver licenses, company tiers, phone notifications.
 - Improved diesel engine sound: done, shipped December 27, 2026. See Road diesel under Easy to break.
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
-- A tutorial that players can choose to take, to learn how to play (asked for December 27, 2026).
-- A page that lists all the features in the game (asked for December 27, 2026).
-- A place that shows which version of the game the player is running (asked for December 27, 2026, as a maybe). `APP` is only raised when phones must match, so it may not be enough by itself.
 
 Roadmap decisions:
 - The three games are separate companies, each solo or shared.
