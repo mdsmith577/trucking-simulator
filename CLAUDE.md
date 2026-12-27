@@ -90,6 +90,12 @@ Earlier ideas not yet placed in a step:
 - More towns, with different scenery between them: mountains, pine forest, coast, desert, snow, big bridges, one larger city.
 - Split orders, weekly contracts, convoys, oversize loads with an escort.
 - Truck purchases and upgrades, driver licenses, company tiers, phone notifications.
+- Improved diesel engine sound (asked for December 26, 2026).
+- Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
+
+Asked for with step 7 (December 26, 2026), not built yet:
+- Remove the Jake brake completely. The owner finds it loud and annoying whenever the gas is not pressed. Do not bring it back.
+- Add cruise control.
 
 Roadmap decisions:
 - The three games are separate companies, each solo or shared.
