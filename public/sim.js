@@ -117,6 +117,8 @@ const inside = (t, p) => {
 };
 export const overlap = (a, b) => Math.abs(deck(a.x, a.z, a.h) - deck(b.x, b.z, b.h)) < 3 && Math.hypot(a.x - b.x, a.z - b.z) < 30 && (points(a).some(p => inside(b, p)) || points(b).some(p => inside(a, p)));
 
+// Is this truck on top of a small thing, like a lamppost or a mailbox?
+export const runsOver = (t, p) => inside(t, p);
 // Does this truck touch a car? c: { x, z, h }, the middle of the car.
 export function strikes(t, c) {
   const dx = t.x - c.x, dz = t.z - c.z; if (dx * dx + dz * dz > 400 || Math.abs(deck(t.x, t.z, t.h) - deck(c.x, c.z, c.h)) > 3) return false;

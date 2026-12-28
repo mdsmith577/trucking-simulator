@@ -3,6 +3,7 @@ import * as T from './three.module.min.js';
 import { EDGES, NODES, OVERPASS, TOWN, deck } from './roads.js';
 import { LIGHTS, LINE, POLES } from './traffic.js';
 import { frost } from './storm.js';
+import { CURB, street } from './street.js';
 import { BASINS, BED, COURT, DRIVES, HOMES, POOLS, TURN } from './ridge.js';
 
 const SIZE = 260, col = new Map();
@@ -46,6 +47,7 @@ export class Spot {
 }
 
 export function buildWorld(scene, S, text) {
+  const posts = []; // the street name signs, which can be knocked over. See props.js
   const C = S.scenery(), fields = new Layer(scene, -9, false), lawns = new Layer(scene, -8.5, false), water = new Layer(scene, -8, false), pads = new Layer(scene, -7, false), road = new Layer(scene, -6, false), lines = new Layer(scene, -5, false), solid = new Layer(scene, 0, true), windows = solid.lit = new Layer(scene, 0, true, 0xffc56a);
   fields.frost = lawns.frost = [0.96, 0.15]; water.frost = [0.2, 0.3]; pads.frost = [0.82, 0.7]; road.frost = [0.2, 1]; lines.frost = [0, 0.4]; solid.frost = windows.frost = [0.92, 0.3];
   const at = (L, f) => new Spot(L, f), P = C.PLACES;
@@ -223,11 +225,18 @@ export function buildWorld(scene, S, text) {
   sign(['I-80', 'EAST     WEST'], W(-108, -1330), PI + 0.23 + PI, 8, 3.4, 2.4); sign(['US 6', 'to Tamarack'], W(230, 12), -PI / 2, 6, 2.6, 1.8); sign(['US 6   Princeton', 'I-80   Exit 56'], { x: -455, z: 18 }, PI / 2, 9, 3.6, 1.8);
   { const r = (x, y) => W(1964 + (x - 652) * 0.964, 2461 + (y - 487) * 0.964); for (const [p, h] of [[r(836, 472), -2.2], [r(660, 306), -2.2], [r(884, 497), 0.95]]) sign(['TIMBER RIDGE'], p, h, 8, 1.8, 1, '#6b4a2f'); }
   sign(['Welcome to', 'PRINCETON', 'City of Elms'], W(1034, 830), 0.1, 9, 5, 1.4); sign(['IL 26 SOUTH', 'Timber Ridge  3 miles'], W(594, 40), PI, 8, 3, 1.8);
-  for (const [name, x] of [['7th St', 680], ['8th St', 736], ['9th St', 792], ['10th St', 848], ['IL 26', 610]]) { const p = W(x - 8, 9.5), f = at(solid, p); f.box(0, 0, 0, 0.16, 3.6, 0.16, 0x8a9094); for (const h of [PI / 2, -PI / 2]) text(name, { ...p, h }, 0, 3.3, 0.1, 3.6, 0.9, '#0a6248', '#ffffff'); }
-  for (const [name, z] of [['Thompson St', 414], ['Park Ave', 175], ['Marion St', 80], ['Peru St   US 6', 0], ['Crown St', -100], ['Central Ave', -198], ['Farnham St', -303], ['Washington St', -399], ['Hudson St', -550], ['Elm Pl   US 34', -701]]) { const p = W(10.5, z + 9.5), f = at(solid, p); f.box(0, 0, 0, 0.16, 3.6, 0.16, 0x8a9094); text(name, { ...p, h: 0 }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff'); text(name, { ...p, h: PI }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff'); }
+  for (const [name, x] of [['7th St', 680], ['8th St', 736], ['9th St', 792], ['10th St', 848], ['IL 26', 610]]) { const p = W(x - 8, 9.5), labels = [PI / 2, -PI / 2].map(h => text(name, { ...p, h }, 0, 3.3, 0.1, 3.6, 0.9, '#0a6248', '#ffffff')); posts.push({ ...p, h: 0, labels }); }
+  for (const [name, z] of [['Thompson St', 414], ['Park Ave', 175], ['Marion St', 80], ['Peru St   US 6', 0], ['Crown St', -100], ['Central Ave', -198], ['Farnham St', -303], ['Washington St', -399], ['Hudson St', -550], ['Elm Pl   US 34', -701]]) { const p = W(10.5, z + 9.5), labels = [0, PI].map(h => text(name, { ...p, h }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff')); posts.push({ ...p, h: 0, labels }); }
+
+  /* sidewalks, parking and crosswalks. Where they are is in street.js, the lampposts and the rest in props.js */
+  { const Q = street(S), walk = 0xcac6ba, stone = 0xe2dfd6, white = 0xf4f4ee, ribbon = (L, [a, b], y, c) => { for (let i = 1; i < a.length; i++) L.quad([a[i - 1][0], y, a[i - 1][1]], [b[i - 1][0], y, b[i - 1][1]], [b[i][0], y, b[i][1]], [a[i][0], y, a[i][1]], c); };
+    for (const q of Q.walks) ribbon(pads, q, 0.075, walk);
+    for (const q of Q.bays) { const h = q.along, f = at(road, { x: q.x, z: q.z, h }), l = at(lines, { x: q.x, z: q.z, h }); f.flat(0, 0, q.wide + 0.1, q.long + (q.n ? 0.6 : 0), 0x62676a, 0.095); for (let i = 0; q.n && i <= q.n; i++) l.flat(0, (i / q.n - 0.5) * q.long, q.wide - 0.2, 0.14, white, 0.12); }
+    for (const q of Q.curbs) ribbon(lines, q, 0.11, stone);
+    for (const q of Q.zebras) { const f = at(lines, { x: q.x, z: q.z, h: q.along }), n = Math.floor((q.half - 0.4) / 0.6); for (let i = -n; i <= n; i += 1) if ((i + n) % 2 === 0) f.flat(i * 0.6, 0, 0.6, 2.4, white, 0.14); } }
 
   const meshes = [fields, lawns, water, pads, road, lines, solid, windows].flatMap(l => l.finish());
   let cx = 1e9, cz = 1e9, was = 0; // squares hidden by the haze are switched off. far: how far you can see, less in bad weather
   const near = (x, z, far = 760) => { if (Math.hypot(x - cx, z - cz) < 40 && Math.abs(far - was) < 20) return; cx = x; cz = z; was = far; for (const m of meshes) m.visible = Math.hypot(m.userData.x - x, m.userData.z - z) < far + 240; };
-  near.windows = windows.material; return near;
+  near.windows = windows.material; near.posts = posts; return near;
 }

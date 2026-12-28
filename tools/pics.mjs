@@ -14,6 +14,7 @@ const SHOTS = {
   night: { at0: [-3.5, -60, 0], time: 21.5, cam: 'free', eye: [8, 4, 20], at: [0, 1.5, 0] },
   snow: { at0: [-3.5, 330, 0], wx: { kind: 'snow', snow: 1 }, cam: 'chase' },
   traffic: { at0: [3.5, 34, Math.PI], time: 7.6, traffic: true, cam: 'free', eye: [9, 8, -17], at: [-3, 0, 34] },
+  street: { at0: [3.5, 138, Math.PI], time: 10.5, parked: true, cam: 'free', eye: [5.6, 4.6, -17], at: [-4.5, 1.2, 14] },
   stop: { pump: true, cam: 'free', eye: [-20, 7, 15], at: [0, 3, -2] },
 };
 const want = n => !only.length || only.includes(n);
@@ -21,7 +22,7 @@ for (const [name, q] of Object.entries(SHOTS)) {
   if (!want(name)) continue; const p = await open(640, 360); await p.evaluate(() => { document.body.classList.add('bare'); document.querySelector('#loads .load').click(); }); await p.waitForTimeout(700);
   await p.evaluate(async q => {
     const S = rig.S, T = S.TOWN, G = rig.G, t = rig.t, wait = ms => new Promise(r => setTimeout(r, ms));
-    if (q.traffic) rig.setWorld('traffic', true); if (q.wx) { rig.setWorld('weather', true); rig.tryWx = { ...rig.Wx.CLEAR, ...q.wx }; } G.time = 1440 * 2 + (q.time ?? 10) * 60; G.job = null;
+    if (q.traffic) rig.setWorld('traffic', true); if (q.parked) rig.setWorld('parked', true); if (q.wx) { rig.setWorld('weather', true); rig.tryWx = { ...rig.Wx.CLEAR, ...q.wx }; } G.time = 1440 * 2 + (q.time ?? 10) * 60; G.job = null;
     if (q.at0) Object.assign(t, { x: T.x + q.at0[0], z: T.z + q.at0[1], h: q.at0[2], th: q.at0[2] - (q.bend || 0) });
     if (q.dock !== undefined) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.job = { id: 'x', to: 'home', bay: 1, kind: 'reload', cargo: 'Pine lumber', weight: 20, health: 100, used: 0, pay: 1 }; Object.assign(t, { ...S.toWorld(s, S.BAYS[1] + 0.8, 62 - 12.6 - q.dock), h: h + 0.25, th: h + 0.06, gear: -1 }); }
     if (q.corn) { const s = S.THRU[0], h = S.wrap(s.h + Math.PI / 2); G.job = { id: 'c', to: 'plant', bay: 0, kind: 'corn', cargo: 'Corn', weight: 40, health: 100, used: 0, pour: 0.6, pay: 1 }; Object.assign(t, { ...S.toWorld(s, 5.5, S.LANE), h, th: h, grain: true }); }

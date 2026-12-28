@@ -4,7 +4,8 @@ import { Track } from './net.js';
 import { LIGHTS, POLES, signal } from './traffic.js';
 import { pierce, shine } from './storm.js';
 
-const MOST = 40, PAINT = [0xc9d0d4, 0x3b4650, 0xa8342c, 0x2f5f8f, 0xe9e6dc, 0x7d8790, 0x4d6b4a, 0xb98a3c, 0x23282d, 0x6f2f3a];
+export const PAINTS = 10; // how many colors there are
+const MOST = 80, PAINT = [0xc9d0d4, 0x3b4650, 0xa8342c, 0x2f5f8f, 0xe9e6dc, 0x7d8790, 0x4d6b4a, 0xb98a3c, 0x23282d, 0x6f2f3a];
 // Boxes as [width, height, length, x, y, z, color]. White takes the paint of each car.
 const W = 0xffffff, G = 0x2b3a44, K = 0x1b1d1f, WHEELS = [-0.82, 0.82].flatMap(x => [-1.35, 1.35].map(z => [0.24, 0.64, 0.64, x, 0.32, z, K])), SHADE = [2.1, 0.02, 4.7, 0, 0.03, 0, 0x33383a];
 const SHAPES = [
@@ -21,7 +22,7 @@ const LAMPS = [[-0.62, 1], [0.62, 1], [-0.68, -1], [0.68, -1]]; // left is plus 
 
 export class Cars {
   constructor(scene, S, spark) {
-    this.S = S; this.all = new Map(); this.o = new T.Object3D(); this.c = new T.Color(); this.time = 0; this.keys = LIGHTS.map(() => '');
+    this.S = S; this.still = []; /* parked cars to draw, from props.js: { at, shape, paint, fade, alarm, lamps } */ this.all = new Map(); this.o = new T.Object3D(); this.c = new T.Color(); this.time = 0; this.keys = LIGHTS.map(() => '');
     const mat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     // Each car has its own paint and can fade by leaving out more and more of its dots. That needs no sorting or see-through drawing, so it stays quick.
     mat.onBeforeCompile = q => {
@@ -64,6 +65,11 @@ export class Cars {
         const amber = f & 2 || (x > 0 ? f & 4 : f & 8), z = e * (q.shape === 2 ? 2.32 : q.shape ? 2.27 : 2.22); o.position.set(p.x + c * x + s * z, y + high, p.z - s * x + c * z); o.updateMatrix(); this.lamps.setMatrixAt(k, o.matrix);
         this.lamps.setColorAt(k++, this.c.set(amber ? blink ? 0xffa21a : 0x5a3b10 : e > 0 ? dark ? 0xfffbe0 : 0xd9dcd2 : f & 1 ? 0xff3324 : dark ? 0xb0241b : 0x6e1712));
       }
+    }
+    for (const q of this.still) { // parked cars go in the same shapes, so they add nothing to the number of draws
+      const p = q.at, i = n[q.shape]; if (q.fade < 0.02 || i >= MOST || k >= MOST * 4 - 4) continue; const s = Math.sin(p.h), c = Math.cos(p.h), high = q.shape ? 0.95 : 0.86;
+      o.position.set(p.x, 0.03, p.z); o.rotation.set(0, p.h, 0); o.scale.setScalar(1); o.updateMatrix(); const body = this.bodies[q.shape]; body.setMatrixAt(i, o.matrix); this.c.set(PAINT[q.paint]); body.geometry.attributes.look.setXYZW(i, this.c.r, this.c.g, this.c.b, q.fade); n[q.shape]++;
+      if (q.fade > 0.5 && q.lamps) for (const [x, e] of LAMPS) { const z = e * (q.shape === 2 ? 2.32 : q.shape ? 2.27 : 2.22); o.position.set(p.x + c * x + s * z, high, p.z - s * x + c * z); o.updateMatrix(); this.lamps.setMatrixAt(k, o.matrix); this.lamps.setColorAt(k++, this.c.set(q.alarm && blink ? 0xffa21a : e > 0 ? dark ? 0x3d4043 : 0xaeb4b2 : dark ? 0x2e0d0b : 0x6e1712)); }
     }
     this.bodies.forEach((b, i) => { b.count = n[i]; b.instanceMatrix.needsUpdate = b.geometry.attributes.look.needsUpdate = n[i] > 0; }); this.lamps.count = k; if (k) this.lamps.instanceMatrix.needsUpdate = this.lamps.instanceColor.needsUpdate = true;
     this.beam.opacity = night * 0.32; this.pools.count = pools; if (pools) this.pools.instanceMatrix.needsUpdate = true;

@@ -28,7 +28,7 @@ export const LESSONS = [
       { say: 'Tap a blinker arrow', tip: 'They sit right above the steering, with hazards in the middle.', point: '#blinks', done: x => x.side || x.hazard },
       { say: 'Tap the camera for another view', tip: 'Outside, in the cab, and overhead. Drag the open part of the screen to look around.', point: '#cam', set: x => { x.m.cam = x.cam; }, done: x => x.cam !== x.m.cam },
       { say: 'Give the horn a pull', tip: 'Teammates close by hear it too.', point: '#horn', done: x => x.press.horn },
-    ] },
+    ], end: () => 'In Princeton, watch for parked cars on Main Street. Hitting one is damage, plus a $300 fine with traffic on. Lampposts and mailboxes just fall over, for free. The Living world switches on the pause screen turn parked cars, traffic and weather on or off.' },
   { id: 'dock', name: 'Backing into a dock', about: 'Back a trailer into the green bay and finish a practice delivery.',
     begin: x => { const s = home(), j = { ...makeLoad('mill', 'home', 2), health: 100, used: 0, rough: 0 }; delete j.par; x.G.job = j; put(x, { ...S.toWorld(s, S.BAYS[j.bay] + 1, 15), h: S.wrap(s.h + Math.PI), th: S.wrap(s.h + Math.PI), solo: false }); x.setTarget(); },
     steps: [
@@ -138,6 +138,7 @@ export const FEATURES = [
     { name: 'Day and night', text: 'A game day takes 24 minutes. Headlights come on by themselves, and one button switches to brights.', pic: 'night', lesson: null, covers: ['#beam'] },
     { name: 'Weather', text: 'Rain, snow and morning fog change how the truck stops and turns. Bad weather pays 5% more. Your own switch turns it off.', pic: 'snow', lesson: null, covers: ['world:weather'] },
     { name: 'Traffic and stoplights', text: 'Cars, rush hour and six stoplights. It pays 5% more, and hitting a car or running a red costs you. Your own switch turns it off.', pic: 'traffic', lesson: null, covers: ['world:traffic', 'screen:ask'] },
+    { name: 'Street life', text: 'Princeton has sidewalks, crosswalks, lampposts, flags, flowers and mailboxes. Clip a lamppost and it falls over for free, then stands back up. Parked cars line both downtowns: hitting one is damage, plus $300 with traffic on. Your own switch turns the parked cars off.', pic: 'street', lesson: 'first', covers: ['world:parked'] },
   ] },
   { name: 'Truck and driver', items: [
     { name: 'Six kinds of truck', text: 'A long nose, a sloped nose, a flat front, a day cab and a big sleeper, next to the one you start with. Each has its own look, its own seat and dash, and small differences in how it drives.', pic: 'trucks', lesson: 'garage', covers: [] },
