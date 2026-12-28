@@ -63,6 +63,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - On the iPhone 14 Pro Max the Pause button did not work while driving held sideways (reported December 26, 2026). Reproduced in Chrome: the top buttons waited for a `click`, which never comes while another finger is on the screen. iPhones are also known to ignore taps along the top edge when held sideways (WebKit bugs 261053 and 207458). Not known which one he hit. Fix for both shipped December 27, 2026: the top buttons act when the finger lands, and sideways the clock sits above them. He confirmed that Pause works now (reported December 27, 2026).
 - The owner tuned the new road diesel by ear on the listening page and said it sounds great (December 27, 2026).
 - After the diesel and Pause update went live, the owner played it and said the live game seems great so far (December 27, 2026).
+- Downtown Princeton runs smoothly, and the owner saw no issues driving through Timber Ridge (reported December 28, 2026, version 25, after being asked about his iPhone 16; not said whether traffic or weather was on).
 - Seen on the version before the bug fixes: jitter on the driver's own truck, now and then while moving; steering stuck full left or right; the iOS magnifier when holding a control.
 - The owner tried the home screen in the private preview and liked it (December 26, 2026). He found that holding a pedal while steering sometimes dropped a finger or set off the iOS swipe up.
 
@@ -73,7 +74,6 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - How smoothly the cab view runs on an iPhone, and whether looking around feels right by thumb.
 - How the new sounds come across to a person. They were checked by measurement and in Chrome, never by ear or on an iPhone speaker.
 - That the three bug fixes hold in longer drives on the live game, on both phones. The magnifier cannot be tested in Chrome.
-- How smoothly it runs on an iPhone in the busiest spots: downtown Princeton and Timber Ridge.
 - How hitching feels by thumb on an iPhone, and whether 95 mph is fun or too much on Princeton's streets. Two drivers sharing a trailer was tested on two simulated phones only.
 - How dragging, pinching and tapping the full map feels on an iPhone. Holding loads and sharing a spot were tested on two simulated phones only.
 - How the night looks and how smoothly it runs on an iPhone, and whether the brights button is easy to reach. The two headlight lamps are always part of the scene, so they cost a little even by day.
@@ -95,7 +95,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - How the headquarters runs and looks on a real iPhone, whether looking around and tapping things feels right by thumb, whether the prices feel fair, and whether pulling into a parking place is easy. Two people in the room was tested on two simulated phones only. In Chrome the room draws about 33 calls, against about 340 on the road.
 - How throwing feels by thumb on a real iPhone, upright and sideways: whether 1,400 points a second is the right flick, whether the aim follows the thumb, and whether iOS ever takes a swipe that starts low. Also whether the three moose levels are about right, how long a game takes, and how smoothly the patio runs. Two phones, a watcher and a dropped player were simulated only; 2 against 2 was played through the server, not on four phones. In Chrome the patio draws about 55 calls.
 
-- How smoothly Timber Ridge runs on a real iPhone. In Chrome its busiest view draws 87,000 triangles in 175 calls (58,000 before), against 60,000 in up to 330 calls downtown. Wall colors, the number of stories and which way some garages face are guesses from above.
+- Timber Ridge: in Chrome its busiest view draws 87,000 triangles in 175 calls (58,000 before), against 60,000 in up to 330 calls downtown. Wall colors, the number of stories and which way some garages face are guesses from above.
 - How the Design tab feels by thumb on a real iPhone: dragging and pinching a decal, the drawing pad, the keyboard over the words panel, and whether the trailer is big enough to work on when the phone is upright. Chrome with simulated phones only.
 - How the Parts tab feels by thumb on a real iPhone, whether the prices feel right, and how smoothly four decorated trucks run. Chrome with simulated phones only. Each decorated paint job is a picture of about 1,000 points square, drawn on the phone.
 - How the garage feels by thumb on a real iPhone, upright and sideways, whether the prices and the small differences feel right, how the five cab views look on the road, and how smoothly four different trucks run together. Chrome with simulated phones only. The garage uses its own scene, like the room.
@@ -144,7 +144,8 @@ Earlier ideas not yet placed in a step:
 - Driver licenses, company tiers, phone notifications.
 - Improved diesel engine sound: done, shipped December 27, 2026. See Road diesel under Easy to break.
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
-- More detail in Princeton: Timber Ridge is done (see Built). Suggested next, not decided: Main Street storefronts, street life (sidewalks, lampposts, parked cars), better houses in the rest of town, more real places.
+- More detail in Princeton (order decided December 28, 2026). Timber Ridge is done (see Built). Then, in this order, one chat each: 1. street life (sidewalks, lampposts, parked cars, benches, flags), under way; 2. the real Main Street, one update per downtown, with parody shop names; 3. more real places, a few at a time; 4. better houses across town; 5. homes in their real spots, only on streets the owner cares about.
+- Later, if possible: expand Princeton out a bit beyond the town proper (asked for December 28, 2026).
 
 Roadmap decisions:
 - The three games are separate companies, each solo or shared.
