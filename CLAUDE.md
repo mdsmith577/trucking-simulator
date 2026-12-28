@@ -66,6 +66,7 @@ A one-player copy at https://claude.ai/artifact/9r8QqkoXSSTy4E4vVw8jUY for tryin
 - The owner tuned the new road diesel by ear on the listening page and said it sounds great (December 27, 2026).
 - After the diesel and Pause update went live, the owner played it and said the live game seems great so far (December 27, 2026).
 - Downtown Princeton runs smoothly, and the owner saw no issues driving through Timber Ridge (reported December 28, 2026, version 25, after being asked about his iPhone 16; not said whether traffic or weather was on).
+- Voice messages (reported December 28, 2026, version 27): the owner's brother heard a message the owner sent. The brother had trouble sending his own. The cause is not known yet.
 - Seen on the version before the bug fixes: jitter on the driver's own truck, now and then while moving; steering stuck full left or right; the iOS magnifier when holding a control.
 - The owner tried the home screen in the private preview and liked it (December 26, 2026). He found that holding a pedal while steering sometimes dropped a finger or set off the iOS swipe up.
 
