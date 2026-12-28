@@ -107,13 +107,15 @@ export const LESSONS = [
       { say: 'Tap the down arrow for reverse', tip: 'It is one below 1st, and only works when you are nearly stopped.', point: '#shDown', done: x => x.t.gear < 0, skip: x => { x.t.gear = -1; x.top(); } },
       { say: 'Tap the up arrow to go forward again', tip: 'That puts you back in 1st.', point: '#shUp', done: x => x.t.gear > 0, skip: x => {} },
     ], end: () => 'To drive like this in your own games, open the pause screen and set Shifting to Manual. You would use five gears with a trailer and all seven in just the cab.' },
-  { id: 'cb', name: 'CB radio', about: 'Send a voice message to your teammates while you drive.',
+  { id: 'cb', name: 'CB radio', about: 'Send a voice message or a soundboard clip while you drive.',
     begin: x => { const s = home(), p = S.toWorld(s, 0, -2); put(x, S.towSpot({ ...x.t, x: p.x, z: p.z, solo: false }, S.SITES[1])); },
     steps: [
       { say: 'Tap CB', tip: 'It opens your radio. The quick messages go out with one tap.', point: '#cb', done: x => x.cbOpen || x.mic, skip: x => x.openCb() },
       { say: 'Tap Talk, and allow the microphone', tip: 'An iPhone asks each time you reopen the game, so you have to be stopped for the first one.', point: x => x.cbOpen ? '#talk' : '#cb', done: x => x.mic === 'live' || x.talked },
       { say: 'Say something, then tap Send', tip: 'Your truck goes quiet while you talk. It sends by itself after 10 seconds.', point: x => x.mic === 'live' ? '#micGo' : x.mic ? null : x.cbOpen ? '#talk' : '#cb', done: x => x.talked, skip: x => x.hushMic() },
-    ], end: () => 'Messages play by themselves for everyone in the company. A teammate who is away hears yours next time they drive, up to 7 days later. The pause screen has a switch to turn voice messages off.' },
+      { say: 'Tap CB, then Soundboard', tip: 'It holds up to 12 clips of your own, one tap each.', point: x => x.cbOpen ? '#deckOpen' : '#cb', done: x => x.deckOn, skip: x => x.openDeck() },
+      { say: 'Tap your clip', tip: 'In your own games, everyone who is on hears it, and so do you.', point: x => x.deckOn ? '#deck button' : x.cbOpen ? '#deckOpen' : '#cb', done: x => x.clipped },
+    ], end: () => 'Messages play by themselves for everyone in the company. A teammate who is away hears yours next time they drive, up to 7 days later. To fill your soundboard, stop the truck and tap CB, Soundboard, then Edit. The pause screen has a switch to turn all of this off.' },
 ];
 function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
 export const lessonOf = id => LESSONS.find(l => l.id === id);
@@ -166,6 +168,7 @@ export const FEATURES = [
   { name: 'Playing together', items: [
     { name: 'Share a company', text: 'Up to four drivers with one code. The bank, loads and parked trailers belong to everyone, and you see each other on the road.', pic: 'together', lesson: null, covers: ['#team', 'screen:crew', 'screen:join'] },
     { name: 'CB radio', text: 'Tap CB, then Talk, and say up to 10 seconds. It plays by itself in every teammate\u2019s truck with a bit of static. Anyone who is away hears it next time, up to 7 days later. There are six quick messages too, and a switch on the pause screen turns voice messages off.', lesson: 'cb', covers: ['#cb', '#talk', '#voice'] },
+    { name: 'Soundboard', text: 'Your own 12 buttons on the CB. Tap one and everyone who is on hears it, you too. Stop the truck and tap Edit to record a clip, save a message you just sent or heard, or rename and delete buttons. Turning voice messages off turns clips off too.', lesson: 'cb', covers: ['#deckOpen', '#deckEdit', '#deckBack', 'screen:clips'] },
     { name: 'Three saved games', text: 'Solo or shared, side by side on the home screen. Solo games work with no signal.', lesson: null, covers: ['screen:home', 'screen:fresh', 'screen:manage', 'screen:setup', '#rename', '#exit'] },
   ] },
   { name: 'Goals and extras', items: [

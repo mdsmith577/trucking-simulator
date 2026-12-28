@@ -1,6 +1,7 @@
 // Voice messages on the CB: the limits, which the phone and the server share, and the microphone, which only a phone has.
 // The order of things in Mic comes from a test on a real iPhone. See Voice messages in CLAUDE.md before changing it.
 export const LONGEST = 10, SHORTEST = 0.7, MOST_BYTES = 150000, KEEP = 7 * 864e5, MOST = 40; // seconds, seconds, bytes, milliseconds, messages waiting in one company
+export const CLIPS = 12, CLIP_NAME = 16, CLIP_GAP = 1500; // the soundboard: buttons a driver, letters in a name, and milliseconds of quiet after a clip before the next one
 export const KINDS = ['audio/mp4', 'audio/webm']; // iPhones make the first. Every phone can play it
 export const kindOf = v => KINDS.find(k => String(v || '').toLowerCase().startsWith(k)) || '';
 
@@ -26,10 +27,11 @@ export class Mic {
   get left() { return this.state === 'live' ? Math.max(0, LONGEST - (performance.now() - this.began) / 1000) : LONGEST; }
   // One recording: { blob, secs }, or null when it was canceled. Throws when the phone will not record, or when it was too short (name Short).
   async record() {
-    if (this.busy) return null; this.busy = true; this.dropped = false; let stream, timer; this.quiet(true); this.set('wait');
+    if (this.busy) return null; this.busy = true; this.dropped = false; let stream, timer; const gaveUp = new Promise(r => { this.giveUp = r; }); this.quiet(true); this.set('wait');
     try {
-      session('play-and-record'); stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      if (this.dropped) return null;
+      session('play-and-record'); const opening = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      stream = await Promise.race([opening, gaveUp]); // opening can hang, so Cancel does not wait for it
+      if (this.dropped) { opening.then(s => { shut(s); if (!this.busy) session('playback'); }, () => { /* never opened */ }); return null; }
       const mimeType = KINDS.find(k => MediaRecorder.isTypeSupported(k)), bits = [], rec = this.rec = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32000 });
       rec.ondataavailable = e => { if (e.data.size) bits.push(e.data); };
       const ended = new Promise((yes, no) => { rec.onstop = yes; rec.onerror = e => no(e.error || new Error('recorder')); });
@@ -41,5 +43,5 @@ export class Mic {
     } finally { clearTimeout(timer); shut(stream); this.rec = null; session('playback'); this.busy = false; this.quiet(false); this.set(''); }
   }
   send() { if (this.rec?.state === 'recording') this.rec.stop(); }
-  cancel() { if (!this.busy) return; this.dropped = true; if (this.rec) this.send(); else this.set(''); } // still opening: record() closes it as soon as it has it
+  cancel() { if (!this.busy) return; this.dropped = true; if (this.rec) this.send(); else this.giveUp(); } // still opening: record() ends now, and a microphone that opens late is closed at once
 }

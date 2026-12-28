@@ -17,7 +17,11 @@ export const quit = (code, id) => ask(`company/${code}/quit`, { id });
 // Voice messages. The key lets the server see that a message sent twice is the same one.
 const spoken = (code, id, more) => `${base()}/api/company/${code}/voice${more}driver=${id}`;
 export async function sendVoice(code, id, { blob, secs, key }) { const r = await fetch(`${spoken(code, id, '?')}&secs=${secs}&key=${key}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob, signal: AbortSignal.timeout(20000) }), out = await r.json(); if (out.error) throw new Error(out.error); return out; }
-export async function getVoice(code, id, voice) { const r = await fetch(spoken(code, id, `/${voice}?`), { signal: AbortSignal.timeout(20000) }); if (r.status === 404) return null; if (!r.ok) throw new Error('Server'); return r.arrayBuffer(); }
+export async function getVoice(code, id, voice) { const r = await fetch(spoken(code, id, `/${voice}?`), { signal: AbortSignal.timeout(20000) }); if (r.status === 404) return null; if (!r.ok) throw new Error('Server'); return { bytes: await r.arrayBuffer(), kind: r.headers.get('content-type') }; }
+// The soundboard. A clip never changes, so the phone keeps the first copy it gets. An error with said came from the server and can be shown.
+const clipAt = (code, id, more) => `${base()}/api/company/${code}/clip${more}driver=${id}`;
+export async function saveClip(code, id, { blob, secs, key }, name) { const r = await fetch(`${clipAt(code, id, '?')}&secs=${secs}&key=${key}&name=${encodeURIComponent(name)}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob, signal: AbortSignal.timeout(20000) }), out = await r.json(); if (out.error) throw Object.assign(new Error(out.error), { said: true }); return out; }
+export async function getClip(code, id, clip) { const r = await fetch(clipAt(code, id, `/${clip}?`), { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('Server'); return r.arrayBuffer(); }
 
 export class Link {
   constructor(on) { this.on = on; this.wait = 1000; this.up = false; }
