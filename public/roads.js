@@ -1,5 +1,6 @@
 // The road network: every road is drawn as a line, and crossings are found automatically.
 // Princeton follows the real street layout at half scale (from OpenStreetMap data).
+import { RIDGE_ROADS } from './ridge.js';
 export const TOWN = { x: -2600, z: 35 };            // Main St and Peru St, Princeton
 const P = (x, z) => [TOWN.x + x, TOWN.z + z];       // east, south, in game meters
 const KIND = { loop: 6.5, highway: 6.5, main: 7, street: 5.5, interstate: 11, ramp: 5.5, lane: 5, local: 5 };
@@ -49,8 +50,7 @@ const roads = [
   street('7th St', [P(680, 0), P(680, 110), P(708, 110)], 'local', { r: 24 }), street('8th St', [P(736, 0), P(736, 110), P(708, 110)], 'local', { r: 24 }),
   street('9th St', [P(792, 0), P(792, 160), P(820, 160)], 'local', { r: 24 }), street('10th St', [P(848, 0), P(848, 160), P(820, 160)], 'local', { r: 24 }), street('Marion St', [P(610, 62), P(680, 62)], 'local'),
   // Timber Ridge
-  street('Timber Ridge Rd', [R(865, 468), R(812, 525), R(799, 590), R(818, 670), R(850, 715), R(848, 745), R(820, 768), R(788, 782), R(792, 815)], 'local'),
-  street('Timber Ridge Cir', [R(848, 745), R(955, 771)], 'local'), street('Timber Ridge Cir', [R(882, 753), R(893, 815), R(934, 851)], 'local'), street('Timber Ridge Dr', [R(774, 540), R(864, 563)], 'local'),
+  ...[['Timber Ridge Rd', 'TR'], ['Timber Ridge Rd', 'LA'], ['Timber Ridge Rd', 'LB'], ['Timber Ridge Dr', 'DR'], ['Timber Ridge Rd', 'CT'], ['E Amelia Dr', 'AM'], ['Elliott Ln', 'EL']].map(([name, id]) => street(name, [...(id === 'TR' ? [R(865, 468)] : []), ...RIDGE_ROADS[id].map(q => P(...q))], 'local', { r: id[0] === 'L' ? 5 : 30, ridge: true })), // LA and LB are the two halves of the loop at the south end
   street('Ridgefield Rd', [R(865, 468), R(878, 447), R(876, 410), R(888, 375), R(868, 348), R(835, 333), R(790, 338), R(750, 297), R(722, 294), R(682, 341)], 'local', { r: 26 }), street('Ridgefield Rd', [R(878, 447), R(965, 464), R(990, 446)], 'local', { r: 20 }),
   street('Sherwood Glen Dr', [R(637, 310), R(623, 370), R(632, 405), R(623, 440), R(623, 487), R(590, 545), R(570, 595), R(566, 640), R(592, 682)], 'local'), street('Nottingham Dr', [R(623, 487), R(632, 520), R(631, 575), R(655, 614)], 'local'), street('Saxon Dr', [R(570, 595), R(631, 572)], 'local'),
   street('Fairway Dr', [R(515, 227), R(490, 255), R(493, 320), R(502, 385), R(525, 402), R(584, 402)], 'local', { r: 26 }),
@@ -99,7 +99,7 @@ export const NODES = [], EDGES = [];
       for (let k = 0; k <= n; k++) pts.push(at(s0 + (s1 - s0) * k / n));
       pts[0] = { x: a.x, z: a.z }; pts[n] = { x: b.x, z: b.z };
       let s = 0; pts.forEach((q, k) => { if (k) s += Math.hypot(q.x - pts[k - 1].x, q.z - pts[k - 1].z); q.s = s; });
-      const e = { i: EDGES.length, a, b, pts, len: s, name: l.r.name, label: l.r.label || l.r.name, kind: l.r.kind, half: KIND[l.r.kind], bridge: l.r.bridge };
+      const e = { i: EDGES.length, a, b, pts, len: s, name: l.r.name, label: l.r.label || l.r.name, kind: l.r.kind, half: KIND[l.r.kind], bridge: l.r.bridge, ridge: l.r.ridge };
       EDGES.push(e); a.edges.push(e); b.edges.push(e);
     }
   }

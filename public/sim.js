@@ -105,6 +105,9 @@ export function hits(t) {
   return null;
 }
 
+// Is a truck or parked trailer inside a house or a tree? Only happens when an update has changed the map around it.
+export const trapped = t => !inLot(t.x, t.z) && ['building', 'tree'].includes(hits(t));
+
 const points = t => [...cabPoints(t), ...trailerPoints(t)];
 // Do two trucks overlap? Used so teammates can bump each other.
 const inside = (t, p) => {

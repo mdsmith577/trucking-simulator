@@ -8,14 +8,14 @@ import { FOOD, buy, eat, outfit, rentDay, rentDue, rescue, slept } from '../publ
 import { ROOMS, act, clean as cleanHq, fresh as freshHq, owns } from '../public/hq.js';
 import { clean, fit, UNLOCKS, win } from '../public/unlocks.js';
 import * as Fleet from '../public/fleet.js';
-import { ALL as DEPOTS, PLACES, asParked, inBase, inYard, parkSpot, toWorld } from '../public/sim.js';
+import { ALL as DEPOTS, PLACES, asParked, inBase, inYard, parkSpot, toWorld, trapped } from '../public/sim.js';
 import { fine, known, wants } from '../public/living.js';
 import * as Toss from '../public/toss.js';
 import { STEP, Traffic } from '../public/traffic.js';
 import { APP, VERSION } from '../public/version.js';
 import { newSeed, slower, weatherAt } from '../public/weather.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 6, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 7, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -51,7 +51,7 @@ export class Company extends DurableObject {
 
   boards() { // new boards when the map grows or load types change. Money, stats, held loads and loads already on a truck are untouched.
     const was = this.c.offers; this.c.offers = {}; for (const from of SITES) { const l = this.c.offers[from] = freshBoard(from, this.c.n); this.c.n += l.length + 1; for (const h of was[from] || []) if (h.by) keepHeld(l, h); }
-    this.c.map = MAP;
+    this.c.map = MAP; for (const r of this.trailers()) if (trapped(asParked(r))) towTrailer(r, this.trailers(), this.trucks()); // a new house may stand where a trailer was left
   }
 
   async save() {

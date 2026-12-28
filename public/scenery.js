@@ -1,5 +1,6 @@
 // Everything beside the road: houses, shops, landmarks and trees. The same on every phone.
 import { TOWN, EDGES, NODES, OVERPASS, nearestRoad } from './roads.js';
+import { BASINS, HOMES, POOLS, RIDGE_AREA, TURN, WOODS } from './ridge.js';
 const T = (x, z) => ({ x: TOWN.x + x, z: TOWN.z + z });
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = a => a[Math.floor(rnd() * a.length)];
 
@@ -32,6 +33,11 @@ export function solidAt(x, z, up) {
   return null;
 }
 
+// The part of Timber Ridge that follows the real neighborhood, see ridge.js.
+export const inRidge = (x, z) => { x -= TOWN.x; z -= TOWN.z; let hit = false; for (let i = 0, j = RIDGE_AREA.length - 1; i < RIDGE_AREA.length; j = i++) { const [a, b] = RIDGE_AREA[i], [c, d] = RIDGE_AREA[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) hit = !hit; } return hit; };
+// Where a box of a home really is.
+export const boxOf = ([x, z, h], [u, v, w, d]) => ({ ...T(x + u * Math.cos(h) + v * Math.sin(h), z - u * Math.sin(h) + v * Math.cos(h)), h, w, d });
+
 /* ---------- buildings and trees ---------- */
 const RIDGE = { x: 2060, z: 2430 }; // middle of Timber Ridge
 export const BULBS = NODES.filter(n => n.edges.length === 1 && n.edges[0].kind === 'local'); // cul-de-sacs, wide enough to turn a truck
@@ -47,6 +53,7 @@ export function build(SITES, toLocal, PUMPS = []) {
   // homes and street trees along the town streets
   const paint = [0xf3efe4, 0xe6ddc8, 0xcfd9dc, 0xb9c7ad, 0xe3cfa6, 0xd8b9a0, 0xa8b7c4, 0xf7f5ef, 0xb0614e], roof = [0x54504c, 0x6b5a4c, 0x474f57, 0x7a4a3c];
   for (const e of EDGES) {
+    if (e.ridge) { seed = 1665191064; continue; } // the real Timber Ridge is built below. The number is where the chain stood after the old one, so the rest of Princeton stays exactly as it was.
     if (!['street', 'main', 'highway', 'local'].includes(e.kind) || e.len < 40) continue;
     const mid = e.pts[e.pts.length >> 1], inTown = Math.abs(mid.x - TOWN.x - 150) < 480 && mid.z - TOWN.z > -690 && mid.z - TOWN.z < 470 || e.kind === 'local', woods = mid.z - TOWN.z > 1500; if (!inTown) continue;
     const at = s => { let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < s) i++; const a = e.pts[i - 1], b = e.pts[i], l = Math.hypot(b.x - a.x, b.z - a.z), k = (s - a.s) / l; return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l }; };
@@ -61,8 +68,13 @@ export function build(SITES, toLocal, PUMPS = []) {
       for (let s = 27; s < e.len - 26; s += 21 + rnd() * 6) { if (bend(s)) continue; const p = at(s), o = e.half + 3.6, x = p.x + p.dz * side * o, z = p.z - p.dx * side * o; if (free(x, z, 1, 3) && rnd() < 0.8) tree(x, z, 0.8 + rnd() * 0.5, 'elm'); }
     }
   }
-  // Timber Ridge: big wooded lots
-  for (let i = 0, n = 0; n < 1000 && i < 5000; i++) { const p = T(RIDGE.x - 470 + rnd() * 940, RIDGE.z - 430 + rnd() * 900); if (free(p.x, p.z, 2, 5) && !solidNear(p.x, p.z)) { n++; tree(p.x, p.z, 0.9 + rnd() * 0.8, rnd() < 0.3 ? 'pine' : 'elm'); } }
+  // Timber Ridge: homes, pools and trees where they really are, then woods by chance around them
+  for (const q of HOMES) for (const b of q[7]) { const p = boxOf(q, b); block(p.x, p.z, p.h, p.w, p.d); }
+  for (const [x, z, r] of POOLS) { const p = T(x, z); block(p.x, p.z, 0, r * 1.7, r * 1.7); }
+  for (const [x, z, w, d] of BASINS) { const p = T(x, z); block(p.x, p.z, TURN, w, d); }
+  for (let i = 0; i < WOODS.length; i += 2) { const p = T(WOODS[i], WOODS[i + 1]), k = (WOODS[i] * 73 + WOODS[i + 1] * 151) % 97 / 97; TREES.push({ ...p, size: 0.85 + k * 0.65, kind: (WOODS[i] * 31 + WOODS[i + 1] * 17) % 10 < 3 ? 'pine' : 'elm', tint: k }); }
+  for (let i = 0, n = 0; n < 880 && i < 5000; i++) { const p = T(RIDGE.x - 470 + rnd() * 940, RIDGE.z - 430 + rnd() * 900); if (!inRidge(p.x, p.z) && free(p.x, p.z, 2, 5) && !solidNear(p.x, p.z)) { n++; tree(p.x, p.z, 0.9 + rnd() * 0.8, rnd() < 0.3 ? 'pine' : 'elm'); } }
+  seed = 1172748996; // as above
   // back yards
   for (let i = 0; i < 700; i++) { const p = T(-330 + rnd() * 960, -690 + rnd() * 1140); if (free(p.x, p.z, 2, 9) && !solidNear(p.x, p.z)) tree(p.x, p.z, 0.7 + rnd() * 0.6, rnd() < 0.2 ? 'pine' : 'elm'); }
 

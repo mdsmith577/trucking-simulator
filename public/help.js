@@ -131,7 +131,7 @@ export const FEATURES = [
     { name: 'Hitch and unhitch anywhere', text: 'Leave a trailer where you like, or drive just the cab at up to 95 mph.', pic: 'hitch', lesson: 'hitch', covers: ['screen:lot', '#lotOpen'] },
   ] },
   { name: 'Getting around', items: [
-    { name: 'The map', text: 'Princeton, IL at half scale, Hennepin and the Tamarack Loop. Tap any road, depot or trailer for directions.', pic: 'map', lesson: 'loads', covers: ['#map', 'screen:atlas'] },
+    { name: 'The map', text: 'Princeton, IL at half scale, Hennepin and the Tamarack Loop. Timber Ridge has its real streets, homes, driveways, pools and woods. Tap any road, depot or trailer for directions.', pic: 'map', lesson: 'loads', covers: ['#map', 'screen:atlas'] },
     { name: 'Free driving', text: 'No load? No arrow either. Just drive.', lesson: null, covers: [] },
   ] },
   { name: 'The world', items: [
