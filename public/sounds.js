@@ -82,6 +82,8 @@ const DRAW = {
   rain: () => { const r = dice(23), n = 3 * R, b = new Float32Array(n + R); let a = 0, c = 0, d = 0; for (let i = 0; i < b.length; i++) { const x = r() * 2 - 1; a += (x - a) * 0.42; c += (a - c) * 0.05; if (r() < 0.0011) d = 0.9 + r(); d *= 0.982; b[i] = (a - c) * 0.6 + d * (r() * 2 - 1) * 0.45; } const o = b.slice(0, n); for (let i = 0; i < R; i++) { const k = i / R; o[i] = b[i] * Math.sqrt(k) + b[n + i] * Math.sqrt(1 - k); } return level(o, 0.12); }, // a loop: the end flows into the start
   tick: () => { const r = dice(3); return clip(0.05, t => ((r() * 2 - 1) * 0.5 * Math.exp(-t * 900) + Math.sin(TAU * 2350 * t) * Math.exp(-t * 240) + 0.6 * Math.sin(TAU * 940 * t) * Math.exp(-t * 150))); }, // blinkers: the relay closing and opening
   tock: () => { const r = dice(4); return clip(0.05, t => ((r() * 2 - 1) * 0.4 * Math.exp(-t * 900) + Math.sin(TAU * 1650 * t) * Math.exp(-t * 220) + 0.7 * Math.sin(TAU * 690 * t) * Math.exp(-t * 130))); },
+  lever: () => { const r = dice(6); return clip(0.12, t => ((r() * 2 - 1) * 0.35 * Math.exp(-t * 260) + Math.sin(TAU * 210 * t) * Math.exp(-t * 60) + 0.5 * Math.sin(TAU * 620 * t) * Math.exp(-t * 110))); }, // a gear going in
+  grind: () => { const r = dice(12); let a = 0; return clip(0.42, t => { const n = r() * 2 - 1; a += (n - a) * 0.3; const teeth = 0.5 + 0.5 * saw(t * 74 % 1, 74 / R); return (a * 1.4 + 0.35 * Math.sin(TAU * 410 * t) + 0.25 * Math.sin(TAU * 655 * t)) * teeth * hump(t, 0, 0.4, 0.05); }); }, // too fast for the lower gear
   snore: () => voice(2.4, path([[0, 62], [0.9, 88], [1.1, 70], [1.3, 150], [2.3, 105]]), t => t < 1.15 ? [[420, 160, 1], [1100, 300, 0.6], [2300, 500, 0.3]] : [[300, 120, 0.8], [1700, 500, 0.4]], t => Math.max(hump(t, 0, 1.1, 0.25), hump(t, 1.3, 2.35, 0.3) * 0.3), { rough: 0.35, breath: 0.6, seed: 41 }), // taking a nap
   // engines, one loop each
   rattler: () => knocks(2, 44, [[62, 0.022, 1], [118, 0.014, 0.7], [410, 0.005, 0.35], [1350, 0.004, 0.22]], { uneven: 0.6, noise: 0.35, skip: h => h % 11 === 5 ? 0.3 : h % 4 ? 0.8 : 1 }),
@@ -171,14 +173,14 @@ function build(kind) {
   hum.tone = ac.createBiquadFilter(); hum.tone.type = 'lowpass'; hum.tone.connect(hum.gain).connect(out);
   hum.parts = [Object.assign(ac.createBufferSource(), { buffer: clipOf(kind), loop: true })]; hum.parts[0].connect(hum.tone); hum.parts[0].start();
 }
-// rpm and gas run 0 to 1. The road diesel works out its own revs from v, the speed in m/s, and dt, the seconds since the last call.
-export function engine(kind, rpm, gas, on, v = 0, dt = 0) {
+// rpm and gas run 0 to 1. The road diesel works out its own revs from v, the speed in m/s, and dt, the seconds since the last call. cog: the gear picked by hand, 0 for the automatic.
+export function engine(kind, rpm, gas, on, v = 0, dt = 0, cog = 0) {
   if (!ENGINES[kind]) kind = 'stock';
   if (!ac || (!on && !hum.gain)) return;
   if (hum.kind !== kind || !hum.gain) { if (!on) return silence(); if (kind === 'stock' && !ready()) { silence(); return prepare(); } build(kind); }
   const now = ac.currentTime, e = ENGINES[kind];
   hum.off = on ? 0 : (hum.off || 0) + dt; if (hum.off > 5) return silence();
-  if (hum.diesel) { hum.diesel.drive(v, on ? gas : 0, dt); hum.gain.gain.setTargetAtTime(on ? power : 0, now, 0.1); return; }
+  if (hum.diesel) { hum.diesel.drive(v, on ? gas : 0, dt, cog); hum.gain.gain.setTargetAtTime(on ? power : 0, now, 0.1); return; }
   hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) * power : 0, now, 0.1);
 }
 export const tach = () => running() && hum.diesel ? hum.diesel.revs : null; // so the needle on the dashboard matches what is heard

@@ -7,7 +7,7 @@ import { about } from './trucks.js';
 import { SLOTS } from './parts.js';
 
 /* ---------- lessons ---------- */
-// A lesson is a practice drive in steps. x is what main.js shows of the game: { t, G, cam, input, press, side, hazard, cruise, screen, easy, act, goTo, setTarget, docked, m }. m is empty at the start of each step.
+// A lesson is a practice drive in steps. x is what main.js shows of the game: { t, G, cam, input, press, side, hazard, cruise, manual, hint, screen, easy, act, goTo, setTarget, docked, m }. m is empty at the start of each step.
 // say: what to do. tip: a little help. done: true once the player did it. set: runs when the step starts. skip: does it for the player, so the next step makes sense. point: what glows. allow: which buttons at the bottom of the screen may show.
 const still = x => Math.abs(x.t.v) < 0.2, home = () => S.SITES[0], stop = () => S.PUMPS.find(s => s.id === 'elm');
 const put = (x, q) => Object.assign(x.t, { v: 0, steer: 0, gear: 1, ...q });
@@ -15,7 +15,7 @@ export function ahead(t, far) { // a point on this road, this many meters furthe
   const n = S.nearestRoad(t.x, t.z), p = n.e.pts, i = p.reduce((a, q, k) => Math.abs(q.s - n.off) < Math.abs(p[a].s - n.off) ? k : a, 0), j = Math.min(i + 1, p.length - 1), k = Math.max(0, j - 1), on = (p[j].x - p[k].x) * Math.sin(t.h) + (p[j].z - p[k].z) * Math.cos(t.h) > 0 ? 1 : -1;
   const at = S.clamp(n.off + on * far, 20, n.e.len - 20), q = p.reduce((a, b) => Math.abs(b.s - at) < Math.abs(a.s - at) ? b : a); return { x: Math.round(q.x), z: Math.round(q.z) };
 }
-const reverse = { say: 'Tap R to back up', tip: 'D is drive, R is reverse. The view moves overhead.', point: '#gear', done: x => x.t.gear < 0, skip: x => { x.t.gear = -1; x.top(); } };
+const reverse = { say: x => x.manual ? 'Tap the down arrow until it shows R' : 'Tap R to back up', tip: 'D is drive, R is reverse. The view moves overhead.', point: x => x.manual ? '#shDown' : '#gear', done: x => x.t.gear < 0, skip: x => { x.t.gear = -1; x.top(); } };
 export const LESSONS = [
   { id: 'first', name: 'First drive', about: 'Gas, steering, brake, the arrow, cruise, blinkers and the camera.',
     begin: x => { const s = home(), p = S.toWorld(s, 0, -2); put(x, S.towSpot({ ...x.t, x: p.x, z: p.z, solo: false }, S.SITES[1])); },
@@ -34,7 +34,7 @@ export const LESSONS = [
     steps: [
       { ...reverse, tip: 'The view moves overhead. The green bay is where the trailer goes.' },
       { say: 'Hold Gas and back toward the green bay', tip: x => x.easy ? 'Slide your thumb toward where the back of the trailer should go.' : 'The trailer swings the opposite way from how you steer.', point: '#gas', set: x => { x.m.gap = gap(x); }, done: x => gap(x) < Math.min(16, x.m.gap - 5), skip: x => {} },
-      { say: 'Ease in until all three numbers are green, then stop', tip: 'Crooked? Tap D, pull ahead to straighten out, and try again. Real drivers do.', point: '#dock', done: x => x.docked, skip: x => { x.G.job = null; x.docked = { name: 'Skipped' }; } },
+      { say: 'Ease in until all three numbers are green, then stop', tip: x => x.manual ? 'Crooked? Tap the up arrow, pull ahead to straighten out, and try again. Real drivers do.' : 'Crooked? Tap D, pull ahead to straighten out, and try again. Real drivers do.', point: '#dock', done: x => x.docked, skip: x => { x.G.job = null; x.docked = { name: 'Skipped' }; } },
     ], end: x => x.docked?.name === 'Perfect dock' ? 'A perfect dock! That pays $250 extra.' : x.docked?.name === 'Clean dock' ? 'A clean dock pays $120 extra. Straight and centered pays $250.' : 'Straight and centered earns up to $250 extra on every load.' },
   { id: 'hitch', name: 'Hitching a trailer', about: 'Pick up a parked trailer and drop it again.',
     begin: x => { const s = home(), h = S.wrap(s.h + Math.PI), p = S.toWorld(s, 26.5, 46); x.G.trailers = [{ id: 't1', x: p.x, z: p.z, h, job: null, legs: {}, paint: x.G.paint }]; put(x, { ...S.toWorld(s, 25.7, 31), h, th: h, solo: true, grain: false }); },
@@ -96,6 +96,17 @@ export const LESSONS = [
       { say: 'Tap Saved designs, then Save this look', tip: 'It keeps the paint, parts and decals, and fits any kind of truck.', point: x => x.desk.at !== 'saved' ? '[data-area=saved]' : '#gaActs .go', done: x => x.G.designs?.length > 0, skip: x => { x.openDesign('saved'); x.desk.game.send({ do: 'save', name: 'My look' }); } },
       { say: 'Tap Drive out', tip: 'Teammates see your decals and the trailer right away.', point: '#gaOut', done: x => !x.screen },
     ], end: () => 'A truck and the trailer hold 12 decals each. The company can keep 12 drawings and 12 saved designs.' },
+  { id: 'shift', name: 'Shifting gears', about: 'Drive with a manual transmission: up, down and reverse.', manual: true, // manual: this lesson is driven in manual, whatever the player's own switch says
+    begin: x => { const s = home(), p = S.toWorld(s, 0, -2); put(x, S.towSpot({ ...x.t, x: p.x, z: p.z, solo: false }, S.SITES[1])); },
+    steps: [
+      { say: 'Hold Gas until the up arrow turns green', tip: 'The number is your gear. Green means it is time to shift.', point: '#gas', done: x => x.hint > 0 || x.t.cog > 1, skip: x => { x.t.v = 7.6; } },
+      { say: 'Let go of Gas, tap the up arrow, then Gas again', tip: 'There is no clutch to work.', point: '#shUp', done: x => x.t.cog > 1, skip: x => { x.t.v = 8; x.t.cog = 2; } },
+      { say: 'Keep going up to 4th gear', tip: 'Shift each time the arrow turns green. Too soon and it pulls weakly, but it never stalls.', point: x => x.hint > 0 ? '#shUp' : '#gas', done: x => x.t.cog > 3 && x.t.v > 9, skip: x => { x.t.v = 15; x.t.cog = 4; } },
+      { say: 'Hold Brake, and tap the down arrow as you slow', tip: 'It turns orange when a lower gear fits. Too fast, and the gears grind and stay put. No harm done.', point: x => x.hint < 0 ? '#shDown' : '#brake', set: x => { x.m.top = x.t.cog; }, done: x => { if (still(x)) { x.m.top = 0; return true; } return x.t.cog < x.m.top; }, skip: x => {} },
+      { say: 'Hold Brake until you stop', tip: 'At a full stop it goes back to 1st by itself.', point: '#brake', done: x => still(x) && x.t.cog === 1, skip: x => { x.t.v = 0; x.t.cog = 1; } },
+      { say: 'Tap the down arrow for reverse', tip: 'It is one below 1st, and only works when you are nearly stopped.', point: '#shDown', done: x => x.t.gear < 0, skip: x => { x.t.gear = -1; x.top(); } },
+      { say: 'Tap the up arrow to go forward again', tip: 'That puts you back in 1st.', point: '#shUp', done: x => x.t.gear > 0, skip: x => {} },
+    ], end: () => 'To drive like this in your own games, open the pause screen and set Shifting to Manual. You would use five gears with a trailer and all seven in just the cab.' },
 ];
 function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
 export const lessonOf = id => LESSONS.find(l => l.id === id);
@@ -105,6 +116,7 @@ export const lessonOf = id => LESSONS.find(l => l.id === id);
 export const FEATURES = [
   { name: 'Driving', items: [
     { name: 'A big rig that bends', text: 'Tractor and trailer move like the real thing. Hold Gas, slide to steer, and give yourself room to stop.', pic: 'driving', lesson: 'first', covers: ['#gas', '#brake', '#gear'] },
+    { name: 'Automatic or manual', text: 'The truck shifts for you, or you do it with two arrows and seven gears. The up arrow turns green when it is time. Each driver picks on the pause screen, under Shifting.', lesson: 'shift', covers: ['#box', '#shUp', '#shDown'] },
     { name: 'Three views', text: 'Outside, overhead, or in the cab with working gauges, a turning wheel and a bobblehead moose. Drag to look around.', pic: 'cab', lesson: 'first', covers: ['#cam'] },
     { name: 'Backing help', text: 'Easy steers for you, Guide lines shows where the trailer is heading, and Pro leaves it all to you.', lesson: 'dock', covers: ['#assist'] },
     { name: 'Cruise control', text: 'Above 15 mph, one tap holds your speed.', lesson: 'first', covers: ['#cruise'] },
@@ -150,7 +162,7 @@ export const FEATURES = [
   { name: 'Goals and extras', items: [
     { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },
     { name: 'Weird stuff', text: 'Twelve silly secrets to win by delivering. We are not saying what they are.', lesson: null, covers: ['screen:weird', '#weirdOpen', '#odd', '#boost'] },
-    { name: 'Practice lessons', text: 'Eight short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
+    { name: 'Practice lessons', text: 'Nine short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
   ] },
 ];
 export const PLAIN = ['screen:pause', '#menu', '#resume', '#version', '#again']; // nothing to explain

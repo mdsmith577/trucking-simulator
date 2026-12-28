@@ -3,6 +3,7 @@
 
 import { CORNERS, EDGES, TOWN, deck, nearestRoad, distance, route as findRoute } from './roads.js';
 import * as Scene from './scenery.js';
+import * as Gears from './gears.js';
 export { deck, nearestRoad, EDGES, TOWN };
 export const WHEELBASE = 5, TRAILER = 9.5, TRAILER_REAR = 12, DOCK_Z = 62, CAB_TOP = 42.5, LIMP = 9; // LIMP: 20 mph, with an empty tank or a broken truck
 const JACKKNIFE = 1.3;
@@ -177,7 +178,7 @@ export function wheelAngle(t, thumb, easy, hook = null) {
 // Moves the truck by dt seconds. Returns { hit, speed, jack } when something happened.
 // How hard full gas pushes right now, and what slows a rolling truck.
 const heft = t => t.solo ? 1 : (1 - 0.25 * t.load) * (1 - 0.35 * Math.max(0, t.load - 1)); // only the extra heavy loads are over 1
-const pull = (t, speed) => (t.gear < 0 ? 1.3 : t.solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heft(t) * (t.gear < 0 ? 1 : (t.perk || 1) * (t.zip || 1)); // perk: a fed or rested driver, see costs.js. zip: the truck type, see trucks.js
+const pull = (t, speed) => (t.gear < 0 ? 1.3 : t.solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heft(t) * (t.gear < 0 ? 1 : (t.perk || 1) * (t.zip || 1) * Gears.bite(t, speed)); // bite: the gear picked by hand, see gears.js. perk: a fed or rested driver, see costs.js. zip: the truck type, see trucks.js
 const rolling = speed => 0.35 + 0.0009 * speed * speed;
 // The gas cruise control needs to hold a speed. Zero when the truck is over it, so it coasts back down.
 export const cruiseGas = (t, set) => { const v = Math.abs(t.v); return v > set + 0.01 ? 0 : clamp(rolling(v) / pull(t, v) + (set - v) * 1.2, 0, 1); };
@@ -195,10 +196,10 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
   let a = 0;
   const wrongWay = t.v * t.gear < -0.05;
   if (input.gas > 0 && !wrongWay) {
-    const top = t.gear < 0 ? 3.4 : t.limp ? LIMP : !paved ? 9 : topSpeed(t);
-    if (speed < top) a += t.gear * input.gas * pull(t, speed);
+    const top = t.gear < 0 ? 3.4 : t.limp ? LIMP : !paved ? 9 : topSpeed(t), geared = Math.min(top, Gears.topOf(t));
+    if (speed < geared) a += t.gear * input.gas * pull(t, speed);
   }
-  let drag = rolling(speed);
+  let drag = rolling(speed); t.gap = Math.max(0, (t.gap || 0) - dt);
   if (input.brake > 0 || (wrongWay && input.gas > 0)) drag += (solo ? 8.5 : 6.5 * (1 - 0.6 * extra)) * perk * (t.moon ? 0.65 : 1) * (t.hold || 1) * Math.max(input.brake, wrongWay ? input.gas : 0);
   if (!paved && speed > 8) drag += 5;
   if (t.gear < 0 && !input.gas) drag += 1.6;
@@ -207,6 +208,7 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
   if (!(input.gas > 0 && !wrongWay && !input.brake)) v = Math.abs(v) <= slow ? 0 : v - Math.sign(v) * slow;
   else v -= dir * Math.min(slow, Math.abs(a) * dt * 0.98 + (speed > 8 && !paved ? slow : 0));
 
+  { const most = Gears.topOf(t); if (!t.boost && v > most) v = Math.max(most, v - 2 * dt); } // too fast for this gear, after the rocket: the engine holds it back
   if (t.boost && t.gear > 0 && !input.brake && v > -0.05 && v < (solo ? CAB_ROCKET : ROCKET)) v += 8 * dt; // the rocket unlock, see unlocks.js
 
   const old = { x: t.x, z: t.z, h: t.h, th: t.th };
