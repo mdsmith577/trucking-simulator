@@ -2,7 +2,8 @@
 import * as T from './three.module.min.js';
 import { PAINT, typeOf } from './trucks.js';
 import { secondOf } from './parts.js';
-// The picture is 10.24 m square. at: the corner of each part in it. Ahead is always to the right, so both sides read x from Z0. On the right side of the truck that is a mirror image, so lettering would have to be turned around there.
+import { stickAll } from './stickers.js';
+// The picture is 10.24 m square. at: the corner of each part in it. Ahead is always to the right, so both sides read x from Z0. On the left side of the truck, and on top, that is a mirror image, so decals are turned around there.
 const Z0 = 1.5, Y1 = 5, W = 10.24, LONG = 5.1, TALL = 4.8, WIDE = 3.4, AT = { left: [0.01, 0.01], right: [5.13, 0.01], top: [0.01, 4.83], front: [5.13, 4.83] };
 // Where a point of the shape is in the picture. n: the way its face looks
 export function spotOf(x, y, z, nx, ny, nz, mid = z) { // mid: how far ahead the middle of the face is. Only the nose uses the front, or door edges would show it
@@ -40,21 +41,27 @@ const JOBS = {
     top(g, f, c) { const q = g.createLinearGradient(f.nose, 0, f.nose - 1.7, 0); q.addColorStop(0, warm(c)); q.addColorStop(1, c); g.strokeStyle = lighter(c, -0.5); g.lineWidth = 0.055; g.beginPath(); [[-1.02, 1.1], [-0.62, 1.7], [-0.2, 1.25], [0.2, 1.75], [0.62, 1.2], [1.02, 1.65]].forEach(([x, far], i) => { lick(g, f.nose + 0.2, x, 0.4, f.nose + 0.2 - far, i % 2 ? 0.08 : -0.08); g.closePath(); }); g.stroke(); g.fillStyle = q; g.fill(); },
   },
 };
-// The picture for one truck. fine: points a meter is drawn with
-export function paintwork(type, look, paint, fine = 100) {
-  const size = Math.round(W * fine), c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.fillStyle = paint; g.fillRect(0, 0, size, size); const job = JOBS[look?.style], f = FITS[typeOf(type)], ink = secondOf(look, paint);
-  if (job) for (const [name, w, h] of [['left', LONG, TALL], ['right', LONG, TALL], ['top', LONG, WIDE], ['front', WIDE, TALL]]) {
+// Where decals count from: the middle of the door name, [up, ahead], and how far ahead the middle of the hood is. The flat front has no hood, so its roof stands in
+const FROM = { tamarack: [1.75, 4.05, 5.35], long: [1.82, 3.73, 5.15], slope: [1.9, 3.85, 5.4], flat: [2, 3.95, 4.7], stubby: [1.85, 3.66, 5.2], sleeper: [1.95, 3.75, 5.45] };
+export const fromOf = type => FROM[typeOf(type)];
+// The picture for one truck, drawn on g. fine: points a meter is drawn with. art: the company's drawings
+function paintwork(g, type, look, paint, fine, art) {
+  const size = Math.round(W * fine); g.fillStyle = paint; g.fillRect(0, 0, size, size); const job = JOBS[look?.style], f = FITS[typeOf(type)], ink = secondOf(look, paint);
+  const [up, ahead, mid] = fromOf(type); if (job || look?.decals) for (const [name, w, h] of [['left', LONG, TALL], ['right', LONG, TALL], ['top', LONG, WIDE], ['front', WIDE, TALL]]) {
     const [x, y] = AT[name]; g.save(); g.scale(fine, fine); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); if (name === 'top') g.translate(-Z0, WIDE / 2); else { g.translate(name === 'front' ? WIDE / 2 : -Z0, Y1); g.scale(1, -1); }
-    job[name === 'left' || name === 'right' ? 'side' : name](g, f, ink); g.restore();
+    job?.[name === 'left' || name === 'right' ? 'side' : name](g, f, ink);
+    if (name === 'top') stickAll(g, look?.decals, 'top', art, (g, d) => { g.translate(mid - d.y, d.x); g.transform(0, 1, 1, 0, 0, 0); }); else if (name !== 'front') { const way = name === 'left' ? -1 : 1; stickAll(g, look?.decals, 'side', art, (g, d) => { g.translate(ahead + d.x, up + d.y); g.scale(way, -1); }); } g.restore();
   }
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 let bare = null; const blank = () => { if (!bare) { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 4, 4); bare = new T.CanvasTexture(c); } return bare; };
 // The material the painted parts of a cab wear. It always has a picture, so changing the paint job never rebuilds a shader.
 export class Skin {
-  constructor(fine) { this.fine = fine; this.key = ''; this.mat = new T.MeshLambertMaterial({ color: PAINT[0], flatShading: true, map: blank() }); }
-  wear(type, look, paint) {
-    const key = look?.style ? [typeOf(type), look.style, secondOf(look, paint), paint].join() : paint; if (key === this.key) return; this.key = key; this.drop(); this.mat.color.set(look?.style ? '#ffffff' : paint); this.mat.map = look?.style ? paintwork(type, look, paint, this.fine) : blank();
+  constructor(fine) { this.fine = fine; this.sheets = new Map(); this.key = ''; this.mat = new T.MeshLambertMaterial({ color: PAINT[0], flatShading: true, map: blank() }); }
+  // art: the company's drawings. fine: another sharpness for now, while a decal is being dragged
+  wear(type, look, paint, art, fine = this.fine) {
+    const on = look?.style || look?.decals?.length, key = on ? [typeOf(type), look.style, secondOf(look, paint), paint, JSON.stringify(look.decals || 0), (look.decals || []).filter(d => d.k === 'draw' && art?.[d.v]).length, fine].join() : paint; if (key === this.key) return; this.key = key; if (!on) { this.drop(); this.mat.color.set(paint); this.mat.map = blank(); return; }
+    let t = this.sheets.get(fine); if (!t) { const c = document.createElement('canvas'); c.width = c.height = Math.round(W * fine); t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; this.sheets.set(fine, t); }
+    paintwork(t.image.getContext('2d'), type, look, paint, fine, art); t.needsUpdate = true; this.mat.color.set('#ffffff'); this.mat.map = t;
   }
-  drop() { if (this.mat.map !== bare) this.mat.map.dispose(); }
+  drop() { for (const t of this.sheets.values()) t.dispose(); this.sheets.clear(); }
 }

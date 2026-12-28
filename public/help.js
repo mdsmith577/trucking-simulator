@@ -86,6 +86,16 @@ export const LESSONS = [
       { say: 'Tap Buy to keep it on', tip: 'A part is bought once and then works on every truck in the company.', point: x => x.trying ? '#gaActs .go' : '[data-tab=parts]', done: x => x.G.parts?.length > 0, skip: x => x.buyPart() },
       { say: 'Tap Drive out', tip: 'Your first truck stays in the garage. You can switch back any time.', point: '#gaOut', done: x => !x.screen },
     ], end: x => `That was a ${about(x.G.type).name}. Each truck keeps its own fuel, repairs and look, and sells for half of what it cost. A truck left out by a teammate who is gone with no load can be taken.` },
+  { id: 'design', name: 'Decals and the trailer', about: 'Put a decal on the truck, change the company trailer, and save the look.',
+    begin: x => { put(x, S.toWorld(S.BASE, S.MARK.x - 2.5, 51.5)); x.t.h = x.t.th = S.wrap(S.BASE.h + Math.PI / 2); },
+    steps: [
+      { say: 'Tap Pull into the garage', tip: 'Designs are made in the headquarters garage, and all of this is free.', point: '#acts [data-do=garage]', allow: ['garage'], done: x => x.inBay, skip: x => { x.t.v = 0; x.goGarage(); } },
+      { say: 'Tap Design, then add a decal', tip: 'Pick a ready-made one or a shape, write some words, or draw your own.', point: x => x.bayTab === 'design' ? '#gaActs .go' : '[data-tab=design]', done: x => x.desk.decals?.length > 0 && x.desk.sel >= 0, skip: x => { x.openDesign('truck'); x.desk.fresh({ k: 'art', v: 'moose' }); } },
+      { say: 'Drag the decal to move it', tip: 'Pinch to make it bigger or smaller, or to turn it. The buttons do the same.', set: x => { x.m.was = JSON.stringify(x.desk.one); }, done: x => !x.desk.moving && x.desk.decals.length > 0 && JSON.stringify(x.desk.decals.at(-1)) !== x.m.was && x.m.was !== undefined, skip: x => {} },
+      { say: 'Tap Trailer, then Colors, and pick a pattern', tip: 'There is one trailer design for the whole company, and any driver can change it.', point: x => x.desk.at !== 'trailer' ? '[data-area=trailer]' : x.desk.sel === -2 ? null : '#gaDesk [data-id=colors]', done: x => !!x.G.trailer, skip: x => { x.openDesign('trailer'); x.desk.pick(-2); x.desk.trailer.style = 'checks'; x.desk.change(); } },
+      { say: 'Tap Saved designs, then Save this look', tip: 'It keeps the paint, parts and decals, and fits any kind of truck.', point: x => x.desk.at !== 'saved' ? '[data-area=saved]' : '#gaActs .go', done: x => x.G.designs?.length > 0, skip: x => { x.openDesign('saved'); x.desk.game.send({ do: 'save', name: 'My look' }); } },
+      { say: 'Tap Drive out', tip: 'Teammates see your decals and the trailer right away.', point: '#gaOut', done: x => !x.screen },
+    ], end: () => 'A truck and the trailer hold 12 decals each. The company can keep 12 drawings and 12 saved designs.' },
 ];
 function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
 export const lessonOf = id => LESSONS.find(l => l.id === id);
@@ -121,6 +131,9 @@ export const FEATURES = [
     { name: 'Six kinds of truck', text: 'A long nose, a sloped nose, a flat front, a day cab and a big sleeper, next to the one you start with. Each has its own look, its own seat and dash, and small differences in how it drives.', pic: 'trucks', lesson: 'garage', covers: [] },
     { name: 'The garage', text: 'At the headquarters. Stop in the yellow box, turn a truck by dragging, sit inside, pick a color and buy it. Trucks belong to the whole company, and each keeps its own fuel, repairs and look. Sell one for half of what it cost. If a teammate leaves one out and is offline with no load, you can take it.', pic: 'garage', lesson: 'garage', covers: ['screen:garage'] },
     { name: 'Paint and parts', text: 'In the garage, tap Parts. Flames, stripes and two-tone paint, chrome or gold trim, stacks, grilles, bumpers, visors, wheels, colored lights, underglow, interiors and dash toys, from $1,000 to $5,000. Try anything on first. Buy it once and it works on every truck you have.', pic: 'parts', lesson: 'garage', covers: Object.keys(SLOTS).map(id => 'part:' + id) },
+    { name: 'Decals', text: 'In the garage, tap Design. Put ready-made pictures, shapes, words in four styles, or your own finger drawings on the sides and the hood. Drag to move, pinch to size and turn. Free, up to 12 a truck.', pic: 'design', lesson: 'design', covers: ['desk:truck'] },
+    { name: 'The company trailer', text: 'One design for every trailer your company pulls: six patterns, any colors, the name shown or hidden, and decals on the sides and the back. Any driver can change it.', lesson: 'design', covers: ['desk:trailer'] },
+    { name: 'Saved designs', text: 'Keep up to 12 looks with their paint, parts and decals, and put them on any truck, whatever its kind.', lesson: 'design', covers: ['desk:saved'] },
     { name: 'Truck stops', text: 'Four of them, with fuel, repairs, a snack or a hot meal.', pic: 'stop', lesson: 'needs', covers: ['screen:stop', '#pumpGo'] },
     { name: 'Naps', text: 'Ten seconds in the sleeper for better pickup and brakes. A teammate can honk you awake.', lesson: 'needs', covers: ['screen:nap', '#napGo'] },
     { name: 'Headquarters', text: 'Your own lodge on US 34. Go inside, look around, nap on the couch, and buy a coffee maker, a trophy wall, a TV and a kitchen for slow-cooked chili. Teammates inside show up in the room.', pic: 'hq', lesson: 'hq', covers: ['screen:hq', '#hqGo'] },
@@ -137,7 +150,7 @@ export const FEATURES = [
   { name: 'Goals and extras', items: [
     { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },
     { name: 'Weird stuff', text: 'Twelve silly secrets to win by delivering. We are not saying what they are.', lesson: null, covers: ['screen:weird', '#weirdOpen', '#odd', '#boost'] },
-    { name: 'Practice lessons', text: 'Seven short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
+    { name: 'Practice lessons', text: 'Eight short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
   ] },
 ];
 export const PLAIN = ['screen:pause', '#menu', '#resume', '#version', '#again']; // nothing to explain

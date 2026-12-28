@@ -1,5 +1,6 @@
-// The parts shop: paint jobs, chrome, stacks and the rest. Names, prices and what a truck wears. Shared by phone and server, no graphics. How they look: rigs.js (outside), livery.js (paint) and cab.js (inside). Buying is in fleet.js.
-// A part belongs to the company (c.parts, a list of ids) and works on every truck. What a truck wears is its look: { slot: part id, second: color, tint: color }. A slot that is missing is the way that truck comes. Never rename an id.
+// The parts shop: paint jobs, chrome, stacks and the rest. Names, prices and what a truck wears. Shared by phone and server, no graphics. Its decals are in decals.js. How they look: rigs.js (outside), livery.js (paint) and cab.js (inside). Buying is in fleet.js.
+// A part belongs to the company (c.parts, a list of ids) and works on every truck. What a truck wears is its look: { slot: part id, second: color, tint: color, decals: [...], bare }. A slot that is missing is the way that truck comes. Never rename an id.
+import { cleanDecals } from './decals.js';
 export const SLOTS = {
   style: { name: 'Paint job', plain: 'One color', color: 'second' },
   trim: { name: 'Chrome', plain: 'Standard' },
@@ -55,8 +56,9 @@ export const cleanParts = v => Array.isArray(v) ? [...new Set(v.filter(has))] : 
 // Only what is known and, with a list of parts, only what the company has. null when nothing is left.
 export function cleanLook(v, parts) {
   if (!v || typeof v !== 'object') return null; const o = {}; for (const s in SLOTS) if (has(v[s]) && PARTS[v[s]].slot === s && (!parts || parts.includes(v[s]))) o[s] = v[s];
+  const d = cleanDecals(v.decals, 'truck'); if (d.length) o.decals = d; if (v.bare) o.bare = 1; // bare: no name on the door
   if (SECOND.includes(v.second)) o.second = v.second; if (TINT.includes(v.tint)) o.tint = v.tint; return Object.keys(o).length ? o : null;
 }
-export const lookKey = v => v ? Object.keys(v).sort().map(k => k + v[k]).join() : ''; // the same for two looks that are the same
+export const lookKey = v => v ? Object.keys(v).sort().map(k => k + (typeof v[k] === 'object' ? JSON.stringify(v[k]) : v[k])).join() : ''; // the same for two looks that are the same
 // The second color when none was picked: one that shows on this paint
 export const secondOf = (v, paint) => v?.second || (paint === '#26292e' ? '#c8322b' : '#f6f3ea'), tintOf = v => v?.tint || TINT[0];
