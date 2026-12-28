@@ -11,30 +11,46 @@ export const THINGS = {
   tv: { name: 'TV', at: [1.05, 1.3, -4], size: [2.2, 1.9, 1], lean: 0.38, tag: [1.05, 1.94, -4], sale: [1.05, 1.32, -4] },
   coffee: { name: 'Coffee', at: [3.75, 1.2, -3.55], size: [1.4, 1, 1.4], lean: 0.42, tag: [3.75, 1.82, -3.55] },
   kitchen: { name: 'Kitchen', at: [4, 1.1, -0.9], size: [1.5, 1.9, 2.9], lean: 0.3, tag: [3.95, 2.25, -0.9] },
+  cornhole: { name: 'Patio', at: [-4.6, 1.15, 2.3], size: [0.5, 2.2, 1.7], lean: 0.3, tag: [-4.5, 2.35, 2.3] },
 };
 // Where a teammate stands or sits: [x, z, way they face]. A second one at the same thing stands beside it.
-const PLACES = { door: [-1.5, 0.3, 0.35], couch: [-3.62, -0.35, Math.PI / 2], nap: [-3.62, -0.35, Math.PI / 2], coffee: [2.75, -3, 0.5], trophies: [-0.62, -3.5, -0.55], tv: [2.45, -2.7, -0.75], kitchen: [2.9, -0.3, 0.05] };
+const PLACES = { door: [-1.5, 0.3, 0.35], couch: [-3.62, -0.35, Math.PI / 2], nap: [-3.62, -0.35, Math.PI / 2], coffee: [2.75, -3, 0.5], trophies: [-0.62, -3.5, -0.55], tv: [2.45, -2.7, -0.75], kitchen: [2.9, -0.3, 0.05], cornhole: [-3.5, 2.3, -Math.PI / 2] };
 
-const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return [c.getContext('2d'), x]; };
-const font = (g, size, weight = 900) => { g.font = `${weight} ${size}px Overpass, Arial, sans-serif`; };
-const fit = (g, s, w, size) => { do font(g, size); while (g.measureText(s).width > w && (size -= 2) > 10); };
+export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return [c.getContext('2d'), x]; };
+export const font = (g, size, weight = 900) => { g.font = `${weight} ${size}px Overpass, Arial, sans-serif`; };
+export const fit = (g, s, w, size) => { do font(g, size); while (g.measureText(s).width > w && (size -= 2) > 10); };
 
-class Part extends Spot { box(x, y, z, w, h, d, color, top) { super.box(x, y, z, w, h, d, color, top); const a = w / 2, b = d / 2; this.l.quad(this.p(x - a, y, z - b), this.p(x + a, y, z - b), this.p(x + a, y, z + b), this.p(x - a, y, z + b), color); } } // boxes outdoors have no underside, and in here it shows
+export class Part extends Spot { box(x, y, z, w, h, d, color, top) { super.box(x, y, z, w, h, d, color, top); const a = w / 2, b = d / 2; this.l.quad(this.p(x - a, y, z - b), this.p(x + a, y, z - b), this.p(x + a, y, z + b), this.p(x - a, y, z + b), color); } } // boxes outdoors have no underside, and in here it shows
 
-export class Room {
-  // art: the badge pictures, as svg text. badges: the list from goals.js
-  constructor(spark, badges, art) {
-    const scene = this.scene = new T.Scene(); scene.background = new T.Color(0x2a201a); this.camera = new T.PerspectiveCamera(56, 1, 0.1, 40); this.badges = badges; this.art = art; this.spark = spark; this.clock = 0; this.people = new Map();
-    this.yaw = this.tilt = 0; this.wantYaw = this.wantTilt = null; this.eye = new T.Vector3(...EYE); this.goal = new T.Vector3(...EYE); this.held = false;
-    scene.add(new T.HemisphereLight(0xfff1dc, 0x7a5a40, 2.1)); const lamp = new T.DirectionalLight(0xffe2b8, 1.7); lamp.position.set(-1.6, 5, 4); scene.add(lamp); const side = new T.DirectionalLight(0xbfd4ff, 0.35); side.position.set(3, 2, -1); scene.add(side);
-    this.shell(); this.bare = {}; this.full = {}; for (const id of ['coffee', 'trophies', 'tv', 'kitchen']) { this.bare[id] = new T.Group(); this.full[id] = new T.Group(); scene.add(this.bare[id], this.full[id]); this[id](this.bare[id], this.full[id]); }
-    this.steam = [this.puffs(3.9, 1.56, -1.05, 5, 0.34), this.puffs(3.72, 1.42, -3.3, 3, 0.14)];
-  }
+// What the room and the patio both need: building things out of boxes, soft shadows, glows and drivers.
+export class Stage {
   build(parent, draw) { const l = new Layer(parent, 0, true), f = new Part(l, { x: 0, z: 0 }); draw(f); for (const o of l.finish()) { o.castShadow = o.receiveShadow = false; o.frustumCulled = false; } return l; }
   plane(parent, w, h, m, x, y, z, turn = 0) { const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.y = turn; parent.add(o); return o; }
   // A soft dark patch on the floor or a wall, so things sit in the room instead of floating
   shade(parent, x, y, z, w, d, dark = 0.4, up = false, turn = 0) { this.blot ||= (() => { const [g, x] = canvas(64, 64), q = g.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, 'rgba(20,10,4,1)'); q.addColorStop(0.55, 'rgba(20,10,4,.6)'); q.addColorStop(1, 'rgba(20,10,4,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return x; })(); const o = this.plane(parent, w, d, new T.MeshBasicMaterial({ map: this.blot, transparent: true, opacity: dark, depthWrite: false }), x, y, z, turn); if (!up) o.rotation.x = -Math.PI / 2; o.renderOrder = 1; return o; }
   glowAt(parent, x, y, z, size, color, k) { const o = new T.Sprite(new T.SpriteMaterial({ map: this.spark, color, transparent: true, opacity: k, blending: T.AdditiveBlending, depthWrite: false })); o.position.set(x, y, z); o.scale.setScalar(size); parent.add(o); return o; }
+  // A driver: a cap in the color of the truck, a jacket and a name above. Two poses, standing and sitting.
+  person(paint, name) {
+    const g = new T.Group(), skin = 0xe2b08a, jean = 0x3f5a7d, boot = 0x4a3222, coat = new T.Color(paint).getHex(), dark = new T.Color(paint).multiplyScalar(0.7).getHex(), up = new T.Group(), sit = new T.Group(), top = new T.Group(); g.add(up, sit, top); this.scene.add(g);
+    this.build(up, f => { for (const k of [-1, 1]) { f.box(k * 0.11, 0, 0.04, 0.16, 0.1, 0.3, boot); f.box(k * 0.11, 0.1, 0, 0.17, 0.72, 0.2, jean); } }); this.build(sit, f => { for (const k of [-1, 1]) { f.box(k * 0.12, -0.33, 0.52, 0.16, 0.1, 0.3, boot); f.box(k * 0.12, -0.24, 0.45, 0.17, 0.46, 0.19, jean); f.box(k * 0.12, 0.1, 0.24, 0.18, 0.18, 0.56, jean); } });
+    this.build(top, f => { f.box(0, 0, 0, 0.44, 0.58, 0.25, coat); f.box(0, 0.02, 0.128, 0.13, 0.55, 0.012, 0xf4f0e4); f.box(0, -0.02, 0, 0.45, 0.05, 0.26, 0x2b2017); for (const k of [-1, 1]) { f.box(k * 0.28, 0.06, 0.02, 0.13, 0.5, 0.18, dark); f.box(k * 0.28, -0.03, 0.03, 0.11, 0.1, 0.14, skin); } f.box(0, 0.58, 0, 0.13, 0.07, 0.13, skin); });
+    const head = new T.Group(); head.position.y = 0.64; top.add(head); this.build(head, f => { f.box(0, 0, 0, 0.27, 0.29, 0.26, skin); f.box(0, 0.05, 0.145, 0.06, 0.07, 0.04, 0xd49c76); for (const k of [-1, 1]) f.box(k * 0.065, 0.14, 0.132, 0.035, 0.045, 0.01, 0x22262a); f.box(0, 0.01, 0.12, 0.2, 0.05, 0.035, 0x6b4428); f.box(0, 0.1, -0.03, 0.29, 0.14, 0.24, 0x5b3a22); f.box(0, 0.22, 0, 0.3, 0.13, 0.29, coat); f.box(0, 0.22, 0.2, 0.26, 0.03, 0.18, dark); f.box(0, 0.25, 0.148, 0.12, 0.08, 0.01, 0xf4f0e4); });
+    const [c, x] = canvas(256, 64); c.fillStyle = '#0a6248'; c.beginPath(); c.roundRect(3, 3, 250, 58, 16); c.fill(); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle'; fit(c, name, 224, 36); c.fillText(name, 128, 35); const tag = new T.Sprite(new T.SpriteMaterial({ map: x, transparent: true, depthTest: false })); tag.scale.set(0.72, 0.18, 1); tag.renderOrder = 5; g.add(tag);
+    const zs = new T.Group(); g.add(zs); this.zed ||= (() => { const [c, t] = canvas(64, 64); font(c, 60); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.lineJoin = 'round'; c.strokeStyle = '#2b2017'; c.strokeText('Z', 32, 36); c.fillStyle = '#fff'; c.fillText('Z', 32, 36); return t; })(); for (let i = 0; i < 3; i++) zs.add(new T.Sprite(new T.SpriteMaterial({ map: this.zed, transparent: true, depthWrite: false })));
+    const dot = this.shade(g, 0, 0.02, 0, 0.9, 0.9, 0.5); return { g, up, sit, top, head, tag, zs, dot, x: null, z: 0, h: 0 };
+  }
+  drop(id) { const p = this.people.get(id); if (!p) return; this.scene.remove(p.g); p.g.traverse(o => { o.geometry?.dispose?.(); if (o === p.tag) o.material.map.dispose(); if (o.material && !o.isSprite) o.material.dispose(); }); this.people.delete(id); }
+}
+
+export class Room extends Stage {
+  // art: the badge pictures, as svg text. badges: the list from goals.js
+  constructor(spark, badges, art) {
+    super(); const scene = this.scene = new T.Scene(); scene.background = new T.Color(0x2a201a); this.camera = new T.PerspectiveCamera(56, 1, 0.1, 40); this.badges = badges; this.art = art; this.spark = spark; this.clock = 0; this.people = new Map();
+    this.yaw = this.tilt = 0; this.wantYaw = this.wantTilt = null; this.eye = new T.Vector3(...EYE); this.goal = new T.Vector3(...EYE); this.held = false;
+    scene.add(new T.HemisphereLight(0xfff1dc, 0x7a5a40, 2.1)); const lamp = new T.DirectionalLight(0xffe2b8, 1.7); lamp.position.set(-1.6, 5, 4); scene.add(lamp); const side = new T.DirectionalLight(0xbfd4ff, 0.35); side.position.set(3, 2, -1); scene.add(side);
+    this.shell(); this.bare = {}; this.full = {}; for (const id of ['coffee', 'trophies', 'tv', 'kitchen', 'cornhole']) { this.bare[id] = new T.Group(); this.full[id] = new T.Group(); scene.add(this.bare[id], this.full[id]); this[id](this.bare[id], this.full[id]); }
+    this.steam = [this.puffs(3.9, 1.56, -1.05, 5, 0.34), this.puffs(3.72, 1.42, -3.3, 3, 0.14)];
+  }
   puffs(x, y, z, n, size) { const g = new T.Group(); g.position.set(x, y, z); g.size = size; this.puff ||= (() => { const [c, t] = canvas(64, 64), q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,.8)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); return t; })(); for (let i = 0; i < n; i++) g.add(new T.Sprite(new T.SpriteMaterial({ map: this.puff, transparent: true, depthWrite: false }))); g.visible = false; this.scene.add(g); return g; }
 
   shell() {
@@ -80,6 +96,12 @@ export class Room {
       for (const [x, k] of [[-2.85, 1], [-1.95, 1.25], [-1.1, 0.9]]) { const y = 0.61, q = NORTH + 0.32, gold = 0xe8b53a; f.box(x, y, q, 0.2 * k, 0.07, 0.2 * k, 0x2b2017); f.tube(x, y + 0.07, q, 0.035, 0.025, 0.1 * k, 8, gold); f.tube(x, y + 0.07 + 0.1 * k, q, 0.05, 0.12 * k, 0.17 * k, 10, gold); for (const s of [-1, 1]) f.box(x + s * 0.14 * k, y + 0.12 + 0.13 * k, q, 0.025, 0.1 * k, 0.025, gold); } });
     this.shade(full, -2, 0.02, NORTH + 0.4, 3.3, 1.2, 0.55); this.shade(bare, -2.2, 0.02, NORTH + 0.45, 1.9, 1, 0.5); const [g, x] = canvas(1056, 636); this.wall = { g, x, key: '' }; this.plane(full, 2.76, 1.6, new T.MeshLambertMaterial({ map: x }), -2, 1.86, z + 0.03);
   }
+  cornhole(bare, full) { // the patio door, boarded up until there is a reason to go out, and the plaque for the wins beside the trophy wall
+    const x = -WIDE, z = 2.3; this.build(bare, f => { f.box(x + 0.06, 0, z, 0.08, 2.3, 1.8, 0xf6efe0); f.box(x + 0.09, 0.06, z, 0.06, 2.16, 1.6, 0x8a9a94); for (const [y, c] of [[0.35, 0xb98a5c], [0.95, 0xa87a4a], [1.6, 0xb98a5c]]) f.box(x + 0.14, y, z, 0.04, 0.2, 1.96, c); });
+    this.build(full, f => { f.box(x + 0.06, 0, z - 0.9, 0.1, 2.3, 0.12, 0xf6efe0); f.box(x + 0.06, 0, z + 0.9, 0.1, 2.3, 0.12, 0xf6efe0); f.box(x + 0.06, 2.24, z, 0.1, 0.12, 1.92, 0xf6efe0); f.box(x + 0.06, 0, z, 0.1, 0.08, 1.8, 0xf6efe0); f.box(x + 0.07, 0.08, z, 0.08, 2.16, 0.07, 0xf6efe0); for (const k of [-1, 1]) f.box(x + 0.12, 1.02, z + k * 0.1, 0.04, 0.22, 0.03, 0xe0b04a); f.box(x + 0.55, 0, z, 0.8, 0.025, 1.3, 0x4a5752); });
+    { const [g, t] = canvas(256, 320); this.yard = { g, x: t, key: '' }; this.plane(full, 1.72, 2.16, new T.MeshBasicMaterial({ map: t }), x + 0.088, 1.16, z, Math.PI / 2); }
+    this.build(full, f => { f.box(-4.07, 1.3, NORTH + 0.03, 1, 1.24, 0.06, 0x6b4428); f.box(-4.07, 1.34, NORTH + 0.05, 0.92, 1.16, 0.05, 0x8a5a36); }); { const [g, t] = canvas(368, 464); this.plaque = { g, x: t, key: '' }; this.plane(full, 0.88, 1.11, new T.MeshLambertMaterial({ map: t }), -4.07, 1.92, NORTH + 0.08); }
+  }
   tv(bare, full) {
     const q = NORTH + 0.55; this.build(bare, f => { f.box(1.05, 0, q, 0.72, 0.52, 0.5, 0x7d9a5a); for (const y of [0.1, 0.26, 0.42]) f.box(1.05, y, q + 0.255, 0.6, 0.07, 0.01, 0x5f7a42); f.box(1.05, 0.52, q, 0.44, 0.27, 0.2, 0xb0552f); f.box(0.96, 0.58, q + 0.105, 0.17, 0.15, 0.01, 0x3a2517); f.tube(1.18, 0.62, q + 0.1, 0.03, 0.03, 0.06, 8, 0xe6e2d8); f.box(1.22, 0.79, q, 0.012, 0.42, 0.012, 0xc3cacd); }); // an old radio on a crate
     this.shade(bare, 1.05, 0.02, q, 1.3, 1.1, 0.55);
@@ -99,17 +121,6 @@ export class Room {
     this.flame = this.glowAt(this.pan, 3.8, 0.95, -1.02, 0.8, 0xff7a2a, 0.5);
   }
 
-  // A driver: a cap in the color of the truck, a jacket and a name above. Two poses, standing and sitting.
-  person(paint, name) {
-    const g = new T.Group(), skin = 0xe2b08a, jean = 0x3f5a7d, boot = 0x4a3222, coat = new T.Color(paint).getHex(), dark = new T.Color(paint).multiplyScalar(0.7).getHex(), up = new T.Group(), sit = new T.Group(), top = new T.Group(); g.add(up, sit, top); this.scene.add(g);
-    this.build(up, f => { for (const k of [-1, 1]) { f.box(k * 0.11, 0, 0.04, 0.16, 0.1, 0.3, boot); f.box(k * 0.11, 0.1, 0, 0.17, 0.72, 0.2, jean); } }); this.build(sit, f => { for (const k of [-1, 1]) { f.box(k * 0.12, -0.33, 0.52, 0.16, 0.1, 0.3, boot); f.box(k * 0.12, -0.24, 0.45, 0.17, 0.46, 0.19, jean); f.box(k * 0.12, 0.1, 0.24, 0.18, 0.18, 0.56, jean); } });
-    this.build(top, f => { f.box(0, 0, 0, 0.44, 0.58, 0.25, coat); f.box(0, 0.02, 0.128, 0.13, 0.55, 0.012, 0xf4f0e4); f.box(0, -0.02, 0, 0.45, 0.05, 0.26, 0x2b2017); for (const k of [-1, 1]) { f.box(k * 0.28, 0.06, 0.02, 0.13, 0.5, 0.18, dark); f.box(k * 0.28, -0.03, 0.03, 0.11, 0.1, 0.14, skin); } f.box(0, 0.58, 0, 0.13, 0.07, 0.13, skin); });
-    const head = new T.Group(); head.position.y = 0.64; top.add(head); this.build(head, f => { f.box(0, 0, 0, 0.27, 0.29, 0.26, skin); f.box(0, 0.05, 0.145, 0.06, 0.07, 0.04, 0xd49c76); for (const k of [-1, 1]) f.box(k * 0.065, 0.14, 0.132, 0.035, 0.045, 0.01, 0x22262a); f.box(0, 0.01, 0.12, 0.2, 0.05, 0.035, 0x6b4428); f.box(0, 0.1, -0.03, 0.29, 0.14, 0.24, 0x5b3a22); f.box(0, 0.22, 0, 0.3, 0.13, 0.29, coat); f.box(0, 0.22, 0.2, 0.26, 0.03, 0.18, dark); f.box(0, 0.25, 0.148, 0.12, 0.08, 0.01, 0xf4f0e4); });
-    const [c, x] = canvas(256, 64); c.fillStyle = '#0a6248'; c.beginPath(); c.roundRect(3, 3, 250, 58, 16); c.fill(); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 3; c.stroke(); c.textAlign = 'center'; c.textBaseline = 'middle'; fit(c, name, 224, 36); c.fillText(name, 128, 35); const tag = new T.Sprite(new T.SpriteMaterial({ map: x, transparent: true, depthTest: false })); tag.scale.set(0.72, 0.18, 1); tag.renderOrder = 5; g.add(tag);
-    const zs = new T.Group(); g.add(zs); this.zed ||= (() => { const [c, t] = canvas(64, 64); font(c, 60); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.lineJoin = 'round'; c.strokeStyle = '#2b2017'; c.strokeText('Z', 32, 36); c.fillStyle = '#fff'; c.fillText('Z', 32, 36); return t; })(); for (let i = 0; i < 3; i++) zs.add(new T.Sprite(new T.SpriteMaterial({ map: this.zed, transparent: true, depthWrite: false })));
-    const dot = this.shade(g, 0, 0.02, 0, 0.9, 0.9, 0.5); return { g, up, sit, top, head, tag, zs, dot, x: null, z: 0, h: 0 };
-  }
-  drop(id) { const p = this.people.get(id); if (!p) return; this.scene.remove(p.g); p.g.traverse(o => { o.geometry?.dispose?.(); if (o === p.tag) o.material.map.dispose(); if (o.material && !o.isSprite) o.material.dispose(); }); this.people.delete(id); }
   crowd(list, dt) { // list: { id, name, paint, room } of the teammates inside
     for (const id of [...this.people.keys()]) if (!list.some(d => d.id === id)) this.drop(id);
     const used = {}; for (const d of list) {
@@ -130,6 +141,17 @@ export class Room {
     g.fillStyle = '#e9d9b6'; g.fillRect(0, 0, 1056, 636); this.badges.forEach((b, i) => { const cx = 88 + i % 7 * 146.7, cy = 82 + Math.floor(i / 7) * 157, who = crew.filter(d => d.badges?.[b.id]), got = who.length > 0; g.fillStyle = got ? tint[b.rank] : '#d8c69f'; g.beginPath(); g.arc(cx, cy, 50, 0, 7); g.fill(); if (got) { g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, 43, 0, 7); g.stroke(); } g.strokeStyle = got ? '#fff' : '#bba87e'; this.icon(g, b.art, cx, cy, 52); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = got ? '#3a2a17' : '#a8946a'; fit(g, b.name, 136, 19); g.fillText(b.name, cx, cy + 67); if (crew.length > 1) who.forEach((d, k) => { const a = cx + 48 - k * 27, y = cy - 40; g.fillStyle = d.paint || '#c8322b'; g.beginPath(); g.arc(a, y, 15, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#fff'; font(g, 17); g.fillText((d.name || '?')[0].toUpperCase(), a, y + 2); }); }); x.needsUpdate = true;
   }
   paintName(name) { if (this.board.key === name) return; this.board.key = name; const { g, x } = this.board; g.fillStyle = '#0a6248'; g.fillRect(0, 0, 640, 128); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(9, 9, 622, 110); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, name, 580, 74); g.fillText(name, 320, 70); x.needsUpdate = true; }
+  paintPlaque(crew) { // cornhole games won: against teammates, and against the moose
+    const rows = crew.map(d => [d.name, d.tally?.toss || 0, d.tally?.moose || 0]), key = JSON.stringify(rows); if (key === this.plaque.key) return; this.plaque.key = key; const { g, x } = this.plaque; g.fillStyle = '#d9a93c'; g.fillRect(0, 0, 368, 464); g.fillStyle = '#efcd74'; g.fillRect(10, 10, 348, 444); g.strokeStyle = '#8a5a1c'; g.lineWidth = 3; g.strokeRect(20, 20, 328, 424);
+    const text = (s, a, b, size, w = 300, at = 'center', color = '#4a2f12') => { g.textAlign = at; g.textBaseline = 'middle'; g.fillStyle = color; fit(g, s, w, size); g.fillText(s, a, b); }; text('CORNHOLE', 184, 62, 46); text('GAMES WON', 184, 100, 22); g.fillRect(48, 122, 272, 3); text('Team', 222, 150, 20, 60); text('Moose', 302, 150, 20, 66);
+    rows.slice(0, 4).forEach(([n, a, b], i) => { const y = 196 + i * 62; text(n, 38, y, 30, 146, 'left'); text(String(a), 222, y, 36, 70, 'center', '#0a6248'); text(String(b), 302, y, 36, 70, 'center', '#7a3f1f'); }); x.needsUpdate = true;
+  }
+  paintYard(night, wx) { // what shows through the patio door
+    const key = [Math.round(night * 8), Math.round(wx.rain * 4), Math.round(wx.snow * 4), Math.round(wx.fog * 4)].join(); if (this.yard.key === key) return; this.yard.key = key; const { g, x } = this.yard, mix = (a, b, k) => '#' + new T.Color(a).lerp(new T.Color(b), k).getHexString(), gray = Math.max(wx.rain, wx.snow, wx.fog) * 0.7, shade = c => mix(mix(c, 0xaab4b8, gray), 0x10182c, night * 0.75);
+    g.fillStyle = shade(0x8fc4e0); g.fillRect(0, 0, 256, 320); g.fillStyle = shade(0x5f8a4a); for (const [a, r] of [[20, 34], [70, 26], [190, 30], [240, 38]]) { g.beginPath(); g.arc(a, 138, r, 0, 7); g.fill(); } g.fillStyle = shade(wx.snow > 0.4 ? 0xeef2f4 : 0x8db364); g.fillRect(0, 140, 256, 70); g.fillStyle = shade(wx.snow > 0.4 ? 0xe3e8ea : 0xc2baa8); g.fillRect(0, 200, 256, 120);
+    g.fillStyle = shade(0xd9a45c); g.beginPath(); g.moveTo(100, 196); g.lineTo(156, 196); g.lineTo(172, 262); g.lineTo(84, 262); g.fill(); g.fillStyle = shade(0x3a2517); g.beginPath(); g.ellipse(128, 212, 10, 5, 0, 0, 7); g.fill(); g.fillStyle = shade(0xc8322b); g.fillRect(100, 236, 16, 10); g.fillStyle = shade(0x2a68b0); g.fillRect(136, 226, 15, 9);
+    g.strokeStyle = shade(0x3a3a3a); g.lineWidth = 2; g.beginPath(); g.moveTo(0, 40); g.quadraticCurveTo(128, 84, 256, 40); g.stroke(); for (let i = 0; i < 9; i++) { const k = (i + 0.5) / 9; g.fillStyle = mix(0xfff0c0, 0xffd27a, night); g.beginPath(); g.arc(256 * k, 40 + 88 * k * (1 - k) + 5, 5 + night * 2, 0, 7); g.fill(); } x.needsUpdate = true;
+  }
   paintView(night, wx, paint) { // the window by the door: the sky, the lot and your truck
     const key = [Math.round(night * 8), Math.round(wx.rain * 4), Math.round(wx.snow * 4), Math.round(wx.fog * 4), paint].join(); if (this.view.key === key) return; this.view.key = key; const { g, x } = this.view, mix = (a, b, k) => '#' + new T.Color(a).lerp(new T.Color(b), k).getHexString(), gray = Math.max(wx.rain, wx.snow, wx.fog) * 0.7, shade = c => mix(mix(c, 0xaab4b8, gray), 0x10182c, night * 0.8);
     const q = g.createLinearGradient(0, 0, 0, 100); q.addColorStop(0, shade(0x7fbbdc)); q.addColorStop(1, shade(0xd5e9ee)); g.fillStyle = q; g.fillRect(0, 0, 256, 160); g.fillStyle = shade(wx.snow > 0.4 ? 0xeef2f4 : 0x8db364); g.fillRect(0, 92, 256, 68); g.fillStyle = shade(0x7d8183); g.fillRect(0, 108, 256, 34); g.fillStyle = shade(0xfbfaf5); g.fillRect(112, 62, 104, 50); g.fillStyle = shade(new T.Color(paint).getHex()); g.fillRect(64, 72, 44, 40); g.fillRect(48, 92, 20, 20); g.fillStyle = shade(0x35505e); g.fillRect(66, 76, 14, 13); g.fillStyle = '#16181a'; for (const a of [60, 88, 102, 186, 202]) { g.beginPath(); g.arc(a, 114, 7, 0, 7); g.fill(); }
@@ -170,7 +192,7 @@ export class Room {
     const e = 1 - Math.exp(-dt * 5); this.eye.lerp(this.goal, e); if (this.wantYaw !== null) { const y = this.wantYaw - this.yaw, x = this.wantTilt - this.tilt; this.yaw += y * e; this.tilt += x * e; if (Math.abs(y) + Math.abs(x) < 0.002) this.wantYaw = this.wantTilt = null; }
     c.position.copy(this.eye); c.rotation.set(this.tilt, this.yaw, 0, 'YXZ'); c.updateMatrixWorld();
     for (const id in this.bare) { const on = owns(s.hq, id); this.bare[id].visible = !on; this.full[id].visible = on; }
-    this.paintName(s.company); this.paintView(s.night, s.wx, s.paint); if (owns(s.hq, 'trophies')) this.paintWall(s.crew);
+    this.paintName(s.company); this.paintView(s.night, s.wx, s.paint); if (owns(s.hq, 'trophies')) this.paintWall(s.crew); if (owns(s.hq, 'cornhole')) { this.paintPlaque(s.crew); this.paintYard(s.night, s.wx); }
     if (owns(s.hq, 'tv') && this.clock - this.set.at > 0.1) { this.set.at = this.clock; this.paintTv((s.hq.tv || 0) % CHANNELS, s.info()); this.haze.material.opacity = 0.12 + Math.sin(this.clock * 7) * 0.02; }
     const p = pot(s.hq, s.time), brew = [!!p, owns(s.hq, 'coffee')]; this.pan.visible = owns(s.hq, 'kitchen'); this.lid.visible = !p || p.left > 0; this.lid.position.y = p && p.left > 0 ? Math.abs(Math.sin(this.clock * 13)) * 0.006 : 0; this.flame.visible = !!p; this.flame.material.opacity = 0.4 + Math.sin(this.clock * 21) * 0.08;
     this.steam.forEach((g, i) => { g.visible = brew[i]; if (!brew[i]) return; g.children.forEach((o, n) => { const k = (this.clock * 0.32 + n / g.children.length) % 1; o.position.set(-0.1 - k * 0.12 + Math.sin(this.clock + n * 2) * 0.04, k * (i ? 0.45 : 0.75) - (i ? 0 : 0.15), Math.sin(this.clock * 1.3 + n) * 0.05); o.scale.setScalar(g.size * (0.4 + k)); o.material.opacity = Math.min(1, k * 5) * (1 - k) * 0.4; }); });

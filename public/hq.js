@@ -8,9 +8,10 @@ export const UPGRADES = [ // never rename an id
   { id: 'trophies', name: 'Trophy wall', cost: 3000, say: 'Every badge the company has won, up on the wall.', log: 'put up a trophy wall at the headquarters' },
   { id: 'tv', name: 'TV', cost: 4000, say: 'Six channels, and one of them is nearly good.', log: 'bought a TV for the headquarters' },
   { id: 'kitchen', name: 'Kitchen', cost: 5000, say: 'A stove and a big pot for slow-cooked chili.', log: 'put a kitchen in the headquarters' },
+  { id: 'cornhole', name: 'Cornhole', cost: 6000, say: 'Two boards, eight bags and a patio out back. Play a teammate or the moose.', log: 'bought cornhole for the patio' },
 ];
 export const POT = { cost: 100, cooks: 360, bowls: 4 }, CHANNELS = 6, CUP = 9; // a pot of chili: price, minutes on the clock, bowls. A cup of coffee: miles
-export const ROOMS = ['door', 'couch', 'nap', 'coffee', 'trophies', 'tv', 'kitchen']; // where in the room a driver can be
+export const ROOMS = ['door', 'couch', 'nap', 'coffee', 'trophies', 'tv', 'kitchen', 'cornhole', 'patio']; // where at the headquarters a driver can be. cornhole: at the patio door. patio: outside, where the game in toss.js is
 export const NONE = Object.freeze({ got: Object.freeze({}), tv: 0 }), fresh = () => ({ got: {}, tv: 0 });
 export const owns = (hq, id) => !!hq?.got?.[id];
 // The pot: null when it is empty, else { left: minutes until it is done, bowls }.

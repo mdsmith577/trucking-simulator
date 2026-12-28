@@ -68,7 +68,10 @@ export const LESSONS = [
       { say: 'Drag to look around the room', tip: 'It is a bit bare for now. The labels show what is here and what is for sale.', set: x => { if (x.room) x.room.looked = false; }, done: x => x.room?.looked },
       { say: 'Tap Coffee, then buy the coffee maker', tip: 'Real upgrades come out of the company bank, and everyone gets to use them.', point: x => x.hq === 'coffee' ? '#hqActs .go' : '[data-thing=coffee]', done: x => !!x.G.hq?.got.coffee, skip: x => { x.pickThing('coffee'); x.buyThing('buy', { id: 'coffee' }); } },
       { say: 'Drink a cup', tip: 'Coffee is free. It keeps you rested for 9 miles, and the couch is good for a full nap.', point: x => x.hq === 'coffee' ? '#hqActs .go' : '[data-thing=coffee]', done: x => Cost.rested(x.G) > 0, skip: x => x.sip() },
-    ], end: () => 'Later you can add a trophy wall, a TV and a kitchen. A pot of chili cooks while anyone is driving, then feeds four.' },
+      { say: 'Tap Patio, then buy cornhole', tip: 'Two boards and eight bags, right out the back door.', point: x => x.hq === 'cornhole' ? '#hqActs .go' : '[data-thing=cornhole]', done: x => !!x.G.hq?.got.cornhole, skip: x => { x.pickThing('cornhole'); x.buyThing('buy', { id: 'cornhole' }); } },
+      { say: x => x.screen === 'patio' ? 'Tap Play the moose' : 'Go out to the patio', tip: 'In a shared company you can also play a teammate, or 2 against 2.', point: x => x.screen === 'patio' ? '#ptActs .go' : x.hq === 'cornhole' ? '#hqActs .go' : '[data-thing=cornhole]', done: x => x.screen === 'patio' && !!x.toss, skip: x => { if (x.screen !== 'patio') x.goOut(); x.tossDo({ do: 'moose', level: 'easy' }); } },
+      { say: 'Swipe up to throw a bag', tip: 'Speed sets how far, direction sets the aim. Straight up with a quick flick is just right. 1 for the board, 3 for the hole.', done: x => x.thrown > 0, skip: x => {} },
+    ], end: () => 'First to 21 wins, and points cancel out each round. Later you can add a trophy wall, a TV and a kitchen for chili that feeds four.' },
 ];
 function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
 export const lessonOf = id => LESSONS.find(l => l.id === id);
@@ -104,6 +107,7 @@ export const FEATURES = [
     { name: 'Truck stops', text: 'Four of them, with fuel, repairs, a snack or a hot meal.', pic: 'stop', lesson: 'needs', covers: ['screen:stop', '#pumpGo'] },
     { name: 'Naps', text: 'Ten seconds in the sleeper for better pickup and brakes. A teammate can honk you awake.', lesson: 'needs', covers: ['screen:nap', '#napGo'] },
     { name: 'Headquarters', text: 'Your own lodge on US 34. Go inside, look around, nap on the couch, and buy a coffee maker, a trophy wall, a TV and a kitchen for slow-cooked chili. Teammates inside show up in the room.', pic: 'hq', lesson: 'hq', covers: ['screen:hq', '#hqGo'] },
+    { name: 'Cornhole', text: 'Out on the headquarters patio. Swipe to throw, 1 for the board, 3 for the hole, first to 21. Play a teammate live, 2 against 2, or a moose with three levels. Your wins go on a plaque and the leaderboard.', pic: 'cornhole', lesson: 'hq', covers: ['screen:patio'] },
     { name: 'Rent and rescues', text: 'The headquarters costs $1,000 each game morning. Out of fuel? Limp along, or pay for a rescue.', lesson: null, covers: [] },
     { name: 'Sound shop', text: 'Six engines and thirteen horns, from an air horn to a goat.', lesson: null, covers: ['screen:shop', '#shopOpen', '#horn'] },
     { name: 'Sound settings', text: 'Five engine volumes, a switch for all sound, and one for the silly surprises while you back up.', lesson: null, covers: ['#volume', '#sound', '#silly'] },

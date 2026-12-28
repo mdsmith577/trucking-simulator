@@ -2,7 +2,7 @@
 // Everything is worked out from counts that only go up. runs, perfect, earned and odo are on the driver, the rest in tally.
 // mark holds a copy of the counts from when the day and the week began, so progress is always the count now less the copy.
 const MILE = 1609 / 4, HOUR = 36e5, DAY = 24 * HOUR, KEPT = ['runs', 'perfect', 'earned', 'odo'];
-const TALLY = ['corn', 'rush', 'early', 'hard', 'blind', 'clean', 'special', 'care', 'weird', 'night', 'wins', 'team', 'best', 'streak', 'secs']; // best: most perfect docks in a row. streak: in a row right now. secs: seconds of driving, solo games only
+const TALLY = ['corn', 'rush', 'early', 'hard', 'blind', 'clean', 'special', 'care', 'weird', 'night', 'wins', 'team', 'best', 'streak', 'secs', 'toss', 'moose']; // toss, moose: cornhole games won against teammates and against the moose. best: most perfect docks in a row. streak: in a row right now. secs: seconds of driving, solo games only
 export const PRIZE = { first: 1000, next: 500, week: 5000 };
 
 /* ---------- real days and weeks. A day starts at 4 AM in Princeton, Illinois, the same moment on every phone ---------- */
