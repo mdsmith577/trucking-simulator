@@ -13,8 +13,9 @@ const STYLES = {
   sleeper: { dash: 0x6b665f, trim: 0xb99a72, cloth: 0xe0dacd, seat: 0x9a7f5f },
   long: { dash: 0x3a1f1c, trim: 0x9a5a2c, cloth: 0x8e3a32, seat: 0x5a1f1c, post: true },
 };
-export function makeCab(parent, paint, { mat, box, labelTexture }, type) {
-  const id = typeOf(type), K = STYLES[id], [up, on] = spotsOf(id).seat, g = new T.Group(); g.visible = false; g.position.set(0, up, on); parent.add(g);
+const CABINS = { diner: { dash: 0xb3262a, trim: 0xe4e0d6, cloth: 0xf1ead8, seat: 0xc8322b }, lodge: { dash: 0x6b4226, trim: 0xc89a5c, cloth: 0xa8763f, seat: 0x2f5d50 }, lounge: { dash: 0x1c1e30, trim: 0x8a63e8, cloth: 0x2a2c48, seat: 0x55389a } }; // interiors from the shop
+export function makeCab(parent, paint, { mat, box, labelTexture }, type, look) {
+  const id = typeOf(type), K = { ...STYLES[id], ...CABINS[look?.cabin] }, [up, on] = spotsOf(id).seat, g = new T.Group(); g.visible = false; g.position.set(0, up, on); parent.add(g);
   const M = { dash: mat(K.dash), dark: mat(0x2b2a2b), trim: mat(K.trim), cloth: mat(K.cloth), seat: mat(K.seat), chrome: mat(0xcfd6da), white: mat(0xf4f1e6), sky: new T.MeshBasicMaterial({ color: 0xb4ccd4 }), red: new T.MeshBasicMaterial({ color: 0xff5a36 }) };
   const b = (w, h, d, m, x, y, z, p = g) => { const o = box(w, h, d, m, x, y, z, p, false); o.receiveShadow = false; return o; };
   const tube = (r1, r2, h, n, m, x, y, z, p = g) => { const o = new T.Mesh(new T.CylinderGeometry(r1, r2, h, n), m); o.position.set(x, y, z); p.add(o); return o; };
@@ -41,6 +42,11 @@ export function makeCab(parent, paint, { mat, box, labelTexture }, type) {
   if (id === 'stubby') { b(0.26, 0.02, 0.34, M.trim, -0.72, 2.51, 4.44).rotation.x = -0.12; b(0.22, 0.012, 0.3, M.white, -0.72, 2.525, 4.44).rotation.x = -0.12; for (let i = 0; i < 4; i++) b(0.16, 0.006, 0.012, M.dash, -0.72, 2.536 - i * 0.004, 4.53 - i * 0.05); } // a clipboard
   if (id === 'slope' || id === 'sleeper') { const s = b(0.5, 0.26, 0.05, M.dark, -0.68, 2.66, 4.42); s.rotation.y = 0.35; const q = new T.Mesh(new T.PlaneGeometry(0.44, 0.21), new T.MeshBasicMaterial({ map: labelTexture(220, 104, x => { x.fillStyle = '#1d3a4a'; x.fillRect(0, 0, 220, 104); x.strokeStyle = '#8fd0b0'; x.lineWidth = 9; x.beginPath(); x.moveTo(20, 96); x.lineTo(70, 60); x.lineTo(118, 66); x.lineTo(196, 14); x.stroke(); x.fillStyle = '#ffb52e'; x.beginPath(); x.arc(118, 66, 10, 0, 7); x.fill(); }) })); q.position.set(-0.671, 2.66, 4.394); q.rotation.y = Math.PI + 0.35; g.add(q); } // a screen
   if (id === 'sleeper') { for (const s of [-1, 1]) b(0.5, 0.34, 0.02, M.trim, 0.62 * s, 3.2, 2.6); b(0.62, 1.3, 0.02, M.dark, 0, 2.2, 2.595); b(0.03, 1.3, 0.03, M.trim, 0.3, 2.2, 2.6); } // cupboards and the way to the bed
+
+  /* what the interior from the shop adds */
+  if (look?.cabin === 'diner') { const m = new T.MeshLambertMaterial({ map: labelTexture(704, 32, x => { for (let i = 0; i < 44; i++) for (const j of [0, 1]) { x.fillStyle = (i + j) % 2 ? '#17191b' : '#fbf7ee'; x.fillRect(i * 16, j * 16, 16, 16); } }) }), q = new T.Mesh(new T.PlaneGeometry(2.2, 0.1), m); q.position.set(0, 2.385, 4.225); q.rotation.y = Math.PI; g.add(q); for (const s of [-1, 1]) { const o = new T.Mesh(new T.PlaneGeometry(1.9, 0.1), m); o.position.set(1.095 * s, 2.44, 3.6); o.rotation.y = -s * Math.PI / 2; g.add(o); } }
+  if (look?.cabin === 'lodge') { for (let i = 0; i < 9; i++) tube(0.075, 0.075, 2.05, 8, i % 2 ? M.trim : M.cloth, -1 + i * 0.25, 3.47, 3.6).rotation.x = Math.PI / 2; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) tube(0.07, 0.07, 1.9, 8, i % 2 ? M.cloth : M.trim, 1.09 * s, 1.72 + i * 0.14, 3.6).rotation.x = Math.PI / 2; }
+  if (look?.cabin === 'lounge') { const star = new T.MeshBasicMaterial({ color: 0xfff3b0 }), line = new T.MeshBasicMaterial({ color: 0xb08bff }); for (let i = 0; i < 26; i++) { const k = 0.012 + (i * 7 % 5) * 0.004; b(k, 0.006, k, star, -1 + (i * 0.618 % 1) * 2, 3.476, 2.75 + (i * 0.381 % 1) * 1.6); } b(2.2, 0.012, 0.02, line, 0, 2.345, 4.24); for (const s of [-1, 1]) b(0.012, 0.014, 1.95, line, 1.09 * s, 2.47, 3.6); }
 
   /* gauges: a painted face, with needles that move and a small screen for the miles */
   const face = labelTexture(W, H, x => {
@@ -77,10 +83,17 @@ export function makeCab(parent, paint, { mat, box, labelTexture }, type) {
   /* toys: a bobblehead moose, fuzzy dice and a coffee */
   const moose = new T.Group(); moose.position.set(0.0, 2.5, 4.5); moose.rotation.y = Math.PI - 0.3; moose.scale.setScalar(1.15); g.add(moose);
   const fur = mat(0x7a5236), tan = mat(0xb98a5c), horn = mat(0xe2cda0), ink = mat(0x1b1d1f);
-  tube(0.06, 0.065, 0.02, 14, M.dark, 0, 0.01, 0, moose); b(0.075, 0.075, 0.055, paint, 0, 0.065, 0, moose); for (const s of [-1, 1]) { b(0.025, 0.03, 0.03, fur, 0.022 * s, 0.03, 0.004, moose); b(0.02, 0.06, 0.028, fur, 0.048 * s, 0.065, 0.008, moose); }
-  const head = new T.Group(); head.position.set(0, 0.108, 0); moose.add(head); tube(0.008, 0.008, 0.03, 6, M.chrome, 0, 0, 0, head);
+  tube(0.06, 0.065, 0.02, 14, M.dark, 0, 0.01, 0, moose); const toy = look?.toy; if (!toy) { b(0.075, 0.075, 0.055, paint, 0, 0.065, 0, moose); for (const s of [-1, 1]) { b(0.025, 0.03, 0.03, fur, 0.022 * s, 0.03, 0.004, moose); b(0.02, 0.06, 0.028, fur, 0.048 * s, 0.065, 0.008, moose); }
+  } const head = new T.Group(); head.position.set(0, 0.108, 0); moose.add(head); if (!toy) { tube(0.008, 0.008, 0.03, 6, M.chrome, 0, 0, 0, head);
   b(0.082, 0.08, 0.07, fur, 0, 0.05, 0, head); b(0.07, 0.05, 0.05, tan, 0, 0.032, 0.052, head); for (const s of [-1, 1]) { b(0.012, 0.016, 0.006, ink, 0.022 * s, 0.063, 0.037, head); b(0.008, 0.01, 0.004, ink, 0.016 * s, 0.038, 0.078, head); b(0.03, 0.015, 0.02, fur, 0.052 * s, 0.062, 0, head); const a = b(0.075, 0.016, 0.02, horn, 0.078 * s, 0.1, 0, head); a.rotation.z = 0.3 * s; for (const k of [0.055, 0.082, 0.108]) b(0.013, 0.04, 0.016, horn, k * s, 0.118 + k * 0.2, 0, head); }
   b(0.09, 0.028, 0.08, M.red, 0, 0.1, 0, head); b(0.07, 0.008, 0.04, M.red, 0, 0.09, 0.055, head); // trucker cap
+  }
+  if (toy) { // the ones from the shop nod on a spring too
+    const ball = (r, m, x, y, z, p, sy = 1, sz = 1) => { const o = new T.Mesh(new T.SphereGeometry(r, 12, 9), m); o.position.set(x, y, z); o.scale.set(1, sy, sz); p.add(o); return o; };
+    if (toy === 'duck') { const y = mat(0xffd23a, { flatShading: false }), o = mat(0xf0802a); ball(0.075, y, 0, 0.075, -0.01, moose, 0.75, 1.15); b(0.05, 0.03, 0.05, y, 0, 0.1, -0.095, moose).rotation.x = 0.6; ball(0.052, y, 0, 0.055, 0.035, head); b(0.045, 0.014, 0.04, o, 0, 0.045, 0.09, head); for (const s of [-1, 1]) { ball(0.009, ink, 0.022 * s, 0.07, 0.08, head); ball(0.035, y, 0.066 * s, 0.085, -0.02, moose, 0.7, 1.3); } }
+    if (toy === 'cactus') { const c = mat(0x3f8a4a), pot = mat(0xb5613a), pink = mat(0xe85d9a); tube(0.06, 0.045, 0.07, 12, pot, 0, 0.05, 0, moose); tube(0.066, 0.066, 0.02, 12, pot, 0, 0.09, 0, moose); tube(0.035, 0.038, 0.17, 9, c, 0, 0.07, 0, head); ball(0.035, c, 0, 0.155, 0, head); for (const [s, y] of [[1, 0.06], [-1, 0.09]]) { tube(0.017, 0.017, 0.05, 7, c, 0.05 * s, y, 0, head).rotation.z = Math.PI / 2; tube(0.017, 0.017, 0.06, 7, c, 0.072 * s, y + 0.025, 0, head); ball(0.017, c, 0.072 * s, y + 0.055, 0, head); } ball(0.018, pink, 0.01, 0.193, 0, head); for (const s of [-1, 1]) ball(0.006, ink, 0.013 * s, 0.12, 0.036, head); b(0.02, 0.004, 0.004, ink, 0, 0.1, 0.038, head); }
+    if (toy === 'gnome') { const blue = mat(0x2f62a8), skin = mat(0xf0b893), red = mat(0xc8322b); tube(0.035, 0.06, 0.09, 10, blue, 0, 0.065, 0, moose); b(0.1, 0.016, 0.085, ink, 0, 0.06, 0, moose); ball(0.042, skin, 0, 0.035, 0, head); ball(0.012, skin, 0, 0.035, 0.044, head); const beard = new T.Mesh(new T.ConeGeometry(0.04, 0.08, 10), M.white); beard.rotation.x = Math.PI; beard.position.set(0, -0.01, 0.022); head.add(beard); const hat = new T.Mesh(new T.ConeGeometry(0.05, 0.13, 12), red); hat.position.set(0, 0.11, 0); head.add(hat); for (const s of [-1, 1]) ball(0.006, ink, 0.016 * s, 0.048, 0.038, head); }
+  }
 
   const spots = labelTexture(64, 64, x => { x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#1b1d1f'; for (const [i, j] of [[16, 16], [48, 16], [32, 32], [16, 48], [48, 48]]) { x.beginPath(); x.arc(i, j, 7, 0, 7); x.fill(); } }), fuzz = new T.MeshLambertMaterial({ map: spots });
   const dice = [[0.04, 0.27], [-0.05, 0.35]].map(([x, drop], i) => { const o = new T.Group(); o.position.set(0.22 + x, 3.44, 4.36); b(0.006, drop, 0.006, M.white, 0, -drop / 2, 0, o); b(0.085, 0.085, 0.085, fuzz, 0, -drop - 0.04, 0, o).rotation.y = i ? 0.5 : -0.3; g.add(o); return o; });

@@ -4,6 +4,7 @@ import * as S from './sim.js';
 import * as Cost from './costs.js';
 import { makeLoad } from './loads.js';
 import { about } from './trucks.js';
+import { SLOTS } from './parts.js';
 
 /* ---------- lessons ---------- */
 // A lesson is a practice drive in steps. x is what main.js shows of the game: { t, G, cam, input, press, side, hazard, cruise, screen, easy, act, goTo, setTarget, docked, m }. m is empty at the start of each step.
@@ -73,7 +74,7 @@ export const LESSONS = [
       { say: x => x.screen === 'patio' ? 'Tap Play the moose' : 'Go out to the patio', tip: 'In a shared company you can also play a teammate, or 2 against 2.', point: x => x.screen === 'patio' ? '#ptActs .go' : x.hq === 'cornhole' ? '#hqActs .go' : '[data-thing=cornhole]', done: x => x.screen === 'patio' && !!x.toss, skip: x => { if (x.screen !== 'patio') x.goOut(); x.tossDo({ do: 'moose', level: 'easy' }); } },
       { say: 'Swipe up to throw a bag', tip: 'Speed sets how far, direction sets the aim. Straight up with a quick flick is just right. 1 for the board, 3 for the hole.', done: x => x.thrown > 0, skip: x => {} },
     ], end: () => 'First to 21 wins, and points cancel out each round. Later you can add a trophy wall, a TV and a kitchen for chili that feeds four.' },
-  { id: 'garage', name: 'The garage', about: 'Pull in, look a truck over from every side, and buy one with practice money.',
+  { id: 'garage', name: 'The garage', about: 'Pull in, look a truck over from every side, then buy one and a part for it with practice money.',
     begin: x => { const s = S.BASE, p = S.toWorld(s, S.MARK.x - 17, 51.5), h = S.wrap(s.h + Math.PI / 2); x.G.money = 70000; put(x, { x: p.x, z: p.z, h, th: h, solo: false }); },
     steps: [
       { say: 'Roll ahead into the yellow box and stop', tip: 'It is in front of the garage at the headquarters. A trailer can stay on.', point: '#gas', allow: ['garage'], done: x => S.atGarage(x.t) && still(x), skip: x => { put(x, S.toWorld(S.BASE, S.MARK.x - 2.5, 51.5)); } },
@@ -81,8 +82,10 @@ export const LESSONS = [
       { say: 'Drag the truck to turn it', tip: 'Look inside puts you in the seat.', done: x => x.bay?.turned },
       { say: 'Tap For sale, then pick a truck', tip: 'Each one looks and drives a little differently. Try a color, too. Looking is free.', point: x => x.bayTab === 'sale' ? null : '[data-tab=sale]', done: x => { if (x.bayTab !== 'sale') return false; x.m.saw ||= x.bay.type; return x.bay.type !== x.m.saw; }, skip: x => x.bayShow('sale', 'flat') },
       { say: 'Tap Buy', tip: 'Real trucks come out of the company bank and belong to everyone in the company.', point: '#gaActs .go', done: x => x.G.fleet?.length > 0, skip: x => x.bayBuy('flat') },
+      { say: 'Tap Parts, then try something on', tip: 'The bottom row has the kinds of parts: paint jobs, stacks, wheels and more. Trying is free.', point: x => x.bayTab === 'parts' ? null : '[data-tab=parts]', done: x => x.bayTab === 'parts' && (!!x.trying || x.G.parts?.length > 0), skip: x => x.tryOn('style', 'racing') },
+      { say: 'Tap Buy to keep it on', tip: 'A part is bought once and then works on every truck in the company.', point: x => x.trying ? '#gaActs .go' : '[data-tab=parts]', done: x => x.G.parts?.length > 0, skip: x => x.buyPart() },
       { say: 'Tap Drive out', tip: 'Your first truck stays in the garage. You can switch back any time.', point: '#gaOut', done: x => !x.screen },
-    ], end: x => `That was a ${about(x.G.type).name}. Each truck keeps its own fuel, repairs and paint, and sells for half of what it cost.` },
+    ], end: x => `That was a ${about(x.G.type).name}. Each truck keeps its own fuel, repairs and look, and sells for half of what it cost. A truck left out by a teammate who is gone with no load can be taken.` },
 ];
 function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
 export const lessonOf = id => LESSONS.find(l => l.id === id);
@@ -116,13 +119,14 @@ export const FEATURES = [
   ] },
   { name: 'Truck and driver', items: [
     { name: 'Six kinds of truck', text: 'A long nose, a sloped nose, a flat front, a day cab and a big sleeper, next to the one you start with. Each has its own look, its own seat and dash, and small differences in how it drives.', pic: 'trucks', lesson: 'garage', covers: [] },
-    { name: 'The garage', text: 'At the headquarters. Stop in the yellow box, turn a truck by dragging, sit inside, pick a color and buy it. Trucks belong to the whole company, and each keeps its own fuel, repairs and paint.', pic: 'garage', lesson: 'garage', covers: ['screen:garage'] },
+    { name: 'The garage', text: 'At the headquarters. Stop in the yellow box, turn a truck by dragging, sit inside, pick a color and buy it. Trucks belong to the whole company, and each keeps its own fuel, repairs and look. Sell one for half of what it cost. If a teammate leaves one out and is offline with no load, you can take it.', pic: 'garage', lesson: 'garage', covers: ['screen:garage'] },
+    { name: 'Paint and parts', text: 'In the garage, tap Parts. Flames, stripes and two-tone paint, chrome or gold trim, stacks, grilles, bumpers, visors, wheels, colored lights, underglow, interiors and dash toys, from $1,000 to $5,000. Try anything on first. Buy it once and it works on every truck you have.', pic: 'parts', lesson: 'garage', covers: Object.keys(SLOTS).map(id => 'part:' + id) },
     { name: 'Truck stops', text: 'Four of them, with fuel, repairs, a snack or a hot meal.', pic: 'stop', lesson: 'needs', covers: ['screen:stop', '#pumpGo'] },
     { name: 'Naps', text: 'Ten seconds in the sleeper for better pickup and brakes. A teammate can honk you awake.', lesson: 'needs', covers: ['screen:nap', '#napGo'] },
     { name: 'Headquarters', text: 'Your own lodge on US 34. Go inside, look around, nap on the couch, and buy a coffee maker, a trophy wall, a TV and a kitchen for slow-cooked chili. Teammates inside show up in the room.', pic: 'hq', lesson: 'hq', covers: ['screen:hq', '#hqGo'] },
     { name: 'Cornhole', text: 'Out on the headquarters patio. Swipe to throw, 1 for the board, 3 for the hole, first to 21. Play a teammate live, 2 against 2, or a moose with three levels. Your wins go on a plaque and the leaderboard.', pic: 'cornhole', lesson: 'hq', covers: ['screen:patio'] },
     { name: 'Rent and rescues', text: 'The headquarters costs $1,000 each game morning. Out of fuel? Limp along, or pay for a rescue.', lesson: null, covers: [] },
-    { name: 'Sound shop', text: 'Six engines and thirteen horns, from an air horn to a goat.', lesson: null, covers: ['screen:shop', '#shopOpen', '#horn'] },
+    { name: 'Sound shop', text: 'Six engines and thirteen horns, from an air horn to a goat. It opens from the pause screen, and from the garage with the Sounds button.', lesson: null, covers: ['screen:shop', '#shopOpen', '#horn'] },
     { name: 'Sound settings', text: 'Five engine volumes, a switch for all sound, and one for the silly surprises while you back up.', lesson: null, covers: ['#volume', '#sound', '#silly'] },
     { name: 'Battery saver', text: 'Half the frames and a softer picture, for long hauls away from a charger.', lesson: null, covers: ['#saver'] },
   ] },
