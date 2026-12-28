@@ -1,0 +1,21 @@
+// Goes through the temporary microphone test page with Chrome's pretend microphone. Needs wrangler dev on port 8787.
+import { chromium } from 'playwright';
+let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, w = ms => new Promise(r => setTimeout(r, ms));
+const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=user-gesture-required'] });
+const open = async (home, permissions = ['microphone']) => { const c = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, permissions: [...permissions, 'clipboard-read', 'clipboard-write'] }); if (home) await c.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })); const p = await c.newPage(); p.on('pageerror', e => ok('no page error', false, e.message)); await p.goto('http://localhost:8787/mic'); return [p, c]; };
+const seen = (p, id) => p.waitForSelector(`#${id}:not([hidden])`, { timeout: 9000 }).then(() => true, () => false), text = (p, id) => p.textContent('#' + id);
+{ const [p, c] = await open(false); ok('in Safari it asks to be added to the Home Screen', await seen(p, 'add')); await p.screenshot({ path: '/tmp/m0.png' }); await c.close(); }
+const [p, c] = await open(true); ok('from the Home Screen it starts', await seen(p, 'start')); await p.screenshot({ path: '/tmp/m1.png' });
+await p.tap('#go'); await seen(p, 'allow'); await p.tap('#ask'); ok('the microphone turns on', await seen(p, 'round'));
+const talk = async (page, ms) => { const q = await page.locator('#talk').boundingBox(), cdp = await page.context().newCDPSession(page), at = [{ x: q.x + q.width / 2, y: q.y + q.height / 2 }]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at }); await w(ms / 2); const said = await text(page, 'talk'); if (ms === 3000) await page.screenshot({ path: '/tmp/m2.png' }); await w(ms / 2); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); return said; };
+await talk(p, 200); await w(600); ok('a quick tap says to hold it', /Hold the button/.test(await text(p, 'note')) && await p.isHidden('#after'));
+for (let i = 0; i < 3; i++) {
+  ok(`test ${i + 1} says talk now`, /Talk now/.test(await talk(p, i === 1 ? 9500 : 3000)) || i === 1); ok('it plays back and asks', await seen(p, 'after')); if (!i) { await w(400); await p.screenshot({ path: '/tmp/m3.png', fullPage: true }); }
+  ok('Next waits for both answers', await p.isDisabled('#next')); await p.tap('#qVoice button >> nth=0'); await p.tap('#qTruck button >> nth=1'); await p.tap('#next');
+}
+ok('it asks to close the app', await seen(p, 'shut')); await p.screenshot({ path: '/tmp/m4.png' });
+await p.reload(); ok('and carries on when opened again', await seen(p, 'again')); await p.tap('#retry'); await p.waitForSelector('#qAsked:not([hidden])'); await p.tap('#qAsked button >> nth=1'); ok('results', await seen(p, 'done')); const out = await text(p, 'out'); console.log(out);
+ok('all three recordings have sound', (out.match(/peak 0\.[1-9]|peak 1/g) || []).length === 3); ok('a long hold stops at 8 seconds', /2\. .* 8(\.\d)? s,/.test(out)); ok('sizes are small', [...out.matchAll(/(\d+) bytes/g)].every(m => +m[1] > 1000 && +m[1] < 60000));
+await p.tap('#copy'); await w(200); ok('copied', await p.evaluate(() => navigator.clipboard.readText()) === out); await p.screenshot({ path: '/tmp/m5.png', fullPage: true }); await p.reload(); ok('results are still there later', await seen(p, 'done')); await c.close();
+{ const [p, c] = await open(true, []); await p.addInitScript(() => 0); await p.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; }); await p.tap('#go'); await p.tap('#ask'); await w(200); ok('a blocked microphone says what to do', /blocked/.test(await text(p, 'note'))); await p.setViewportSize({ width: 852, height: 393 }); ok('nothing runs off the side', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await c.close(); }
+await b.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0);

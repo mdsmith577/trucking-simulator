@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Mic test</title>
+<!-- A temporary page for trying the iPhone microphone before CB voice messages are built. The game does not link to it or use it. Recordings never leave the phone. -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Mic test"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0a6248">
+<style>
+@font-face{font-family:Overpass;font-weight:600;src:url(overpass-600.woff2) format("woff2")}
+@font-face{font-family:Overpass;font-weight:900;src:url(overpass-900.woff2) format("woff2")}
+:root{color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:#eef4f1;color:#17231f;font:600 17px/1.4 Overpass,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+main{max-width:460px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,calc(env(safe-area-inset-bottom) + 24px)) max(16px,env(safe-area-inset-left))}
+h1{font-size:15px;font-weight:900;margin:0 0 12px;color:#0a6248}
+h2{font-size:24px;line-height:1.2;font-weight:900;margin:0 0 8px}
+p{margin:0 0 14px}
+ol{margin:0 0 14px;padding-left:24px}li{margin-bottom:6px}
+section{background:#fff;border-radius:16px;padding:18px}
+button{font:inherit;color:#17231f;border:0;border-radius:12px;min-height:50px;padding:6px 14px 3px;width:100%;margin-top:8px;background:#eef4f1;cursor:pointer}
+button.main{background:#0a6248;color:#fff;font-weight:900}
+#talk{min-height:150px;font-size:24px;font-weight:900;background:#b8480c;color:#fff;touch-action:none}
+#talk.on{background:#17231f}
+#talk:disabled{opacity:.5}
+#note{margin:12px 0 0;position:sticky;bottom:max(12px,env(safe-area-inset-bottom));background:#17231f;color:#fff;border-radius:12px;padding:12px 14px 9px}#note:empty{visibility:hidden}
+button:disabled{opacity:.4}
+fieldset{border:0;margin:14px 0 0;padding:0}fieldset div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}fieldset button{margin:0;line-height:1.2}legend{padding:0;font-weight:900}
+fieldset button.on{background:#0a6248;color:#fff}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:600 14px/1.45 ui-monospace,Menlo,monospace;background:#eef4f1;border-radius:10px;padding:12px;margin:0 0 8px;-webkit-user-select:text;user-select:text}
+</style>
+</head>
+<body><main><h1>Tamarack Haul mic test</h1>
+<section id="add" hidden><h2>Add this page to your Home Screen</h2>
+<ol><li>Tap the Share button in Safari.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Mic test from your Home Screen.</li></ol>
+<p>The microphone can act differently there, and that is how you play.</p><button id="anyway">Test here anyway</button></section>
+<section id="start" hidden><h2>Turn your sound up</h2><p>Set the volume where you play. You will hear the truck. Takes about 2 minutes. Your recordings stay on this phone.</p><button class="main" id="go">Start the engine</button></section>
+<section id="allow" hidden><h2>Can you hear the truck?</h2><p>Remember how loud it is. Next, your iPhone asks to use the microphone. Tap Allow.</p><button class="main" id="ask">Turn on the microphone</button><button id="silent">I hear no truck</button></section>
+<section id="round" hidden><h2 id="title"></h2><p id="what"></p><button id="talk">Hold to talk</button>
+<div id="after" hidden><button id="play">Play it again</button><fieldset id="qVoice"><legend>How did your voice sound?</legend><div></div></fieldset><fieldset id="qTruck"><legend>How loud is the truck now, compared with before you talked?</legend><div></div></fieldset><button class="main" id="next" disabled>Next</button></div></section>
+<section id="shut" hidden><h2>Close the app and open it again</h2><ol><li>Swipe up and hold to see your open apps.</li><li>Swipe Mic test away.</li><li>Open Mic test from your Home Screen.</li></ol><p>This checks whether your iPhone asks for the microphone every time. Your results are saved.</p><button id="skip">Skip this step</button></section>
+<section id="again" hidden><h2>Last check</h2><p>Tap the button and watch whether your iPhone asks for the microphone again.</p><button class="main" id="retry">Turn on the microphone</button><fieldset id="qAsked" hidden><legend>Did your iPhone ask?</legend><div></div></fieldset></section>
+<section id="done" hidden><h2>All done</h2><p>Copy these results and paste them in our chat.</p><pre id="out"></pre><button class="main" id="copy">Copy results</button><button id="reset">Start over</button></section>
+<p id="note" role="status"></p>
+</main>
+<script type="module">
+import * as Snd from './sounds.js';
+const $ = id => document.getElementById(id), KEY = 'mic-test', LONGEST = 8, wait = ms => new Promise(r => setTimeout(r, ms));
+const session = navigator.audioSession, home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const mode = type => { try { if (session) session.type = type; } catch { /* an older iPhone */ } };
+// Three ways to share the sound between the truck and the microphone. pause: the truck is silent while talking. back: how the sound is handed back.
+const ROUNDS = [
+  { id: 'truck on', title: 'Test 1 of 3', what: 'The truck keeps running while you talk.', pause: false, back: 'auto' },
+  { id: 'truck paused', title: 'Test 2 of 3', what: 'The truck goes quiet while you talk, then comes back.', pause: true, back: 'auto' },
+  { id: 'truck paused, playback', title: 'Test 3 of 3', what: 'Same as test 2, with a different way of bringing the sound back.', pause: true, back: 'playback' },
+];
+let R = { rounds: [] }, n = 0, now = null, voice = null, truck = false, held = false, busy = false, clip = null, playing = null;
+try { R = JSON.parse(localStorage.getItem(KEY)) || R; } catch { /* starts fresh */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(R)); } catch { /* the results still show at the end */ } };
+const note = s => { $('note').textContent = s; };
+const show = id => { for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; note(''); scrollTo(0, 0); };
+
+/* ---------- the truck, with the game's own engine ---------- */
+Snd.useSetting(() => true); let last = 0;
+(function tick(t) { const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; Snd.engine('stock', 0.6, 0.7, truck, 17, dt); requestAnimationFrame(tick); })(0);
+const wake = () => { Snd.wake(); voice ||= new (window.AudioContext || window.webkitAudioContext)(); if (voice.state !== 'running') voice.resume(); };
+
+/* ---------- the microphone ---------- */
+const WHY = { NotAllowedError: 'The microphone is blocked. Close this app, open it again and tap Allow. If it never asks, check Settings, Apps, Safari, Microphone.', NotFoundError: 'No microphone was found.' };
+const oops = e => { R.error = `${e.name}: ${e.message}`; save(); note(WHY[e.name] || `That did not work (${e.name}). Take a screenshot and send it to me.`); };
+const open = () => { if (!navigator.mediaDevices || !window.MediaRecorder) throw Object.assign(new Error('no recording here'), { name: 'NotSupported' }); mode('play-and-record'); return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); };
+const shut = s => s?.getTracks().forEach(t => t.stop());
+const KINDS = ['audio/mp4', 'audio/webm;codecs=opus'];
+
+async function talk() {
+  if (busy) return; busy = held = true; const q = ROUNDS[n], from = performance.now(); let stream, rec, timer;
+  stopClip(); $('talk').classList.add('on'); $('talk').textContent = 'Wait...'; note('');
+  try {
+    if (q.pause) Snd.sleep();
+    stream = await open(); const ready = Math.round(performance.now() - from);
+    if (!held) throw Object.assign(new Error(), { name: 'Short' });
+    const mimeType = KINDS.find(k => MediaRecorder.isTypeSupported(k)), bits = []; rec = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
+    rec.ondataavailable = e => { if (e.data.size) bits.push(e.data); };
+    const ended = new Promise((yes, no) => { rec.onstop = yes; rec.onerror = e => no(e.error || new Error('recorder')); });
+    rec.start(); const began = performance.now(), count = () => { const left = LONGEST - (performance.now() - began) / 1000; $('talk').textContent = `Talk now: ${Math.max(0, Math.ceil(left))}`; if ((left <= 0 || !held) && rec.state === 'recording') rec.stop(); };
+    count(); timer = setInterval(count, 50); await ended; clearInterval(timer); const secs = (performance.now() - began) / 1000;
+    shut(stream); stream = null; if (secs < 1) throw Object.assign(new Error(), { name: 'Short' });
+    const blob = new Blob(bits, { type: rec.mimeType }); giveBack(q); await wait(250);
+    clip = await voice.decodeAudioData(await blob.arrayBuffer()); const d = clip.getChannelData(0); let top = 0, sum = 0; for (const v of d) { top = Math.max(top, Math.abs(v)); sum += v * v; }
+    now = { id: q.id, ready, secs: +secs.toFixed(1), kind: rec.mimeType, bytes: blob.size, top: +top.toFixed(3), avg: +Math.sqrt(sum / d.length).toFixed(4), type: session?.type || 'none', voice: null, truck: null };
+    pick('qVoice', ['Clear', 'Clear, with truck noise', 'Hard to hear', 'Heard nothing'], v => { now.voice = v; check(); }); pick('qTruck', ['The same', 'Quieter', 'Louder', 'No truck at all'], v => { now.truck = v; check(); }); check();
+    $('after').hidden = false; playClip();
+  } catch (e) { clearInterval(timer); shut(stream); giveBack(q); if (e.name === 'Short') note('Hold the button until it says Talk now, then talk for a few seconds.'); else oops(e); }
+  held = busy = false; $('talk').classList.remove('on'); $('talk').textContent = $('after').hidden ? 'Hold to talk' : 'Hold to try again';
+}
+function giveBack(q) { mode(q.back); if (!document.hidden) wake(); }
+function stopClip() { if (playing) { playing.onended = null; playing.stop(); playing = null; } }
+function playClip() { if (!clip) return; wake(); stopClip(); playing = voice.createBufferSource(); playing.buffer = clip; playing.connect(voice.destination); playing.onended = () => { playing = null; note('Now listen to the truck, then answer below.'); }; playing.start(); note('Playing your voice...'); }
+const check = () => { $('next').disabled = !(now?.voice && now.truck); };
+function pick(id, words, done) { const box = $(id).querySelector('div'); box.querySelectorAll('button').forEach(b => b.remove()); for (const w of words) { const b = document.createElement('button'); b.textContent = w; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { box.querySelectorAll('button').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); }); done(w); }; box.append(b); } }
+
+/* ---------- the steps ---------- */
+function round(i) { n = i; now = clip = null; const q = ROUNDS[i]; show('round'); $('title').textContent = q.title; $('what').textContent = `${q.what} Hold the button, wait for Talk now, and say something for about 4 seconds.`; $('talk').textContent = 'Hold to talk'; $('after').hidden = true; }
+const system = () => (navigator.userAgent.match(/OS (\d+[_\d]*) like Mac/)?.[1].replaceAll('_', '.') || 'not an iPhone') + (navigator.userAgent.match(/Version\/([\d.]+)/) ? `, Safari ${RegExp.$1}` : '');
+function finish() {
+  truck = false; stopClip(); show('done');
+  $('out').textContent = [`Mic test, iOS ${system()}`, `Home Screen: ${R.home ? 'yes' : 'no'}, sound control: ${session ? 'yes' : 'no'}`, `First turn on: ${R.first ?? '?'} ms`,
+    ...R.rounds.map((r, i) => `${i + 1}. ${r.id}: voice "${r.voice}", truck "${r.truck}". Ready ${r.ready} ms, ${r.secs} s, ${r.bytes} bytes, ${r.kind}, peak ${r.top}, avg ${r.avg}, ${r.type}`),
+    `Asked again after closing: ${R.asked || 'skipped'}${R.reopen ? ` (${R.reopen} ms)` : ''}`, ...(R.error ? [`Error: ${R.error}`] : [])].join('\n');
+}
+$('anyway').onclick = () => show('start');
+$('go').onclick = () => { wake(); truck = true; R = { rounds: [], home }; save(); show('allow'); };
+$('silent').onclick = () => { wake(); note('Check that silent mode is off and turn the volume up.'); };
+const turnOn = async (field, then) => { const from = performance.now(); try { const s = await open(); R[field] = Math.round(performance.now() - from); delete R.error; shut(s); mode('auto'); wake(); save(); then(); } catch (e) { mode('auto'); wake(); oops(e); } };
+$('ask').onclick = () => turnOn('first', () => round(0));
+$('talk').onpointerdown = e => { e.preventDefault(); try { $('talk').setPointerCapture(e.pointerId); } catch { /* fine without */ } talk(); };
+$('talk').onpointerup = $('talk').onpointercancel = () => { held = false; };
+$('talk').addEventListener('touchstart', e => e.preventDefault(), { passive: false }); $('talk').oncontextmenu = e => e.preventDefault();
+$('play').onclick = () => { if (!busy) playClip(); };
+$('next').onclick = () => { if (busy) return; stopClip(); R.rounds.push(now); save(); if (n + 1 < ROUNDS.length) return round(n + 1); truck = false; if (!R.home) return finish(); R.wait = true; save(); show('shut'); };
+$('skip').onclick = () => { delete R.wait; save(); finish(); };
+$('retry').onclick = () => turnOn('reopen', () => { $('qAsked').hidden = false; pick('qAsked', ['Yes, it asked again', 'No, it just worked'], v => { R.asked = v; delete R.wait; save(); finish(); }); });
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('out').textContent); note('Copied. Paste it in our chat.'); } catch { note('Could not copy. Take a screenshot instead.'); } };
+$('reset').onclick = () => { R = { rounds: [] }; save(); location.reload(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { held = false; stopClip(); Snd.sleep(); } else if (truck) wake(); });
+if (R.wait) show('again'); else if (R.rounds.length === ROUNDS.length) finish(); else show(home ? 'start' : 'add');
+</script></body></html>
