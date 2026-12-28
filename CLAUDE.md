@@ -142,6 +142,7 @@ Earlier ideas not yet placed in a step:
 - Driver licenses, company tiers, phone notifications.
 - Improved diesel engine sound: done, shipped December 27, 2026. See Road diesel under Easy to break.
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
+- More detail in Princeton (being discussed since December 28, 2026, no plan approved yet). Timber Ridge may come first, from the owner's Apple Maps screenshots (reference only, never committed). Compared with them, the game is missing a short cul-de-sac on the east side of Timber Ridge Rd and the loop at its southwest end, which is a plain dead end today. East Amelia Dr and Elliott Ln are both called Timber Ridge Cir in the game. About 50 houses there are placed by chance, not where they really are. Moving houses or adding roads must not trap parked trucks or trailers.
 
 Roadmap decisions:
 - The three games are separate companies, each solo or shared.
