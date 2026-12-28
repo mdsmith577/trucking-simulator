@@ -14,6 +14,10 @@ export const startCompany = b => ask('company', b);
 export const lookUp = code => ask('company/' + code);
 export const join = (code, b) => ask(`company/${code}/join`, b);
 export const quit = (code, id) => ask(`company/${code}/quit`, { id });
+// Voice messages. The key lets the server see that a message sent twice is the same one.
+const spoken = (code, id, more) => `${base()}/api/company/${code}/voice${more}driver=${id}`;
+export async function sendVoice(code, id, { blob, secs, key }) { const r = await fetch(`${spoken(code, id, '?')}&secs=${secs}&key=${key}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob, signal: AbortSignal.timeout(20000) }), out = await r.json(); if (out.error) throw new Error(out.error); return out; }
+export async function getVoice(code, id, voice) { const r = await fetch(spoken(code, id, `/${voice}?`), { signal: AbortSignal.timeout(20000) }); if (r.status === 404) return null; if (!r.ok) throw new Error('Server'); return r.arrayBuffer(); }
 
 export class Link {
   constructor(on) { this.on = on; this.wait = 1000; this.up = false; }

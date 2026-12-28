@@ -107,6 +107,13 @@ export const LESSONS = [
       { say: 'Tap the down arrow for reverse', tip: 'It is one below 1st, and only works when you are nearly stopped.', point: '#shDown', done: x => x.t.gear < 0, skip: x => { x.t.gear = -1; x.top(); } },
       { say: 'Tap the up arrow to go forward again', tip: 'That puts you back in 1st.', point: '#shUp', done: x => x.t.gear > 0, skip: x => {} },
     ], end: () => 'To drive like this in your own games, open the pause screen and set Shifting to Manual. You would use five gears with a trailer and all seven in just the cab.' },
+  { id: 'cb', name: 'CB radio', about: 'Send a voice message to your teammates while you drive.',
+    begin: x => { const s = home(), p = S.toWorld(s, 0, -2); put(x, S.towSpot({ ...x.t, x: p.x, z: p.z, solo: false }, S.SITES[1])); },
+    steps: [
+      { say: 'Tap CB', tip: 'It opens your radio. The quick messages go out with one tap.', point: '#cb', done: x => x.cbOpen || x.mic, skip: x => x.openCb() },
+      { say: 'Tap Talk, and allow the microphone', tip: 'An iPhone asks each time you reopen the game, so you have to be stopped for the first one.', point: x => x.cbOpen ? '#talk' : '#cb', done: x => x.mic === 'live' || x.talked },
+      { say: 'Say something, then tap Send', tip: 'Your truck goes quiet while you talk. It sends by itself after 10 seconds.', point: x => x.mic === 'live' ? '#micGo' : x.mic ? null : x.cbOpen ? '#talk' : '#cb', done: x => x.talked, skip: x => x.hushMic() },
+    ], end: () => 'Messages play by themselves for everyone in the company. A teammate who is away hears yours next time they drive, up to 7 days later. The pause screen has a switch to turn voice messages off.' },
 ];
 function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
 export const lessonOf = id => LESSONS.find(l => l.id === id);
@@ -157,13 +164,14 @@ export const FEATURES = [
     { name: 'Battery saver', text: 'Half the frames and a softer picture, for long hauls away from a charger.', lesson: null, covers: ['#saver'] },
   ] },
   { name: 'Playing together', items: [
-    { name: 'Share a company', text: 'Up to four drivers with one code. The bank, loads and parked trailers belong to everyone, and you see each other on the road.', pic: 'together', lesson: null, covers: ['#team', '#cb', 'screen:crew', 'screen:join'] },
+    { name: 'Share a company', text: 'Up to four drivers with one code. The bank, loads and parked trailers belong to everyone, and you see each other on the road.', pic: 'together', lesson: null, covers: ['#team', 'screen:crew', 'screen:join'] },
+    { name: 'CB radio', text: 'Tap CB, then Talk, and say up to 10 seconds. It plays by itself in every teammate\u2019s truck with a bit of static. Anyone who is away hears it next time, up to 7 days later. There are six quick messages too, and a switch on the pause screen turns voice messages off.', lesson: 'cb', covers: ['#cb', '#talk', '#voice'] },
     { name: 'Three saved games', text: 'Solo or shared, side by side on the home screen. Solo games work with no signal.', lesson: null, covers: ['screen:home', 'screen:fresh', 'screen:manage', 'screen:setup', '#rename', '#exit'] },
   ] },
   { name: 'Goals and extras', items: [
     { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },
     { name: 'Weird stuff', text: 'Twelve silly secrets to win by delivering. We are not saying what they are.', lesson: null, covers: ['screen:weird', '#weirdOpen', '#odd', '#boost'] },
-    { name: 'Practice lessons', text: 'Nine short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
+    { name: 'Practice lessons', text: 'Ten short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
   ] },
 ];
 export const PLAIN = ['screen:pause', '#menu', '#resume', '#version', '#again']; // nothing to explain

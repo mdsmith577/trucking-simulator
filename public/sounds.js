@@ -86,6 +86,9 @@ const DRAW = {
   clang: () => { const r = dice(14); return clip(0.7, t => (r() * 2 - 1) * 0.4 * Math.exp(-t * 90) + [[410, 1, 9], [1030, 0.7, 13], [1690, 0.45, 18], [2480, 0.3, 26]].reduce((a, [f, v, d]) => a + v * Math.sin(TAU * f * t) * (Math.exp(-t * d) + (t > 0.42 ? 0.35 * Math.exp(-(t - 0.42) * d * 1.6) : 0)), 0)); }, // a lamppost going down
   grind: () => { const r = dice(12); let a = 0; return clip(0.42, t => { const n = r() * 2 - 1; a += (n - a) * 0.3; const teeth = 0.5 + 0.5 * saw(t * 74 % 1, 74 / R); return (a * 1.4 + 0.35 * Math.sin(TAU * 410 * t) + 0.25 * Math.sin(TAU * 655 * t)) * teeth * hump(t, 0, 0.4, 0.05); }); }, // too fast for the lower gear
   snore: () => voice(2.4, path([[0, 62], [0.9, 88], [1.1, 70], [1.3, 150], [2.3, 105]]), t => t < 1.15 ? [[420, 160, 1], [1100, 300, 0.6], [2300, 500, 0.3]] : [[300, 120, 0.8], [1700, 500, 0.4]], t => Math.max(hump(t, 0, 1.1, 0.25), hump(t, 1.3, 2.35, 0.3) * 0.3), { rough: 0.35, breath: 0.6, seed: 41 }), // taking a nap
+  // the CB
+  squelch: () => { const r = dice(52); let a = 0; return clip(0.16, t => { const n = r() * 2 - 1; a += (n - a) * 0.55; return (a + (t < 0.006 ? n * 2 : 0)) * hump(t, 0, 0.155, 0.012); }); }, // the click and hiss as someone lets go of the button
+  static: () => { const r = dice(53), b = new Float32Array(2 * R); let a = 0, c = 0, pop = 0; for (let i = 0; i < b.length; i++) { const n = r() * 2 - 1; a += (n - a) * 0.4; c += (a - c) * 0.08; if (r() < 0.0007) pop = 1 + r() * 2; pop *= 0.96; b[i] = (a - c) * 0.5 + pop * (r() * 2 - 1) * 0.6; } return level(b, 0.12); },
   // engines, one loop each
   rattler: () => knocks(2, 44, [[62, 0.022, 1], [118, 0.014, 0.7], [410, 0.005, 0.35], [1350, 0.004, 0.22]], { uneven: 0.6, noise: 0.35, skip: h => h % 11 === 5 ? 0.3 : h % 4 ? 0.8 : 1 }),
   mower: () => knocks(2, 92, [[140, 0.009, 1], [390, 0.005, 0.9], [980, 0.003, 0.6]], { uneven: 0.35, noise: 0.3 }),
@@ -98,7 +101,7 @@ export const draw = id => DRAW[id]();
 export const ids = Object.keys(DRAW);
 
 /* ---------- playing them ---------- */
-let ac = null, out = null, enabled = () => true, power = 1;
+let ac = null, out = null, enabled = () => true, power = 1, muted = false, dip = 1; // muted: silent while the microphone is open. dip: how far the engine and rain are turned down under a voice message
 // How loud your engine is, set on the pause screen. Middle is 1, the level it was tuned at. Double is the most that stays clean.
 export const VOLUMES = [['Quiet', 0.25], ['Low', 0.5], ['Normal', 1], ['Loud', 1.5], ['Max', 2]];
 export const setPower = i => { power = VOLUMES[i]?.[1] ?? 1; };
@@ -113,8 +116,9 @@ const made = new Map();
 function clipOf(id) { let b = made.get(id); if (!b) { const d = draw(id); b = ac.createBuffer(1, d.length, R); b.getChannelData(0).set(d); made.set(id, b); } return b; }
 // Draws the rest one at a time in the background, so the first surprise never costs a frame.
 function warm() { const id = ids.find(q => !made.has(q)); if (!id || !ac) return; clipOf(id); setTimeout(warm, 180); }
+export const hold = on => { muted = on; if (on) sleep(); else if (typeof document === 'undefined' || !document.hidden) wake(); };
 export function wake() {
-  if (!enabled()) return;
+  if (!enabled() || muted) return;
   try {
     if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 8; out.connect(guard()); setTimeout(warm, 600); }
     if (ac.state !== 'running') ac.resume();
@@ -154,12 +158,28 @@ export function shot(id, vol = 0.6, distance = 0) {
   s.connect(f).connect(g).connect(out); s.start(); if (HORNS[id]?.hold) s.stop(ac.currentTime + 1.2); return true;
 }
 
+// A voice message, played like a CB: a narrow, slightly rough voice over crackle, with the engine and rain turned down. Everyone comes out about equally loud.
+let air = null;
+export const decode = bytes => ac ? ac.decodeAudioData(bytes) : Promise.reject(new Error('No sound yet'));
+export const airing = () => !!air;
+export const loudness = d => { let s = 0, n = 0; const W = 1024, l = []; for (let i = 0; i + W <= d.length; i += W) { let q = 0; for (let k = i; k < i + W; k++) q += d[k] * d[k]; l.push(q / W); } l.sort((a, b) => b - a); for (const q of l.slice(0, Math.max(1, l.length * 0.4 | 0))) { s += q; n++; } return Math.sqrt(s / (n || 1)); }; // of the loudest parts, so pauses do not count
+export function radio(clip, done) { // done(true) when it was heard to the end
+  if (!running()) return done(false); hush();
+  const pass = (type, f, q, boost = 0) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = boost; return b; }, gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+  const play = (buffer, to, at, loop) => { const s = ac.createBufferSource(); s.buffer = buffer; s.loop = !!loop; s.connect(to); s.start(at); return s; };
+  const at = ac.currentTime + 0.05, talk = at + 0.14, end = talk + clip.duration, rough = ac.createWaveShaper(), c = new Float32Array(513); for (let i = 0; i < 513; i++) c[i] = Math.tanh((i / 256 - 1) * 2.2) / Math.tanh(2.2); rough.curve = c;
+  const loud = gain(clamp(0.16 / (loudness(clip.getChannelData(0)) || 1), 0.4, 9)), last = gain(0.62), low = gain(0.05), parts = [loud, pass('highpass', 380, 0.7), pass('peaking', 1500, 0.9, 5), rough, pass('lowpass', 3100, 0.8), last]; parts.reduce((a, b) => (a.connect(b), b)); last.connect(out); low.connect(last);
+  const voice = play(clip, loud, talk), noise = play(clipOf('static'), low, at, true); noise.stop(end + 0.05); const on = play(clipOf('squelch'), last, at), off = play(clipOf('squelch'), last, end);
+  dip = 0.22; const me = air = { end(all) { if (air !== me) return; air = null; dip = 1; off.onended = null; for (const s of [voice, noise, on, off]) try { s.stop(); } catch { /* done */ } last.gain.setTargetAtTime(0, ac.currentTime, 0.02); setTimeout(() => last.disconnect(), 200); done(all); } }; off.onended = () => me.end(true);
+}
+export function hush() { if (air) air.end(false); }
+
 // Rain on the truck, 0 to 1. inside: heard from the cab, where it is duller. Lets go of its parts once it has been quiet for a moment.
 const wet = { src: null };
 export function rain(much, inside = false) {
   const now = running() ? much : 0; if (!wet.src) { if (now <= 0.02) return; wet.src = ac.createBufferSource(); wet.src.buffer = clipOf('rain'); wet.src.loop = true; wet.tone = ac.createBiquadFilter(); wet.tone.type = 'lowpass'; wet.gain = ac.createGain(); wet.gain.gain.value = 0; wet.src.connect(wet.tone).connect(wet.gain).connect(out); wet.src.start(); }
   if (now <= 0.02) { wet.gain.gain.setTargetAtTime(0, ac.currentTime, 0.15); wet.src.stop(ac.currentTime + 1); wet.src = null; return; }
-  wet.tone.frequency.setTargetAtTime(inside ? 1500 : 5200, ac.currentTime, 0.1); wet.gain.gain.setTargetAtTime(now * (inside ? 0.3 : 0.2), ac.currentTime, 0.3);
+  wet.tone.frequency.setTargetAtTime(inside ? 1500 : 5200, ac.currentTime, 0.1); wet.gain.gain.setTargetAtTime(now * (inside ? 0.3 : 0.2) * dip, ac.currentTime, 0.3);
 }
 
 const hum = { kind: '' };
@@ -181,8 +201,8 @@ export function engine(kind, rpm, gas, on, v = 0, dt = 0, cog = 0) {
   if (hum.kind !== kind || !hum.gain) { if (!on) return silence(); if (kind === 'stock' && !ready()) { silence(); return prepare(); } build(kind); }
   const now = ac.currentTime, e = ENGINES[kind];
   hum.off = on ? 0 : (hum.off || 0) + dt; if (hum.off > 5) return silence();
-  if (hum.diesel) { hum.diesel.drive(v, on ? gas : 0, dt, cog); hum.gain.gain.setTargetAtTime(on ? power : 0, now, 0.1); return; }
-  hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) * power : 0, now, 0.1);
+  if (hum.diesel) { hum.diesel.drive(v, on ? gas : 0, dt, cog); hum.gain.gain.setTargetAtTime(on ? power * dip : 0, now, 0.1); return; }
+  hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) * power * dip : 0, now, 0.1);
 }
 export const tach = () => running() && hum.diesel ? hum.diesel.revs : null; // so the needle on the dashboard matches what is heard
 if (typeof document !== 'undefined') prepare(); // on a phone, not in the tests that read this file alone

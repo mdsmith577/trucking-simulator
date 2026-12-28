@@ -107,8 +107,9 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
 #mate{left:var(--l);top:calc(var(--t) + 64px);background:#fffffff0;border-radius:9px;padding:6px 12px 3px 28px;font-size:15px}
 #mate::before{content:"";position:absolute;left:11px;top:11px;width:10px;height:10px;border-radius:50%;background:#9aa6a1}#mate.on::before{background:#1fa866}
 #tools #cb{font-weight:900;padding-top:4px}
-#cbs{left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,minmax(104px,1fr));gap:8px;background:#fffffff5;border-radius:14px;padding:10px;width:min(94vw,440px)}
-#cbs button{background:#eef4f1;padding:3px 6px 0}
+#cbs{z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(3,minmax(104px,1fr));gap:8px;background:#fffffff5;border-radius:14px;padding:10px;width:min(94vw,440px)}
+#cbs button{background:#eef4f1;padding:3px 6px 0}#cbs #talk{grid-column:1/-1;order:-1;background:var(--sign);color:#fff;font-weight:900;font-size:19px;min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px}#talk svg{width:24px;height:24px;margin-top:-4px}
+#mic[hidden]{display:none}#mic{position:fixed;z-index:7;left:var(--l);top:calc(var(--t) + 106px);display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:14px;padding:8px 8px 8px 16px;box-shadow:0 6px 22px #0b2a2055}#mic b{font-weight:900;font-size:18px;padding-top:4px;min-width:86px}#mic i{font-style:normal;font-weight:900;font-size:22px;font-variant-numeric:tabular-nums;min-width:26px;padding-top:4px;text-align:center}#mic i:empty{display:none}#mic button{background:#fff;color:var(--ink);padding:3px 14px 0;min-height:48px;font-weight:900}#mic #micGo{background:var(--go);color:#fff}#mic.live b::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:#ff5a4d;margin-right:8px}
 .err{margin:0;min-height:21px;color:#a3321c;font-size:15px}.load:disabled{opacity:.5}.load .kind{grid-column:1/-1;justify-self:start;margin-top:5px;background:#fff;border-radius:7px;padding:4px 9px 1px;font-size:14px;color:var(--ink)}.load .kind.drop{background:#ffe8d8}.load .kind.empty{background:#dfe9f5}.load .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px 6px;margin-top:5px}.load .tags .kind{margin:0}.load .say{grid-column:1/-1;font-size:14px}.load .kind.rush{background:var(--go);color:#fff}.load .kind.hard{background:var(--ink);color:#fff}.load .kind.early{background:#dff0e6}.load .kind.fragile{background:#fbe3ea}.load .kind.frozen{background:#cfe6fb}.load .kind.heavy{background:#e5dccf}.load .kind.weird{background:#e9dffa}.load .kind.corn{background:#fbe6a6}.load .kind.held{background:var(--sign);color:#fff}.load.mine:disabled{opacity:1}.load.mine{box-shadow:inset 0 0 0 3px var(--sign)}
 .chips{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:2px 20px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips button{flex:none;background:#eef2f0;padding:3px 14px 0;white-space:nowrap}.chips button[aria-pressed=true]{background:var(--sign);color:#fff}
 .lot{display:grid;gap:8px;background:#eef4f1;padding:12px 16px;border-radius:12px}.lot b{font-weight:900;font-size:19px}.lot span{display:block;color:var(--soft);font-size:15px}.lot div{display:flex;gap:8px;flex-wrap:wrap}.lot button{background:#fff;padding:3px 14px 0}
@@ -184,6 +185,7 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
 @media (prefers-reduced-motion:reduce){.glow{outline:5px solid var(--go);outline-offset:2px}}
 @media (orientation:portrait){.driving #coach{top:calc(var(--t) + 206px);display:grid;grid-template-columns:1fr auto;align-items:center;padding-top:11px}.driving #coach div{grid-column:2;grid-row:1;margin:0;gap:6px}.driving #coach button{min-height:40px;padding:3px 12px 0}.driving #coach b,.driving #coach p{grid-column:1/-1}#hLinks{justify-content:center}#hVer{display:inline-block;text-align:center}}
 @media (orientation:landscape){.driving #coach{top:calc(var(--t) + 54px);width:min(44vw,380px);display:grid;grid-template-columns:1fr auto;column-gap:12px;align-content:start}.driving #coach>div{grid-column:2;grid-row:1/4;flex-direction:column;margin:2px 0 0;gap:6px}}
+@media (orientation:portrait){#mic{left:50%;transform:translateX(-50%);top:calc(var(--t) + 210px);width:max-content;max-width:94vw}.talking #toast,.talking #news{top:calc(var(--t) + 282px)}}.practice #mic{top:calc(var(--coach) + 8px)}.practice.talking #toast{top:calc(var(--coach) + 80px)}.practice #cbs{top:calc(var(--coach) + 8px);transform:translateX(-50%)}
 </style>
 </head>
 <body>
@@ -210,9 +212,10 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
   <div id="clock"><b id="time"></b><span id="date"></span><em id="wx" role="img" hidden></em><div id="timers"><i id="left" hidden></i><i id="cold" hidden></i></div></div>
   <div id="acts"></div>
   <div id="mate" hidden></div>
-  <div id="cbs" hidden></div>
+  <div id="cbs" hidden><button id="talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/></svg>Talk</button></div>
 </div>
 <div id="coach" role="status" hidden><span id="coAt"></span><b id="coSay"></b><p id="coTip"></p><div><button id="coSkip">Skip step</button><button id="coLeave">Leave</button></div></div>
+<div id="mic" hidden><b id="micSay" role="status"></b><i id="micLeft" aria-hidden="true"></i><button id="micNo">Cancel</button><button id="micGo">Send</button></div>
 <div id="toast" role="status"></div>
 <div id="news" role="status"><div><b id="nWho"></b><span id="nHow"></span></div><b id="nPay"></b></div>
 
@@ -294,7 +297,7 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
     <div id="boxRow"><p class="hint" style="margin-bottom:6px">Shifting</p><div class="seg" id="box"><button data-v="auto">Automatic</button><button data-v="manual">Manual</button></div><p class="hint" id="boxNote" style="margin-top:6px"></p></div>
     <div><p class="hint" style="margin-bottom:6px">Backing up</p><div class="seg" id="assist"><button data-v="easy">Easy</button><button data-v="lines">Guide lines</button><button data-v="pro">Pro</button></div><p class="hint" id="assistNote" style="margin-top:6px"></p></div>
     <div><p class="hint" style="margin-bottom:6px">Engine volume</p><div class="seg" id="volume"></div><p class="hint" id="volNote" style="margin-top:6px"></p></div>
-    <div class="two"><button class="plain" id="sound"></button><button class="plain" id="silly"></button><button class="plain" id="odd"></button><button class="plain" id="shopOpen">Sound shop</button><button class="plain" id="saver"></button><button class="plain" id="tow">Tow to the road</button><button class="plain" id="rename">Change names</button></div>
+    <div class="two"><button class="plain" id="sound"></button><button class="plain" id="silly"></button><button class="plain" id="odd"></button><button class="plain" id="voice"></button><button class="plain" id="shopOpen">Sound shop</button><button class="plain" id="saver"></button><button class="plain" id="tow">Tow to the road</button><button class="plain" id="rename">Change names</button></div>
     <button class="plain" id="lotOpen"></button>
     <button class="plain" id="team"></button>
     <button class="main" id="resume">Keep driving</button>

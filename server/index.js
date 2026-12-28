@@ -13,6 +13,7 @@ import { fine, known, wants } from '../public/living.js';
 import * as Toss from '../public/toss.js';
 import { STEP, Traffic } from '../public/traffic.js';
 import { APP, VERSION } from '../public/version.js';
+import * as Voice from '../public/voice.js';
 import { newSeed, slower, weatherAt } from '../public/weather.js';
 
 const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 7, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -24,16 +25,27 @@ const paint = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#c8322b';
 const sound = (v, was) => typeof v === 'string' && /^[a-z]{2,12}$/.test(v) ? v : was;
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => LETTERS[b % LETTERS.length]).join('');
 
+// A voice message is sent and fetched on its own, because the live link only takes short messages.
+async function voice(req, url, company, id) {
+  const me = url.searchParams.get('driver') || '';
+  if (req.method === 'GET') { const v = await company.voiceOf(me, id); return v ? new Response(v.sound, { headers: { ...HEADERS, 'content-type': v.kind, 'x-content-type-options': 'nosniff' } }) : json({ error: 'That message is gone' }, 404); }
+  const kind = Voice.kindOf(req.headers.get('content-type')); if (req.method !== 'POST' || !kind) return json({ error: 'Not a voice message' }, 400);
+  if (!(Number(req.headers.get('content-length')) <= Voice.MOST_BYTES)) return json({ error: 'Too large' }, 413);
+  const sound = await req.arrayBuffer(); if (sound.byteLength < 100 || sound.byteLength > Voice.MOST_BYTES) return json({ error: 'Not a voice message' }, 400);
+  const out = await company.speak(me, { kind, secs: url.searchParams.get('secs'), key: url.searchParams.get('key') }, sound); return json(out, out.error ? 404 : 200);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (req.method === 'OPTIONS') return new Response(null, { headers: HEADERS });
     if (url.pathname === '/api/ping') return json({ game: 'tamarack-haul', v: VERSION });
-    const parts = url.pathname.split('/'); // /api/company[/CODE[/join|/quit|/live]]
+    const parts = url.pathname.split('/'); // /api/company[/CODE[/join|/quit|/live|/voice[/ID]]]
     if (parts[2] !== 'company') return json({ error: 'Not found' }, 404);
     const code = parts[3] || (req.method === 'POST' ? newCode() : '');
     if (!/^[A-Z2-9]{8}$/.test(code)) return json({ error: 'Company codes are 8 letters and numbers' }, 400);
+    if (parts[4] === 'voice') return voice(req, url, env.COMPANY.get(env.COMPANY.idFromName(code)), parts[5]);
     if (Number(req.headers.get('content-length')) > 5000) return json({ error: 'Too large' }, 413);
     const company = env.COMPANY.get(env.COMPANY.idFromName(code));
     if (parts[4] === 'live') return company.fetch(req);
@@ -46,7 +58,7 @@ export default {
 export class Company extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    ctx.blockConcurrencyWhile(async () => { this.c = await ctx.storage.get('company'); if (this.c && this.c.map !== MAP) { this.boards(); await this.save(); } if (this.c?.clock?.at && !this.driving()) { this.settle(); await this.save(); } if (this.c && this.c.rent === undefined) { this.c.rent = rentDay(this.clock().m); for (const d of this.c.drivers) outfit(d); await this.save(); } if (this.c && !this.c.wx) { this.c.wx = newSeed(); await this.save(); } this.tend(); }); // from before fuel and rent, and from before weather
+    ctx.blockConcurrencyWhile(async () => { this.c = await ctx.storage.get('company'); this.voices = await ctx.storage.get('voices') || []; if (this.c && this.c.map !== MAP) { this.boards(); await this.save(); } if (this.c?.clock?.at && !this.driving()) { this.settle(); await this.save(); } if (this.c && this.c.rent === undefined) { this.c.rent = rentDay(this.clock().m); for (const d of this.c.drivers) outfit(d); await this.save(); } if (this.c && !this.c.wx) { this.c.wx = newSeed(); await this.save(); } this.tend(); }); // from before fuel and rent, and from before weather
   }
 
   boards() { // new boards when the map grows or load types change. Money, stats, held loads and loads already on a truck are untouched.
@@ -105,7 +117,7 @@ export class Company extends DurableObject {
     const d = this.c.drivers.find(q => q.id === b.id);
     if (d) {
       this.c.hired = this.lastId(); this.c.past = (this.c.past || 0) + (d.odo || 0);
-      quitting(this.c, d); Fleet.home(this.c, d); Toss.quitToss(this.c, d.id); this.letGo(d); this.c.drivers = this.c.drivers.filter(q => q !== d); this.note(d.name, 'quit the company'); await this.save();
+      quitting(this.c, d); Fleet.home(this.c, d); Toss.quitToss(this.c, d.id); this.letGo(d); this.c.drivers = this.c.drivers.filter(q => q !== d); this.note(d.name, 'quit the company'); await this.save(); await this.siftVoices();
       for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.id === d.id) { w.serializeAttachment({ id: d.id, gone: true }); try { w.close(4004, 'Quit'); } catch { /* closed */ } }
       this.tellAll(); this.tend();
     }
@@ -158,6 +170,24 @@ export class Company extends DurableObject {
     this.moose = setTimeout(async () => { if (this.c.toss !== g || Toss.turn(g)?.id !== 'moose') return; Toss.toss(g, Toss.mooseAim(g.level), Date.now()); if (g.over) this.scored(); await this.save(); this.tellAll(); this.tend(); }, Math.max(200, g.since + (g.last?.end ? 6000 : g.last ? 3300 : 1800) - Date.now()));
   }
 
+  /* ---------- voice messages: the list is kept under voices, each recording under voice:ID. Neither is in the company, so they are not sent with it or backed up ---------- */
+  async siftVoices() { // drops what everyone has heard and what is a week old, and wakes up again when the next one is
+    const { keep, gone } = Voice.sift(this.voices, this.c ? this.c.drivers.map(d => d.id) : [], Date.now()); this.voices = keep; await this.ctx.storage.put('voices', keep); if (gone.length) await this.ctx.storage.delete(gone.map(v => 'voice:' + v.id));
+    if (keep.length) await this.ctx.storage.setAlarm(Math.min(...keep.map(v => v.at)) + Voice.KEEP + 1000); else await this.ctx.storage.deleteAlarm();
+  }
+  async alarm() { await this.siftVoices(); }
+  async speak(id, { kind, secs, key }, sound) {
+    const d = this.c?.drivers.find(q => q.id === id); if (!d) return { error: 'This company no longer has your driver' };
+    key = text(key, 24, ''); if (key && this.lastKeys?.includes(key)) return { ok: true }; // sent again because the answer got lost
+    const to = this.c.drivers.filter(q => q !== d).map(q => q.id); if (!to.length) return { error: 'Nobody else is in this company yet' };
+    this.lastKeys = [...this.lastKeys || [], key].slice(-20); const n = this.c.spoken = (this.c.spoken || 0) + 1, v = { id: 'v' + n, from: d.id, name: d.name, at: Date.now(), secs: Math.min(Voice.LONGEST, Math.max(0, Number(secs) || 0)), kind, to };
+    await this.ctx.storage.put('voice:' + v.id, sound); this.voices.push(v); await this.save(); await this.siftVoices();
+    for (const w of this.ctx.getWebSockets()) { const o = this.driverOf(w); if (o && to.includes(o.id)) this.tellVoices(w, o); }
+    return { ok: true };
+  }
+  async voiceOf(me, id) { const v = this.voices.find(q => q.id === id && q.to.includes(me)), sound = v && await this.ctx.storage.get('voice:' + v.id); return sound ? { kind: v.kind, sound } : null; }
+  tellVoices(ws, d) { const l = Voice.waitingFor(this.voices, d.id); if (l.length) this.send(ws, { t: 'voice', l }); }
+
   /* ---------- live link ---------- */
   driverOf(ws) { const id = ws.deserializeAttachment()?.id; return this.c?.drivers.find(d => d.id === id); }
   online() { return this.ctx.getWebSockets().filter(w => w.readyState === 1 && !w.deserializeAttachment()?.gone).map(w => w.deserializeAttachment()?.id); }
@@ -175,7 +205,7 @@ export class Company extends DurableObject {
     server.serializeAttachment({ id });
     const missed = this.c.log.filter(l => l.at > d.seen && l.driver !== d.name && l.amount > 0 && !l.prize), { out } = this.goals(); await this.save();
     this.send(server, { t: 'hello', v: APP, c: this.c, online: this.online(), time: this.time(), now: Date.now(), missed });
-    this.tellAll(); this.cheer(out);
+    this.tellVoices(server, d); this.tellAll(); this.cheer(out);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -261,6 +291,7 @@ export class Company extends DurableObject {
     } else if (m.t === 'fine') { // h and r: how many cars hit and red lights run so far. Sent again after a drive with no signal, so only new ones are charged.
       miles(); const cost = fine(d, m.h, m.r, this.c.money); for (const q of cost) { this.c.money -= q.cost; this.note(d.name, q.what, -q.cost); } if (cost.length) { await this.save(); this.tellAll(); }
     } else if (m.t === 'cb') rest({ t: 'cb', id: d.id, i: whole(m.i, 0, 9) });
+    else if (m.t === 'heard') { const v = this.voices.find(q => q.id === m.id); if (v?.to.includes(d.id)) { v.to = v.to.filter(id => id !== d.id); await this.siftVoices(); } } // this driver has listened to a voice message
     else if (m.t === 'fx') { if (sound(m.id)) rest({ t: 'fx', id: d.id, fx: m.id }); } // a surprise sound while backing up
     else if (m.t === 'weird') { d.weird = fit(m.on, this.c.weird); await this.save(); this.tellAll(); } // the weird unlocks this driver has on
     else if (m.t === 'kit') { d.horn = sound(m.horn, d.horn); d.engine = sound(m.engine, d.engine); await this.save(); this.tellAll(); }

@@ -5,6 +5,7 @@ import { HARD, ROLES, TYPES, freshBoard, frozen, goalOf, isLoaded, keepHeld, lab
 import { buildWorld } from './world.js';
 import * as Net from './net.js';
 import * as Snd from './sounds.js';
+import * as Voice from './voice.js';
 import { Skids } from './skids.js';
 import { makeCab } from './cab.js';
 import * as Saves from './saves.js';
@@ -39,7 +40,7 @@ const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
 
 /* ---------- the game being played. The three saved games are kept in saves.js ---------- */
-const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', manual: false, sound: true, silly: true, odd: true, saver: false, rumble: 2, learned: {}, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null, hold: null, spot: null, time: START, knocks: 0, dry: null, breaks: null, rent: null, fed: 0, rested: 0, earned: null, tally: null, badges: null, mark: null, goals: null, weird: null, wear: [], world: {}, hits: 0, reds: 0, wx: 0, hq: null, toss: null, type: FIRST, ride: null, first: null, fleet: null, bought: 0, look: null, parts: null, trailer: null, art: null, drawn: 0, designs: null, saved: 0 }; // type, ride, first, fleet, bought: the truck being driven and the company's trucks in a solo game, see fleet.js. In a shared game the trucks are C.fleet.
+const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', manual: false, sound: true, silly: true, odd: true, saver: false, rumble: 2, voice: true, learned: {}, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null, hold: null, spot: null, time: START, knocks: 0, dry: null, breaks: null, rent: null, fed: 0, rested: 0, earned: null, tally: null, badges: null, mark: null, goals: null, weird: null, wear: [], world: {}, hits: 0, reds: 0, wx: 0, hq: null, toss: null, type: FIRST, ride: null, first: null, fleet: null, bought: 0, look: null, parts: null, trailer: null, art: null, drawn: 0, designs: null, saved: 0 }; // type, ride, first, fleet, bought: the truck being driven and the company's trucks in a solo game, see fleet.js. In a shared game the trucks are C.fleet.
 // knocks, dry, breaks: fuel and wear, see costs.js. rent: the last day it was paid in a solo game. The server owns dry, breaks, rent and fed in a shared one. fed, rested: how long food and a nap last, see costs.js. earned, tally, badges, mark, goals: a solo game's goals, see goals.js. weird: its unlocks, see unlocks.js. wear: the ones this driver has on. odd: the switch for all of them. world: the Living world switches, shared by the three games, see living.js: true, false, or missing until this driver was asked. hits, reds: cars hit and red lights run so far
 // hq: a solo game's headquarters, see hq.js. In a shared game it is C.hq. toss: a solo game of cornhole, see toss.js. In a shared game it is C.toss.
 // wx: what a solo game's weather follows from, see weather.js. In a shared game the server's is used.
@@ -315,7 +316,7 @@ const mayLook = () => playing && camMode !== 'top';
     if (el?.closest('#boost')) { if (fresh) fire(); return 'none'; }
     if (el?.closest('#cruise')) { if (fresh) setCruise(); return 'none'; }
     if (el?.closest('#acts')) { if (fresh) act(el.closest('button')?.dataset.do); return 'none'; }
-    const top = el?.closest('#tools > *, #cbs button, #coach button'); if (top) { if (fresh) tapped = top; return 'none'; }
+    const top = el?.closest('#tools > *, #cbs button, #coach button, #mic button'); if (top) { if (fresh) tapped = top; return 'none'; }
     if (el?.closest('#tools, #cbs') || !(el === view || el?.closest('#hud'))) return 'none';
     const own = el.closest('.pedal'); if (own) return own.id;
     if (pad.contains(el)) return 'wheel';
@@ -349,7 +350,7 @@ const mayLook = () => playing && camMode !== 'top';
   mouse(view, e => { if (mayLook()) lookFrom('mouse', e.clientX, e.clientY); }, e => { if (gaze.on) lookTo(e.clientX, e.clientY); }, () => { gaze.on = false; gaze.id = null; });
   // Stops the iOS magnifier and text selection on a long press, and the late click iOS would add after a button was already pressed by read.
   for (const el of [$('view'), $('hud')]) el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-  $('coach').addEventListener('touchstart', e => { if (drove && e.cancelable) e.preventDefault(); }, { passive: false }); // over a menu it works like any other button
+  for (const id of ['coach', 'mic']) $(id).addEventListener('touchstart', e => { if (drove && e.cancelable) e.preventDefault(); }, { passive: false }); // over a menu it works like any other button
   addEventListener('blur', letGo);
   $('gear').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') shift(); });
   for (const [id, way] of [['shUp', 1], ['shDown', -1]]) { $(id).addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') lever(way); }); $(id).addEventListener('click', e => { if (e.detail === 0) lever(way); }); }
@@ -645,7 +646,7 @@ function openPause() {
   { const n = S.route(t, S.BASE).left; $('hqGo').textContent = S.inBase(t.x, t.z) ? Math.abs(t.v) < 0.3 ? 'Go inside the headquarters' : 'Stop the truck to go inside' : `Headquarters, ${(n / 1609 * 4).toFixed(1)} mi${chiliNote()}`; $('hqGo').disabled = S.inBase(t.x, t.z) && Math.abs(t.v) >= 0.3; }
   $('boxRow').hidden = !!drill?.lesson.manual; for (const b of $('box').children) b.setAttribute('aria-pressed', (b.dataset.v === 'manual') === !!G.manual); $('boxNote').textContent = G.manual ? 'Let go of Gas, tap an arrow, then Gas again. Shift up when the arrow turns green. How to play has a lesson.' : 'The truck picks its own gears.';
   for (const b of $('assist').children) b.setAttribute('aria-pressed', b.dataset.v === G.assist);
-  $('assistNote').textContent = NOTES[G.assist]; $('sound').textContent = `Sound ${G.sound ? 'on' : 'off'}`; $('silly').textContent = `Silly sounds ${G.silly ? 'on' : 'off'}`; $('odd').textContent = `Weird stuff ${G.odd ? 'on' : 'off'}`; $('weirdOpen').textContent = `Weird stuff: ${Object.keys(owned()).length} of ${UNLOCKS.length} unlocked`; $('saver').textContent = `Battery saver ${G.saver ? 'on' : 'off'}`;
+  $('assistNote').textContent = NOTES[G.assist]; $('sound').textContent = `Sound ${G.sound ? 'on' : 'off'}`; $('silly').textContent = `Silly sounds ${G.silly ? 'on' : 'off'}`; $('odd').textContent = `Weird stuff ${G.odd ? 'on' : 'off'}`; $('voice').textContent = `Voice messages ${G.voice ? 'on' : 'off'}`; $('weirdOpen').textContent = `Weird stuff: ${Object.keys(owned()).length} of ${UNLOCKS.length} unlocked`; $('saver').textContent = `Battery saver ${G.saver ? 'on' : 'off'}`;
   drawVolume(); drawVersion(); checkVersion(); $('exit').textContent = drill ? 'Leave practice' : 'Save and exit'; if (drill) { $('pTime').textContent = `Practice: ${drill.lesson.name}`; $('pStats').textContent = 'Nothing here touches your real game.'; keepSettings(); }
   drawWorld(); $('goalsOpen').textContent = goalLine() || 'Goals'; $('lotOpen').hidden = !waiting().length; $('lotOpen').textContent = `Parked trailers (${waiting().length})`;
   $('team').hidden = !G.code && !server; $('team').textContent = G.code ? 'Company and crew' : 'Play with a teammate';
@@ -656,6 +657,7 @@ function drawVolume() { $('volume').replaceChildren(...Snd.VOLUMES.map(([name], 
 $('box').onclick = e => { const v = e.target.dataset.v; if (v) { G.manual = v === 'manual'; t.cog = 0; minding(); showGear(); openPause(); } };
 $('assist').onclick = e => { const v = e.target.dataset.v; if (v) { G.assist = v; openPause(); } };
 $('sound').onclick = () => { G.sound = !G.sound; wakeSound(); openPause(); };
+$('voice').onclick = () => { G.voice = !G.voice; if (!G.voice) Snd.hush(); openPause(); };
 $('silly').onclick = () => { G.silly = !G.silly; openPause(); };
 $('odd').onclick = () => { G.odd = !G.odd; sendWeird(); openPause(); };
 $('saver').onclick = () => { G.saver = !G.saver; resize(); openPause(); };
@@ -1168,7 +1170,7 @@ function drawVersion() {
 for (const id of ['hVer', 'version', 'hpVer']) $(id).onclick = () => { if (!(newest > VERSION)) return; if (slot) { save(); try { sessionStorage.setItem('resume', slot); } catch { /* opens on the home screen */ } } location.reload(); };
 
 let drill = null, helpFrom = 'home', featFrom = 'home', after = null; // drill: the lesson under way. helpFrom, featFrom: the screen to go back to. after: what follows the offer to a new driver
-const keepSettings = () => Saves.set({ sound: G.sound, silly: G.silly, saver: G.saver, assist: G.assist, manual: drill?.lesson.manual ? drill.kept : G.manual, rumble: G.rumble, learned: G.learned }); // a lesson has no saved game, so these are kept on their own
+const keepSettings = () => Saves.set({ sound: G.sound, silly: G.silly, saver: G.saver, assist: G.assist, manual: drill?.lesson.manual ? drill.kept : G.manual, rumble: G.rumble, learned: G.learned, voice: G.voice }); // a lesson has no saved game, so these are kept on their own
 function welcome(then) { // offers the first lesson, once, to someone who has never driven
   if (drill || G.seen.help || G.odo > 400 || Saves.SLOTS.some(n => Saves.game(n)?.odo > 400)) return then(); G.seen.help = 1; save(); after = then; show('offer');
 }
@@ -1189,7 +1191,7 @@ function startLesson(id) {
   load(0, { company: was?.company || 'Tamarack Haul', driver: was?.driver || 'Driver', truckName: was?.truckName || 'Practice', paint: was?.paint || PAINT[0], engine: was?.engine || 'stock', horn: was?.horn || 'air' });
   const kept = G.manual; if (lesson.manual) G.manual = true; // the shifting lesson is always manual, and leaves the player's own choice alone
   Object.assign(G, { time: START + 120, odd: false, world: {}, seen: Object.fromEntries(['start', 'night', 'cruise', 'hitch', 'back', 'look', 'pump', 'free', 'shift'].map(k => [k, 1])) }); lowTold = { fuel: 1, truck: 1 };
-  const x = { m: {}, goOut, tossDo, get toss() { return G.toss; }, get thrown() { return patio?.busy ? 0 : thrown; }, throwBag, get hq() { return hqAt; }, get room() { return room; }, get inside() { return indoors; }, goGarage, get bay() { return bay; }, get inBay() { return inBay; }, get bayTab() { return bayTab; }, bayShow(tab, id) { bayTab = tab; bayPick = id; drawBay(); }, bayBuy(type) { bayDo('buy', { type, paint: bayPaint }); }, get trying() { return bayTry?.id || ''; }, tryOn(slot, id) { bayTab = 'parts'; goSlot(slot); tryPart(id); }, buyPart() { bayDo('part', bayTry || { id: 'racing' }); }, desk, openDesign(at) { if (bayTab !== 'design') document.querySelector('[data-tab=design]').click(); if (desk.at !== at) desk.go(at); drawBay(); }, pickThing: hqPick, buyThing: hqDo, sip, goInside, get t() { return t; }, get G() { return G; }, get cam() { return camMode; }, input, press, get side() { return side; }, get hazard() { return hazard; }, get cruise() { return cruise; }, get easy() { return G.assist === 'easy'; }, get screen() { return sheets.find(s => !$(s).hidden) || ''; }, get manual() { return !!G.manual; }, get hint() { return gearHint(); }, act, goTo, setTarget, top() { camMode = 'top'; showGear(); }, docked: null };
+  const x = { m: {}, talked: false, get cbOpen() { return !$('cbs').hidden; }, openCb() { $('cbs').hidden = false; }, get mic() { return mic.state; }, hushMic() { mic.cancel(); }, goOut, tossDo, get toss() { return G.toss; }, get thrown() { return patio?.busy ? 0 : thrown; }, throwBag, get hq() { return hqAt; }, get room() { return room; }, get inside() { return indoors; }, goGarage, get bay() { return bay; }, get inBay() { return inBay; }, get bayTab() { return bayTab; }, bayShow(tab, id) { bayTab = tab; bayPick = id; drawBay(); }, bayBuy(type) { bayDo('buy', { type, paint: bayPaint }); }, get trying() { return bayTry?.id || ''; }, tryOn(slot, id) { bayTab = 'parts'; goSlot(slot); tryPart(id); }, buyPart() { bayDo('part', bayTry || { id: 'racing' }); }, desk, openDesign(at) { if (bayTab !== 'design') document.querySelector('[data-tab=design]').click(); if (desk.at !== at) desk.go(at); drawBay(); }, pickThing: hqPick, buyThing: hqDo, sip, goInside, get t() { return t; }, get G() { return G; }, get cam() { return camMode; }, input, press, get side() { return side; }, get hazard() { return hazard; }, get cruise() { return cruise; }, get easy() { return G.assist === 'easy'; }, get screen() { return sheets.find(s => !$(s).hidden) || ''; }, get manual() { return !!G.manual; }, get hint() { return gearHint(); }, act, goTo, setTarget, top() { camMode = 'top'; showGear(); }, docked: null };
   drill = { lesson, slot: from, x, kept, at: 0, step: lesson.steps[0], won: 0 }; document.body.classList.add('practice'); lesson.begin(x); weigh(); snap = true; showGear(); show(null); begin();
 }
 function begin() { drill.x.m = {}; drill.won = 0; drill.step.set?.(drill.x); actKey = '-'; drill.key = ''; drawCoach(); }
@@ -1269,6 +1271,7 @@ function hear(m) {
   else if (m.t === 'cars') { if (playing && worldOn('traffic')) cars.hear(m.s, m.l, performance.now()); }
   else if (m.t === 'fx') { const q = mates.get(m.id); if (q && live(q) && G.silly) Snd.shot(m.fx, 0.6, q.away); }
   else if (m.t === 'drop') news(m);
+  else if (m.t === 'voice') gotVoices(m.l);
   else if (m.t === 'rent') rentPaid(m.due, m.cost);
   else if (m.t === 'goals') cheer(m.e);
   else if (m.t === 'clock') { catching = false; hearClock(m); if (!$('pause').hidden) $('pTime').textContent = `${dateText(G.time)}, ${timeText(G.time)}`; }
@@ -1322,7 +1325,7 @@ function report(keep = false) {
 function load(n, fresh) { // put a saved game, or a new one, on screen
   for (const [id, q] of mates) unmate(id, q);
   G = { ...structuredClone(BLANK), ...(n ? Saves.game(n) : fresh), ...Saves.settings() }; C = n && G.code ? Saves.company(n) : null; Cost.outfit(G); if (G.rent === null) G.rent = Cost.rentDay(G.time); Snd.setPower(G.rumble); cheers = []; boost = recharge = 0; clearTimeout(newsTimer); goalsIn = 0; since = 'week'; if (paying) clearTimeout(paying.timer); paying = null; needKey = ''; lowTold = {}; // games from before there was fuel start with a full tank
-  swipe = null; catchUp(); indoors = inBay = false; clearTimeout(bayWait?.timer); bayWait = null; doorUp = 0; hqAt = null; clearTimeout(hqWait?.timer); hqWait = null; roomTold = null; potWas = 0;
+  dropVoices(); swipe = null; catchUp(); indoors = inBay = false; clearTimeout(bayWait?.timer); bayWait = null; doorUp = 0; hqAt = null; clearTimeout(hqWait?.timer); hqWait = null; roomTold = null; potWas = 0;
   if (!G.code) for (const r of G.trailers || []) if (S.trapped(S.asParked(r))) towTrailer(r, G.trailers, []); // the map changed under it. The server does this in a shared game
   t = G.truck || S.newTruck(G.at); if (G.truck && S.trapped(t)) Object.assign(t, S.towSpot(t, G.job && goalOf(G.job), lot())); t.gear ||= 1; t.cog = 0; rolled = false; minding(); wait(null); still = 0; told = false; actKey = '-';
   online = []; missed = ''; asking = false; booking = null; roadside = false; seeing = G.at; sel = null; result = null; demo = null; before = null; settled = 0; rolling = skidding = false; shake = 0; owed = 0; snap = true; camMode = 'chase';
@@ -1464,9 +1467,52 @@ function drawCrew() {
   $('cLog').replaceChildren(...C.log.slice(0, 15).map(l => line([`${l.driver} ${l.what}`, (l.amount ? (l.amount > 0 ? '+' : '-') + money(Math.abs(l.amount)) + ', ' : '') + ago(l.at)])));
 }
 $('cb').onclick = () => { $('cbs').hidden = !$('cbs').hidden; };
-$('cbs').replaceChildren(...CB.map((w, i) => { const b = document.createElement('button'); b.textContent = w; b.onclick = () => { $('cbs').hidden = true; toast(link.send({ t: 'cb', i }) ? (online.length > 1 ? `You: ${w}` : 'Nobody else is on the road') : 'No signal'); }; return b; }));
+$('cbs').prepend(...CB.map((w, i) => { const b = document.createElement('button'); b.textContent = w; b.onclick = () => { $('cbs').hidden = true; toast(drill ? `You: ${w}` : link.send({ t: 'cb', i }) ? (online.length > 1 ? `You: ${w}` : 'Nobody else is on the road') : 'No signal'); }; return b; }));
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (playing) openPause(); Snd.sleep(); if (slot) save(); if (slot && G.code) { report(true); link.hang(); } } else if (!slot) check(); else if (G.code && !link.stopped) link.dial(); });
+
+/* ---------- voice messages on the CB (the microphone is in voice.js, the radio sound in sounds.js) ---------- */
+// inbox: messages for this driver, oldest first. onAir: the one being fetched or played. listened: heard here, in case the server has not been told yet. unsent: a recording the server did not get. micOk: the phone will not ask for the microphone now.
+let inbox = [], onAir = null, unsent = null, sending = false, micOk = false, quietTill = 0, micKey = ''; const listened = new Set(), mic = new Voice.Mic(Snd.hold, () => drawMic());
+navigator.permissions?.query({ name: 'microphone' }).then(q => { micOk = q.state === 'granted'; q.onchange = () => { micOk = q.state === 'granted'; }; }).catch(() => { /* found out by asking */ });
+function gotVoices(l) {
+  for (const v of l) if (listened.has(v.id)) link.send({ t: 'heard', id: v.id }); else if (v.id !== onAir?.id && !inbox.some(q => q.id === v.id)) { inbox.push(v); if (G.voice && !G.sound) toast(`${v.name} sent a voice message. It plays when Sound is on.`, 4500); }
+}
+function heardVoice(v) { listened.add(v.id); link.send({ t: 'heard', id: v.id }); }
+async function playVoices() { // every frame: plays the next one when nothing is in the way
+  if (onAir) { if (Snd.airing() && (!G.sound || !G.voice)) Snd.hush(); return; }
+  if (!inbox.length || !slot || !G.voice || !Snd.running() || mic.busy || nap || !link.up || performance.now() < quietTill) return;
+  const v = onAir = inbox[0], game = slot, code = G.code, mine = () => onAir === v && slot === game && G.code === code, later = ms => { onAir = null; quietTill = performance.now() + ms; };
+  let bytes, clip; try { bytes = await Net.getVoice(code, G.me, v.id); } catch { if (mine()) later(5000); return; }
+  if (!mine()) return; if (bytes) try { clip = await Snd.decode(bytes); } catch { /* a recording this phone cannot read is dropped */ }
+  if (!mine()) return; if (mic.busy || nap) return later(500);
+  if (!clip) { inbox.shift(); heardVoice(v); return later(0); }
+  const old = Date.now() + offBy - v.at > 120000; toast(`${v.name} on the CB${old ? `, ${ago(v.at)}` : ''}`, clip.duration * 1000 + 900);
+  Snd.radio(clip, all => { if (!mine()) return; if (all) { inbox.shift(); heardVoice(v); } later(all ? 900 : 1500); });
+}
+function dropVoices() { inbox = []; onAir = null; unsent = null; sending = false; listened.clear(); Snd.hush(); mic.cancel(); } // another game is opened
+async function talk() {
+  $('cbs').hidden = true; if (mic.busy || unsent || sending) return;
+  if (!Voice.can()) return toast('This phone cannot record here'); if (!G.voice && !drill) return toast('Voice messages are off. Turn them on from the pause screen.', 4000);
+  if (!drill) { if (!link.up || !C) return toast('No signal'); if (C.drivers.length < 2) return toast('Nobody else is in this company yet'); }
+  if (!micOk && Math.abs(t.v) > 0.3) return toast('Stop first. Your phone will ask to use the microphone.', 4500);
+  const game = slot, code = G.code, practice = drill; let got; try { got = await mic.record(); micOk = true; } catch (e) { if (e.name === 'Short') micOk = true; return toast(e.name === 'Short' ? 'Too short. Wait for Talk now, then talk.' : e.name === 'NotAllowedError' ? 'The microphone is blocked. Close the game, open it again and tap Allow.' : 'The microphone did not work. Try again.', 5000); }
+  if (!got || slot !== game || G.code !== code || drill !== practice) return;
+  if (practice) { let clip; try { clip = await Snd.decode(await got.blob.arrayBuffer()); } catch { /* nothing to play */ } const over = () => { if (drill === practice) practice.x.talked = true; }; if (!clip || !G.sound) return over(); setTimeout(() => { if (drill !== practice) return; toast('This is how you sound on the CB', clip.duration * 1000 + 900); Snd.radio(clip, over); }, 300); return; }
+  unsent = { ...got, key: Math.random().toString(36).slice(2, 12), code }; sendVoice();
+}
+async function sendVoice() {
+  const m = unsent; if (!m || sending) return; sending = true; drawMic(); let why = '';
+  try { await Net.sendVoice(m.code, G.me, m); } catch (e) { why = e.message || 'error'; }
+  if (unsent !== m) return; sending = false; if (!why) { unsent = null; const away = C ? C.drivers.filter(d => d.id !== G.me && !online.includes(d.id)).map(d => d.name) : []; toast(away.length ? `Sent. ${away.join(' and ')} will hear it next time.` : 'Sent', 3000); } drawMic();
+}
+function drawMic() { // the strip while recording and sending
+  const s = mic.state || (sending ? 'send' : unsent ? 'stuck' : ''), left = Math.ceil(mic.left), key = s + left; if (key === micKey) return; micKey = key;
+  $('mic').hidden = !s; document.body.classList.toggle('talking', !!s); $('mic').className = s; $('micSay').textContent = { wait: 'Get ready...', live: 'Talk now', send: 'Sending...', stuck: 'Not sent' }[s] || ''; $('micLeft').textContent = s === 'live' ? left : '';
+  $('micGo').textContent = s === 'stuck' ? 'Try again' : 'Send'; $('micGo').hidden = s === 'wait' || s === 'send'; $('micNo').hidden = s === 'send';
+}
+$('talk').onclick = talk; $('micGo').onclick = () => { if (mic.state) mic.send(); else sendVoice(); }; $('micNo').onclick = () => { if (mic.state) mic.cancel(); else { unsent = null; drawMic(); } };
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) { mic.cancel(); if (playing) openPause(); Snd.sleep(); if (slot) save(); if (slot && G.code) { report(true); link.hang(); } } else if (!slot) check(); else if (G.code && !link.stopped) link.dial(); });
 addEventListener('online', () => { if (slot) link.dial(); else check(); });
 addEventListener('pagehide', save);
 addEventListener('hashchange', () => location.reload()); // an invite opened in a tab that already has the game
@@ -1564,7 +1610,7 @@ function drawHud() {
   $('knob').style.transform = `translateX(${input.steer * ($('track').offsetWidth / 2 - 36)}px)`;
   drawMap();
   const q = [...mates.values()].filter(live).sort((a, b) => a.away - b.away)[0];
-  $('mate').hidden = !G.code; $('cb').hidden = !G.code; $('mate').classList.toggle('on', !!q && link.up);
+  $('mate').hidden = !G.code; $('cb').hidden = !G.code && drill?.lesson.id !== 'cb'; $('mate').classList.toggle('on', !!q && link.up);
   $('mate').textContent = !G.code ? '' : !link.up ? 'No signal' : q ? q.d.room ? `${q.d.name} is ${q.d.room === 'garage' ? 'in the garage' : 'at headquarters'}` : `${q.d.name}${q.asleep ? ' is napping' : ''}, ${q.away < 200 ? Math.round(q.away * 3.28) + ' ft' : (q.away / 1609 * 4).toFixed(1) + ' mi'}` : 'Driving alone';
   drawActs(); drawTimer(); drawNeeds(); $('guide').hidden = false; const stop = S.inStop(t.x, t.z); if (stop && !G.seen.pump) { G.seen.pump = 1; toast('Pull up beside the pumps and stop.', 4000); }
   if (S.inBase(t.x, t.z) && !(G.seen.hq && G.seen.garage)) { toast(G.seen.hq ? 'The garage is open. Stop in the yellow box to change trucks.' : 'Home base. Stop to go inside, or stop in the yellow box to change trucks.', 5000); G.seen.hq = G.seen.garage = 1; } { const p = Hq.pot(base(), G.time), now = !p ? 0 : p.left ? 1 : 2; if (now === 2 && potWas === 1) toast('The chili is ready at headquarters.', 4500); potWas = now; }
@@ -1721,7 +1767,7 @@ function loop(now) {
   else if (!playing && ((!slot && !drill) || !$('setup').hidden)) scenic(); else { if (drill && !drill.over && t.solo && camMode === 'top') camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * -0.13, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset(); // hitching in a lesson: keep the cab out from under the card
     render(undrawn, playing ? between(owed * 60) : t); }
   if (drill) teach(undrawn);
-  report(); sounds(undrawn); undrawn = 0;
+  report(); sounds(undrawn); playVoices(); drawMic(); undrawn = 0;
 }
 await Promise.race([Promise.all(['600 20px Overpass', '900 20px Overpass'].map(f => document.fonts.load(f))).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
 resize(); showNear = buildWorld(scene, S, words); props = new Props(scene, S, { picture: labelTexture, spark, posts: showNear.posts, glow: sky.glow, clang: away => Snd.shot('clang', 0.4, away), beep: away => Snd.shot('beep', 0.35, away) }); buildDepots(); buildDoor(); sky.glow.push(n => { showNear.windows.emissiveIntensity = n * 0.95; }, () => inside.mirror.color.copy(sky.u.low.value).multiplyScalar(0.85));
@@ -1731,5 +1777,5 @@ resize(); showNear = buildWorld(scene, S, words); props = new Props(scene, S, { 
   if (code.length === 8) arrive(code); else if (Saves.game(again)) { play(again); if (G.job) openPause(); } else goHome();
 }
 if (window.TAMARACK_PREVIEW) { $('clock').style.pointerEvents = 'auto'; $('clock').onclick = () => { G.time += 60; }; $('clock').addEventListener('touchstart', () => { G.time += 60; }); } // only in the private preview: tap the clock to skip an hour
-window.rig = { get props() { return props; }, Gears, lever, settle() { settledAt = -9; }, Parts: { PARTS, SLOTS, partsIn, COLORS }, makeRig, Fleet, goGarage, dress, bayDo, ours, desk, goSlot, get house() { return house; }, tryPart, get trying() { return bayTry; }, get bay() { return bay; }, get inBay() { return inBay; }, get bayTruck() { return bayTruck(); }, get door() { return doorUp; }, truckOf, Hq, Toss, get patio() { return patio; }, goOut, drawPatio, tossDo, throwBag, tossGame, myToss, get seenToss() { return seenToss; }, get swipe() { return swipe; }, set offBy(v) { offBy = v; }, get offBy() { return offBy; }, base, goInside, hqPick, hqDo, get room() { return room; }, get indoors() { return indoors; }, inRoom,  get drill() { return drill; }, startLesson, openHelp, openFeatures, get newest() { return newest; }, set newest(v) { heardVersion(v); }, mine, cars, storm, Wx, seed, get air() { return air; }, get wx() { return wx; }, set tryWx(v) { tryWx = v; airAt = -1; }, blinkBy, get side() { return side; }, get hazard() { return hazard; }, get own() { return own; }, worldOn, setWorld, weird, wearing, openWeird, fire, get boost() { return boost; }, Cost, Goal, book, openGoals, soloGoals, cheer, get cheers() { return cheers; }, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, get cruise() { return cruise; }, setCruise, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, get inside() { return inside; }, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
+window.rig = { mic, talk, get inbox() { return inbox; }, get onAir() { return onAir; }, get unsent() { return unsent; }, get micOk() { return micOk; }, set micOk(v) { micOk = v; }, get props() { return props; }, Gears, lever, settle() { settledAt = -9; }, Parts: { PARTS, SLOTS, partsIn, COLORS }, makeRig, Fleet, goGarage, dress, bayDo, ours, desk, goSlot, get house() { return house; }, tryPart, get trying() { return bayTry; }, get bay() { return bay; }, get inBay() { return inBay; }, get bayTruck() { return bayTruck(); }, get door() { return doorUp; }, truckOf, Hq, Toss, get patio() { return patio; }, goOut, drawPatio, tossDo, throwBag, tossGame, myToss, get seenToss() { return seenToss; }, get swipe() { return swipe; }, set offBy(v) { offBy = v; }, get offBy() { return offBy; }, base, goInside, hqPick, hqDo, get room() { return room; }, get indoors() { return indoors; }, inRoom,  get drill() { return drill; }, startLesson, openHelp, openFeatures, get newest() { return newest; }, set newest(v) { heardVersion(v); }, mine, cars, storm, Wx, seed, get air() { return air; }, get wx() { return wx; }, set tryWx(v) { tryWx = v; airAt = -1; }, blinkBy, get side() { return side; }, get hazard() { return hazard; }, get own() { return own; }, worldOn, setWorld, weird, wearing, openWeird, fire, get boost() { return boost; }, Cost, Goal, book, openGoals, soloGoals, cheer, get cheers() { return cheers; }, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, get cruise() { return cruise; }, setCruise, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, get inside() { return inside; }, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
 requestAnimationFrame(loop);
