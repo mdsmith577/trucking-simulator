@@ -45,11 +45,12 @@ export const LESSONS = [
       { say: 'Pull ahead a little, then stop', tip: 'Now the trailer follows you.', point: '#gas', set: x => { x.m.x = x.t.x; x.m.z = x.t.z; }, done: x => Math.hypot(x.t.x - x.m.x, x.t.z - x.m.z) > 5 && still(x) },
       { say: 'Tap Unhitch to leave it here', tip: 'You can do this anywhere you stop. Parked trailers show on your map.', point: '#acts [data-do=unhitch]', allow: ['unhitch'], done: x => x.t.solo, skip: x => { x.t.v = 0; x.act('unhitch'); } },
     ] },
-  { id: 'loads', name: 'Map and picking loads', about: 'Find a load anywhere on the map and get directions to it.',
+  { id: 'loads', name: 'Map and picking loads', about: 'Find the nearest gas station or depot, then pick a load anywhere on the map.',
     begin: x => put(x, { ...S.newTruck('home'), solo: false }),
     steps: [
       { say: 'Tap the small map', tip: 'It opens the full map. You can do this while driving, too.', point: '#map', done: x => x.screen === 'atlas' || x.screen === 'board' },
-      { say: 'Tap a green circle, then See loads', tip: 'Green circles are depots, black squares are truck stops. Drag to move, pinch to zoom.', done: x => x.screen === 'board' },
+      { say: x => x.screen !== 'atlas' ? 'Open the map again' : x.seek === 'pump' ? 'Tap the gas station on top' : 'Tap Gas stations', tip: x => x.seek === 'pump' && x.screen === 'atlas' ? 'The nearest is first, by road. Go here would lead you to it.' : 'Every kind of place has a button. It shows only those, nearest first.', point: x => x.screen !== 'atlas' ? '#map' : x.seek === 'pump' ? '#aRows button' : '#aKinds [data-kind=pump]', done: x => x.screen === 'atlas' && x.seek === 'pump' && x.picked === 'pump', skip: x => x.lookFor('pump') },
+      { say: x => x.screen !== 'atlas' ? 'Open the map again' : 'Tap Depots, pick one, then See loads', tip: 'Or tap All, then any green circle. Drag to move, pinch to zoom.', point: x => x.screen !== 'atlas' ? '#map' : x.seek === 'depot' ? '' : '#aKinds [data-kind=depot]', done: x => x.screen === 'board' },
       { say: 'Tap any load to take it or hold it', tip: 'Each one shows its pay, how far it goes, and anything special about it. Scroll to see them all.', done: x => x.G.job || x.G.hold },
     ], end: x => x.G.job ? 'The sign at the top now leads to your delivery. On the real job you would follow it and back into the bay.' : 'The sign at the top now leads to your pickup. Stop in that yard and tap Pick up.' },
   { id: 'needs', name: 'Fuel, repairs, food and naps', about: 'Fill up, fix the truck, eat something and take a nap.',
@@ -141,6 +142,7 @@ export const FEATURES = [
   ] },
   { name: 'Getting around', items: [
     { name: 'The map', text: 'Princeton, IL at half scale, Hennepin and the Tamarack Loop. Timber Ridge has its real streets, homes, driveways, pools and woods. Tap any road, depot or trailer for directions.', pic: 'map', lesson: 'loads', covers: ['#map', 'screen:atlas'] },
+    { name: 'Nearest places', text: 'On the full map, tap Gas stations, Depots, Corn places, Headquarters, Parked trailers or Teammates. The map shows only those, with a list that puts the nearest by road first. Tap one to see it, then Go here.', pic: 'nearest', lesson: 'loads', covers: ['find:pump', 'find:depot', 'find:corn', 'find:hq', 'find:trailer', 'find:mate'] },
     { name: 'Free driving', text: 'No load? No arrow either. Just drive.', lesson: null, covers: [] },
   ] },
   { name: 'The world', items: [
