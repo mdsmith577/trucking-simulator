@@ -3,6 +3,7 @@
 import * as S from './sim.js';
 import * as Cost from './costs.js';
 import { makeLoad } from './loads.js';
+import { about } from './trucks.js';
 
 /* ---------- lessons ---------- */
 // A lesson is a practice drive in steps. x is what main.js shows of the game: { t, G, cam, input, press, side, hazard, cruise, screen, easy, act, goTo, setTarget, docked, m }. m is empty at the start of each step.
@@ -72,6 +73,16 @@ export const LESSONS = [
       { say: x => x.screen === 'patio' ? 'Tap Play the moose' : 'Go out to the patio', tip: 'In a shared company you can also play a teammate, or 2 against 2.', point: x => x.screen === 'patio' ? '#ptActs .go' : x.hq === 'cornhole' ? '#hqActs .go' : '[data-thing=cornhole]', done: x => x.screen === 'patio' && !!x.toss, skip: x => { if (x.screen !== 'patio') x.goOut(); x.tossDo({ do: 'moose', level: 'easy' }); } },
       { say: 'Swipe up to throw a bag', tip: 'Speed sets how far, direction sets the aim. Straight up with a quick flick is just right. 1 for the board, 3 for the hole.', done: x => x.thrown > 0, skip: x => {} },
     ], end: () => 'First to 21 wins, and points cancel out each round. Later you can add a trophy wall, a TV and a kitchen for chili that feeds four.' },
+  { id: 'garage', name: 'The garage', about: 'Pull in, look a truck over from every side, and buy one with practice money.',
+    begin: x => { const s = S.BASE, p = S.toWorld(s, S.MARK.x - 17, 51.5), h = S.wrap(s.h + Math.PI / 2); x.G.money = 70000; put(x, { x: p.x, z: p.z, h, th: h, solo: false }); },
+    steps: [
+      { say: 'Roll ahead into the yellow box and stop', tip: 'It is in front of the garage at the headquarters. A trailer can stay on.', point: '#gas', allow: ['garage'], done: x => S.atGarage(x.t) && still(x), skip: x => { put(x, S.toWorld(S.BASE, S.MARK.x - 2.5, 51.5)); } },
+      { say: 'Tap Pull into the garage', tip: 'It shows whenever the cab is stopped in the box.', point: '#acts [data-do=garage]', allow: ['garage'], done: x => x.inBay, skip: x => { x.t.v = 0; x.goGarage(); } },
+      { say: 'Drag the truck to turn it', tip: 'Look inside puts you in the seat.', done: x => x.bay?.turned },
+      { say: 'Tap For sale, then pick a truck', tip: 'Each one looks and drives a little differently. Try a color, too. Looking is free.', point: x => x.bayTab === 'sale' ? null : '[data-tab=sale]', done: x => { if (x.bayTab !== 'sale') return false; x.m.saw ||= x.bay.type; return x.bay.type !== x.m.saw; }, skip: x => x.bayShow('sale', 'flat') },
+      { say: 'Tap Buy', tip: 'Real trucks come out of the company bank and belong to everyone in the company.', point: '#gaActs .go', done: x => x.G.fleet?.length > 0, skip: x => x.bayBuy('flat') },
+      { say: 'Tap Drive out', tip: 'Your first truck stays in the garage. You can switch back any time.', point: '#gaOut', done: x => !x.screen },
+    ], end: x => `That was a ${about(x.G.type).name}. Each truck keeps its own fuel, repairs and paint, and sells for half of what it cost.` },
 ];
 function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
 export const lessonOf = id => LESSONS.find(l => l.id === id);
@@ -104,6 +115,8 @@ export const FEATURES = [
     { name: 'Traffic and stoplights', text: 'Cars, rush hour and six stoplights. It pays 5% more, and hitting a car or running a red costs you. Your own switch turns it off.', pic: 'traffic', lesson: null, covers: ['world:traffic', 'screen:ask'] },
   ] },
   { name: 'Truck and driver', items: [
+    { name: 'Six kinds of truck', text: 'A long nose, a sloped nose, a flat front, a day cab and a big sleeper, next to the one you start with. Each has its own look, its own seat and dash, and small differences in how it drives.', pic: 'trucks', lesson: 'garage', covers: [] },
+    { name: 'The garage', text: 'At the headquarters. Stop in the yellow box, turn a truck by dragging, sit inside, pick a color and buy it. Trucks belong to the whole company, and each keeps its own fuel, repairs and paint.', pic: 'garage', lesson: 'garage', covers: ['screen:garage'] },
     { name: 'Truck stops', text: 'Four of them, with fuel, repairs, a snack or a hot meal.', pic: 'stop', lesson: 'needs', covers: ['screen:stop', '#pumpGo'] },
     { name: 'Naps', text: 'Ten seconds in the sleeper for better pickup and brakes. A teammate can honk you awake.', lesson: 'needs', covers: ['screen:nap', '#napGo'] },
     { name: 'Headquarters', text: 'Your own lodge on US 34. Go inside, look around, nap on the couch, and buy a coffee maker, a trophy wall, a TV and a kitchen for slow-cooked chili. Teammates inside show up in the room.', pic: 'hq', lesson: 'hq', covers: ['screen:hq', '#hqGo'] },
@@ -120,7 +133,7 @@ export const FEATURES = [
   { name: 'Goals and extras', items: [
     { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },
     { name: 'Weird stuff', text: 'Twelve silly secrets to win by delivering. We are not saying what they are.', lesson: null, covers: ['screen:weird', '#weirdOpen', '#odd', '#boost'] },
-    { name: 'Practice lessons', text: 'Six short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
+    { name: 'Practice lessons', text: 'Seven short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
   ] },
 ];
 export const PLAIN = ['screen:pause', '#menu', '#resume', '#version', '#again']; // nothing to explain

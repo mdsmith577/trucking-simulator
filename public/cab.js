@@ -1,15 +1,26 @@
 // The inside of your own cab. Only drawn in the cab view. +x is the driver's left, +z is forward.
 import * as T from './three.module.min.js';
+import { typeOf } from './trucks.js';
+import { spotsOf } from './rigs.js';
 export const EYE = [0.5, 2.98, 3.3];
 const DIALS = { mph: { x: 128, max: 100, step: 20 }, rpm: { x: 492, max: 25, step: 5 } }, SMALL = { fuel: { y: 44, name: 'fuel', ends: ['E', 'F'] }, truck: { y: 126, name: 'truck', ends: ['0', '100'] } }, W = 620, H = 236, SWEEP = 2.2, BW = 0.62 * 620 / 512, BH = BW * H / W; // needles swing this far each side of straight up
-export function makeCab(parent, paint, { mat, box, labelTexture }) {
-  const g = new T.Group(); g.visible = false; parent.add(g);
-  const M = { dash: mat(0x4a4440), dark: mat(0x2b2a2b), trim: mat(0x8a6a48), cloth: mat(0xb9ad98), seat: mat(0x6e4a3a), chrome: mat(0xcfd6da), white: mat(0xf4f1e6), sky: new T.MeshBasicMaterial({ color: 0xb4ccd4 }), red: new T.MeshBasicMaterial({ color: 0xff5a36 }) };
+// Each truck type sits somewhere else and has its own colors and its own things on the dash. post: a bar down the middle of the windshield. window: one behind the seats. Everything else is the same, so the gauges are always in the same place.
+const STYLES = {
+  tamarack: { dash: 0x4a4440, trim: 0x8a6a48, cloth: 0xb9ad98, seat: 0x6e4a3a },
+  stubby: { dash: 0x55595c, trim: 0x2f3335, cloth: 0xa3a8a6, seat: 0x3b3f42, window: true },
+  flat: { dash: 0x5a4632, trim: 0xb98b3c, cloth: 0xc9b487, seat: 0x7a5a2c, post: true },
+  slope: { dash: 0x3c4650, trim: 0x8fa3b3, cloth: 0xc3ccd2, seat: 0x3f5468 },
+  sleeper: { dash: 0x6b665f, trim: 0xb99a72, cloth: 0xe0dacd, seat: 0x9a7f5f },
+  long: { dash: 0x3a1f1c, trim: 0x9a5a2c, cloth: 0x8e3a32, seat: 0x5a1f1c, post: true },
+};
+export function makeCab(parent, paint, { mat, box, labelTexture }, type) {
+  const id = typeOf(type), K = STYLES[id], [up, on] = spotsOf(id).seat, g = new T.Group(); g.visible = false; g.position.set(0, up, on); parent.add(g);
+  const M = { dash: mat(K.dash), dark: mat(0x2b2a2b), trim: mat(K.trim), cloth: mat(K.cloth), seat: mat(K.seat), chrome: mat(0xcfd6da), white: mat(0xf4f1e6), sky: new T.MeshBasicMaterial({ color: 0xb4ccd4 }), red: new T.MeshBasicMaterial({ color: 0xff5a36 }) };
   const b = (w, h, d, m, x, y, z, p = g) => { const o = box(w, h, d, m, x, y, z, p, false); o.receiveShadow = false; return o; };
   const tube = (r1, r2, h, n, m, x, y, z, p = g) => { const o = new T.Mesh(new T.CylinderGeometry(r1, r2, h, n), m); o.position.set(x, y, z); p.add(o); return o; };
 
   /* shell: floor, back wall, roof, doors with windows, windshield posts */
-  b(2.3, 0.1, 2.3, M.dark, 0, 1.35, 3.6); b(2.3, 2.1, 0.08, M.cloth, 0, 2.4, 2.55); b(2.3, 0.08, 2.15, M.cloth, 0, 3.52, 3.6);
+  b(2.3, 0.1, 2.3, M.dark, 0, 1.35, 3.6); if (K.window) { b(2.3, 1.2, 0.08, M.cloth, 0, 1.95, 2.55); b(2.3, 0.3, 0.08, M.cloth, 0, 3.3, 2.55); for (const s of [-1, 1]) b(0.3, 0.6, 0.08, M.cloth, s, 2.85, 2.55); } else b(2.3, 2.1, 0.08, M.cloth, 0, 2.4, 2.55); b(2.3, 0.08, 2.15, M.cloth, 0, 3.52, 3.6);
   for (const s of [-1, 1]) {
     b(0.07, 1.15, 2.1, paint, 1.14 * s, 1.95, 3.6); b(0.1, 0.09, 2.1, M.dark, 1.12 * s, 2.54, 3.6); b(0.12, 0.1, 0.7, M.trim, 1.06 * s, 2.3, 3.5); // door, sill, arm rest
     b(0.08, 1.05, 0.6, M.cloth, 1.13 * s, 3.05, 2.85); b(0.07, 0.12, 1.6, M.cloth, 1.12 * s, 3.44, 3.9);
@@ -22,6 +33,14 @@ export function makeCab(parent, paint, { mat, box, labelTexture }) {
   /* dashboard */
   b(2.22, 0.5, 0.5, M.dash, 0, 2.2, 4.52); b(2.22, 0.05, 0.62, M.dark, 0, 2.47, 4.48); b(2.2, 0.07, 0.03, M.trim, 0, 2.38, 4.25); b(0.5, 0.42, 0.3, M.dash, -0.12, 2.15, 4.2);
   for (const x of [-0.24, 0]) b(0.17, 0.09, 0.02, M.dark, x, 2.26, 4.04); for (let i = 0; i < 4; i++) tube(0.02, 0.02, 0.03, 8, M.chrome, -0.27 + i * 0.1, 2.14, 4.04).rotation.x = Math.PI / 2;
+
+  /* what only this type has */
+  if (K.post) { const p = b(0.05, 1.02, 0.05, M.dark, 0, 3.0, 4.68); p.rotation.x = -0.12; }
+  if (id === 'long') { b(2.2, 0.13, 0.02, M.trim, 0, 2.3, 4.255); for (let i = 0; i < 4; i++) { tube(0.055, 0.055, 0.02, 14, M.chrome, -0.5 - i * 0.14, 2.3, 4.235).rotation.x = Math.PI / 2; tube(0.043, 0.043, 0.024, 14, M.white, -0.5 - i * 0.14, 2.3, 4.233).rotation.x = Math.PI / 2; b(0.006, 0.034, 0.006, M.red, -0.5 - i * 0.14, 2.312, 4.218); } for (const s of [-1, 1]) b(0.02, 0.1, 0.02, M.chrome, 0.9 * s, 3.34, 4.4); }
+  if (id === 'flat') { b(0.62, 0.62, 1.7, M.trim, 0, 1.7, 3.5); b(0.64, 0.04, 1.72, M.dark, 0, 2.02, 3.5); b(0.3, 0.05, 0.22, M.white, -0.02, 2.06, 3.7); tube(0.016, 0.016, 0.5, 8, M.chrome, 0.14, 2.25, 3.62); tube(0.04, 0.04, 0.06, 10, M.dark, 0.14, 2.52, 3.62); } // the engine is under this box
+  if (id === 'stubby') { b(0.26, 0.02, 0.34, M.trim, -0.72, 2.51, 4.44).rotation.x = -0.12; b(0.22, 0.012, 0.3, M.white, -0.72, 2.525, 4.44).rotation.x = -0.12; for (let i = 0; i < 4; i++) b(0.16, 0.006, 0.012, M.dash, -0.72, 2.536 - i * 0.004, 4.53 - i * 0.05); } // a clipboard
+  if (id === 'slope' || id === 'sleeper') { const s = b(0.5, 0.26, 0.05, M.dark, -0.68, 2.66, 4.42); s.rotation.y = 0.35; const q = new T.Mesh(new T.PlaneGeometry(0.44, 0.21), new T.MeshBasicMaterial({ map: labelTexture(220, 104, x => { x.fillStyle = '#1d3a4a'; x.fillRect(0, 0, 220, 104); x.strokeStyle = '#8fd0b0'; x.lineWidth = 9; x.beginPath(); x.moveTo(20, 96); x.lineTo(70, 60); x.lineTo(118, 66); x.lineTo(196, 14); x.stroke(); x.fillStyle = '#ffb52e'; x.beginPath(); x.arc(118, 66, 10, 0, 7); x.fill(); }) })); q.position.set(-0.671, 2.66, 4.394); q.rotation.y = Math.PI + 0.35; g.add(q); } // a screen
+  if (id === 'sleeper') { for (const s of [-1, 1]) b(0.5, 0.34, 0.02, M.trim, 0.62 * s, 3.2, 2.6); b(0.62, 1.3, 0.02, M.dark, 0, 2.2, 2.595); b(0.03, 1.3, 0.03, M.trim, 0.3, 2.2, 2.6); } // cupboards and the way to the bed
 
   /* gauges: a painted face, with needles that move and a small screen for the miles */
   const face = labelTexture(W, H, x => {
@@ -76,7 +95,7 @@ export function makeCab(parent, paint, { mat, box, labelTexture }) {
   /* motion: the toys hang on springs and feel the truck speed up, brake and turn */
   const spring = () => ({ a: 0, v: 0 }), sway = { nod: spring(), tilt: spring(), dx: spring(), dz: spring() }; let was = null;
   const pull = (s, force, stiff, damp, dt) => { s.v += (force - stiff * s.a - damp * s.v) * dt; s.a = Math.max(-0.9, Math.min(0.9, s.a + s.v * dt)); };
-  return { group: g, mirror: M.sky, wheel, needles, head, dice, wipers, arrows, get miles() { return shown; },
+  return { group: g, eye: [EYE[0], EYE[1] + up, EYE[2] + on], remove() { parent.remove(g); g.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== paint) { o.material.map?.dispose(); o.material.dispose(); } }); }, mirror: M.sky, wheel, needles, head, dice, wipers, arrows, get miles() { return shown; },
     move(p, rpm, miles, dt, fuel = 100, shape = 100, { rain = 0, left = false, right = false } = {}) { // p is where the truck is drawn. fuel and shape: percent. rain: how fast the wipers go, 0 to stop them. left, right: a blinker is lit
       if (rain > 0 || wipe > 0) { wipe += dt * (0.45 + rain * 0.45); if (wipe >= 1) wipe = rain > 0 ? wipe % 1 : 0; } for (const o of wipers) o.rotation.z = -1.42 + (1 - Math.cos(wipe * Math.PI * 2)) * 0.82; // a sweep is always finished
       arrows[0].set(left ? 0x3dff7c : 0x1d3326); arrows[1].set(right ? 0x3dff7c : 0x1d3326);

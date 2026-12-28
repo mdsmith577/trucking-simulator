@@ -7,7 +7,8 @@ import { advance, carry, quitting, tallyUp, today } from '../public/goals.js';
 import { FOOD, buy, eat, outfit, rentDay, rentDue, rescue, slept } from '../public/costs.js';
 import { ROOMS, act, clean as cleanHq, fresh as freshHq, owns } from '../public/hq.js';
 import { clean, fit, UNLOCKS, win } from '../public/unlocks.js';
-import { ALL as DEPOTS, PLACES, asParked, inYard, parkSpot, toWorld } from '../public/sim.js';
+import * as Fleet from '../public/fleet.js';
+import { ALL as DEPOTS, PLACES, asParked, inBase, inYard, parkSpot, toWorld } from '../public/sim.js';
 import { fine, known, wants } from '../public/living.js';
 import * as Toss from '../public/toss.js';
 import { STEP, Traffic } from '../public/traffic.js';
@@ -74,7 +75,7 @@ export class Company extends DurableObject {
     this.c = { code, name: text(b.company, 22, 'Two Brothers Freight'), money: whole(old.money, 0, 1e7), runs: whole(old.runs, 0, 1e5), perfect: whole(old.perfect, 0, 1e5), n: 0, drivers: [], offers: {}, log: [], clock: { m: Math.max(START, whole(old.time, 0, 1e8)), at: null, seen: Date.now() }, wx: whole(old.wx, 0, 2e9) || newSeed() }; // wx: what all the weather follows from, see weather.js
     this.boards();
     this.c.rent = rentDay(this.c.clock.m); const me = this.hire(b); me.solo = !!old.cab; me.hits = whole(old.hits, 0, 1e6); me.reds = whole(old.reds, 0, 1e6);
-    Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home', odo: whole(old.odo, 0, 1e10), knocks: whole(old.knocks, 0, 1e10) }); for (const k of ['dry', 'breaks']) if (Number.isFinite(old[k])) me[k] = whole(old[k], 0, 1e11); else delete me[k]; for (const k of ['fed', 'rested']) me[k] = Math.min(whole(old[k], 0, 1e11), slept(me)); outfit(me); // the solo truck comes along as it is
+    Object.assign(me, { runs: this.c.runs, perfect: this.c.perfect, at: SITES.includes(old.at) ? old.at : 'home', odo: whole(old.odo, 0, 1e10), knocks: whole(old.knocks, 0, 1e10) }); Fleet.carry(this.c, me, old, text, paint); for (const k of ['dry', 'breaks']) if (Number.isFinite(old[k])) me[k] = whole(old[k], 0, 1e11); else delete me[k]; for (const k of ['fed', 'rested']) me[k] = Math.min(whole(old[k], 0, 1e11), slept(me)); outfit(me); // the solo truck comes along as it is
     carry(me, this.c, old); this.c.hq = cleanHq(old.hq, this.c.clock.m); this.c.weird = clean(old.weird); me.weird = fit(old.wear, this.c.weird); this.goals();
     this.note(me.name, 'started the company');
     await this.save();
@@ -104,7 +105,7 @@ export class Company extends DurableObject {
     const d = this.c.drivers.find(q => q.id === b.id);
     if (d) {
       this.c.hired = this.lastId(); this.c.past = (this.c.past || 0) + (d.odo || 0);
-      quitting(this.c, d); Toss.quitToss(this.c, d.id); this.letGo(d); this.c.drivers = this.c.drivers.filter(q => q !== d); this.note(d.name, 'quit the company'); await this.save();
+      quitting(this.c, d); Fleet.home(this.c, d); Toss.quitToss(this.c, d.id); this.letGo(d); this.c.drivers = this.c.drivers.filter(q => q !== d); this.note(d.name, 'quit the company'); await this.save();
       for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.id === d.id) { w.serializeAttachment({ id: d.id, gone: true }); try { w.close(4004, 'Quit'); } catch { /* closed */ } }
       this.tellAll(); this.tend();
     }
@@ -245,6 +246,10 @@ export class Company extends DurableObject {
     } else if (m.t === 'hq') { // something done at the headquarters: bought, cooked, eaten, or the TV. The rules and prices are in hq.js
       miles(); const out = act(this.c.hq ||= freshHq(), d, m, this.minutes(), this.c.money); if (!out) return no(m.do === 'bowl' ? 'The pot is empty.' : 'That did not work. Someone may have been faster.');
       this.c.money -= out.cost; if (out.log) this.note(d.name, out.log, -out.cost); await this.save(); this.tellAll();
+    } else if (m.t === 'fleet') { // a truck bought, sold, switched or painted at the garage. The rules and prices are in fleet.js
+      miles(); const on = this.online(), away = id => { const o = this.c.drivers.find(q => q.id === id); return !o || (!on.includes(id) && !o.job); }; if (!d.pos || !inBase(d.pos[0], d.pos[1])) return no('Pull up to the garage first.');
+      const out = Fleet.act(this.c, d, m, this.c.money, { away, people: this.c.drivers }); if (!out) return no('That did not work. Someone may have been faster.');
+      this.c.money -= out.cost; if (out.log) this.note(d.name, out.log, -out.cost, out.cost < 0 ? { prize: true } : {}); await this.save(); this.tellAll(); // prize: money in, but not a delivery
     } else if (m.t === 'room') { d.room = ROOMS.includes(m.at) && (m.at !== 'patio' || owns(this.c.hq, 'cornhole')) ? m.at : null; Toss.attend(this.c, this.outside(), Date.now()); await this.save(); this.tellAll(); this.tend(); // where in the headquarters this driver is, or null outside
     } else if (m.t === 'toss') { // cornhole: starting, joining, throwing, and what to do when someone is gone
       const g = this.c.toss, was = !!g?.over; if (!Toss.ask(this.c, d.id, m, this.outside(), Date.now())) return ['moose', 'open', 'join'].includes(m.do) ? no('Someone was faster. Try again.') : state();

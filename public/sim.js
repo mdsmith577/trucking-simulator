@@ -41,8 +41,11 @@ export const PUMPS = [
 ];
 export const PUMP_LANES = [36.5, 51.5];
 // The headquarters: a lot of its own with four pull-through parking places, two in each lane. No loads and no pumps, so it is in neither list above. The rules for it are in hq.js, the inside in room.js.
-export const BASE = { id: 'hq', name: 'Headquarters', place: 'US 34', x: TOWN.x + 308, z: TOWN.z - 701, h: Math.PI, color: 0x2f5d50, w: 58, d: 84, boxes: [[-5, 5, 42.6, 45.4], [-0.9, 0.9, 10.6, 12.4], [-34, 34, 63, 80], [37, 50, 64, 76]] }; // the island, the sign, the building and the patio
+export const BASE = { id: 'hq', name: 'Headquarters', place: 'US 34', x: TOWN.x + 308, z: TOWN.z - 701, h: Math.PI, color: 0x2f5d50, w: 58, d: 90, boxes: [[-5, 5, 42.6, 45.4], [-0.9, 0.9, 10.6, 12.4], [-34, 10, 63, 80], [9.7, 34.3, 63, 86.8], [37, 50, 64, 76]] }; // the island, the sign, the lodge, the garage and the patio
 export const PARK = PUMP_LANES.flatMap(z => [-13, 13].map(x => ({ x, z }))); // the middle of each parking place
+export const DOOR = { x: 28, z: 63.4 }, MARK = { x: 28, z: 55.2, w: 7, d: 14 }; // the garage door that opens, and the painted box in front of it
+// Is the middle of the cab in the painted box? Pulling through with a trailer or nosing in with just the cab both work.
+export function atGarage(t) { const x = t.x + Math.sin(t.h) * 2.5, z = t.z + Math.cos(t.h) * 2.5; if (!inBase(x, z)) return false; const p = toLocal(BASE, x, z); return Math.abs(p.x - MARK.x) < MARK.w / 2 + 1 && Math.abs(p.z - MARK.z) < MARK.d / 2 + 0.8; }
 export const BAYS = [-18, -6, 6, 18];
 // Where a trailer can be left: the four bays, then the painted spots on both sides of the building. back: where its rear end belongs.
 export const SPOT = 4, PLACES = [...BAYS.map(x => ({ x, back: DOCK_Z })), { x: 36, back: 82 }, { x: -36, back: 82 }];
@@ -174,12 +177,12 @@ export function wheelAngle(t, thumb, easy, hook = null) {
 // Moves the truck by dt seconds. Returns { hit, speed, jack } when something happened.
 // How hard full gas pushes right now, and what slows a rolling truck.
 const heft = t => t.solo ? 1 : (1 - 0.25 * t.load) * (1 - 0.35 * Math.max(0, t.load - 1)); // only the extra heavy loads are over 1
-const pull = (t, speed) => (t.gear < 0 ? 1.3 : t.solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heft(t) * (t.gear < 0 ? 1 : t.perk || 1); // perk: a fed or rested driver, see costs.js
+const pull = (t, speed) => (t.gear < 0 ? 1.3 : t.solo ? Math.min(4.6, 128 / Math.max(speed, 1)) : Math.min(2.9, 42 / Math.max(speed, 1))) * heft(t) * (t.gear < 0 ? 1 : (t.perk || 1) * (t.zip || 1)); // perk: a fed or rested driver, see costs.js. zip: the truck type, see trucks.js
 const rolling = speed => 0.35 + 0.0009 * speed * speed;
 // The gas cruise control needs to hold a speed. Zero when the truck is over it, so it coasts back down.
 export const cruiseGas = (t, set) => { const v = Math.abs(t.v); return v > set + 0.01 ? 0 : clamp(rolling(v) / pull(t, v) + (set - v) * 1.2, 0, 1); };
 const ROCKET = 44, CAB_ROCKET = 54; // about 100 and 120 mph, only while boosting
-export const topSpeed = t => t.solo ? CAB_TOP : 29;
+export const topSpeed = t => t.solo ? CAB_TOP + (t.fast || 0) : 29;
 
 export function step(t, input, dt, easy, mates = [], parked = []) {
   const solo = !!t.solo, hook = solo && t.gear < 0 ? nearHitch(t, parked) : null;

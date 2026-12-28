@@ -5,7 +5,7 @@ import { buildWorld } from './world.js';
 import * as Net from './net.js';
 import * as Snd from './sounds.js';
 import { Skids } from './skids.js';
-import { EYE, makeCab } from './cab.js';
+import { makeCab } from './cab.js';
 import * as Saves from './saves.js';
 import { Sky } from './sky.js';
 import { START, dateText, lightsOn, timeText } from './clock.js';
@@ -24,13 +24,17 @@ import { Room, THINGS } from './room.js';
 import { Patio } from './patio.js';
 import * as Toss from './toss.js';
 import { FEATURES, LESSONS, lessonOf } from './help.js';
+import { FIRST, PAINT, PAINTS, SALE, about as truckOf, trait, typeOf } from './trucks.js';
+import * as Fleet from './fleet.js';
+import { Body, fixedMat, lampMat, spotsOf } from './rigs.js';
+import { Garage } from './garage.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
 
 /* ---------- the game being played. The three saved games are kept in saves.js ---------- */
-const PAINT = ['#c8322b', '#1f5fa8', '#e8a317', '#2c7a4b', '#26292e', '#7a3f8f'];
-const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, silly: true, odd: true, saver: false, rumble: 2, learned: {}, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null, hold: null, spot: null, time: START, knocks: 0, dry: null, breaks: null, rent: null, fed: 0, rested: 0, earned: null, tally: null, badges: null, mark: null, goals: null, weird: null, wear: [], world: {}, hits: 0, reds: 0, wx: 0, hq: null, toss: null }; // knocks, dry, breaks: fuel and wear, see costs.js. rent: the last day it was paid in a solo game. The server owns dry, breaks, rent and fed in a shared one. fed, rested: how long food and a nap last, see costs.js. earned, tally, badges, mark, goals: a solo game's goals, see goals.js. weird: its unlocks, see unlocks.js. wear: the ones this driver has on. odd: the switch for all of them. world: the Living world switches, shared by the three games, see living.js: true, false, or missing until this driver was asked. hits, reds: cars hit and red lights run so far
+const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', sound: true, silly: true, odd: true, saver: false, rumble: 2, learned: {}, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null, hold: null, spot: null, time: START, knocks: 0, dry: null, breaks: null, rent: null, fed: 0, rested: 0, earned: null, tally: null, badges: null, mark: null, goals: null, weird: null, wear: [], world: {}, hits: 0, reds: 0, wx: 0, hq: null, toss: null, type: FIRST, ride: null, first: null, fleet: null, bought: 0 }; // type, ride, first, fleet, bought: the truck being driven and the company's trucks in a solo game, see fleet.js. In a shared game the trucks are C.fleet.
+// knocks, dry, breaks: fuel and wear, see costs.js. rent: the last day it was paid in a solo game. The server owns dry, breaks, rent and fed in a shared one. fed, rested: how long food and a nap last, see costs.js. earned, tally, badges, mark, goals: a solo game's goals, see goals.js. weird: its unlocks, see unlocks.js. wear: the ones this driver has on. odd: the switch for all of them. world: the Living world switches, shared by the three games, see living.js: true, false, or missing until this driver was asked. hits, reds: cars hit and red lights run so far
 // hq: a solo game's headquarters, see hq.js. In a shared game it is C.hq. toss: a solo game of cornhole, see toss.js. In a shared game it is C.toss.
 // wx: what a solo game's weather follows from, see weather.js. In a shared game the server's is used.
 // // time: the game clock, in minutes. The server owns it in a shared game. hold: the next pickup in a solo game. spot: a place picked on the map, { x, z }. trailers: the parked ones in a solo game, parked: how many so far, taken: loads taken, aim: the parked trailer to head for. odo: meters driven. kit: a sound choice the server has not heard yet
@@ -112,20 +116,14 @@ function buildDepots() {
 
 /* ---------- trucks: yours and your teammates' ---------- */
 function makeRig() {
-const cab = new T.Group(), shell = new T.Group(), trailer = new T.Group(), van = new T.Group(), bin = new T.Group(), fronts = [], rollers = [], wheels = [], halo = new T.SpriteMaterial({ map: spark, color: 0xfff0c8, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false });
-scene.add(cab, trailer); trailer.add(van, bin); bin.visible = false; cab.add(shell); // shell: the parts of the cab you would see from the inside
-const paintMat = mat(PAINT[0]), tailMat = new T.MeshBasicMaterial({ color: 0x8c1d18 });
+const cab = new T.Group(), trailer = new T.Group(), van = new T.Group(), bin = new T.Group(), fronts = [], rollers = [], wheels = [], halo = new T.SpriteMaterial({ map: spark, color: 0xfff0c8, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+scene.add(cab, trailer); trailer.add(van, bin); bin.visible = false;
+const paintMat = mat(PAINT[0]), body = new Body(cab, { paint: paintMat, fixed: M.rig ||= fixedMat(), lamp: M.lamp ||= lampMat() }), shell = body.shell, glows = [], names = [], // the shape of the cab is in rigs.js. shell: the parts you would see from the inside
+  tailMat = new T.MeshBasicMaterial({ color: 0x8c1d18 });
 const wheel = (parent, x, z, wide = 0.5) => { const g = new T.Group(); g.position.set(x, 0.52, z); const r = new T.Group(); const tire = new T.Mesh(new T.CylinderGeometry(0.52, 0.52, wide, 14), M.tire); tire.rotation.z = Math.PI / 2; tire.castShadow = true; const hub = new T.Mesh(new T.CylinderGeometry(0.27, 0.27, wide + 0.04, 6), M.chrome); hub.rotation.z = Math.PI / 2; r.add(tire, hub); g.add(r); parent.add(g); rollers.push(r); wheels.push(g); return g; };
 {
   box(1.1, 0.35, 7, M.dark, 0, 0.85, 2.2, cab);
-  box(2.4, 2.3, 2, paintMat, 0, 2.35, 2.9, shell); box(2.3, 0.75, 1.7, paintMat, 0, 3.8, 2.75, shell);        // sleeper and roof cap
-  box(2.3, 1.9, 1.3, paintMat, 0, 2.15, 4.05, shell);                                                            // cab
-  const wind = box(2.1, 0.85, 0.12, M.glass, 0, 2.75, 4.74, shell, false); wind.rotation.x = -0.18;
-  for (const x of [-1.17, 1.17]) box(0.05, 0.75, 0.9, M.glass, x, 2.65, 4.1, shell, false);
-  box(1.75, 1.15, 1.5, paintMat, 0, 1.65, 5.35, cab); box(1.35, 0.95, 0.1, M.chrome, 0, 1.6, 6.12, cab, false); // hood and grille
-  box(2.4, 0.4, 0.35, M.chrome, 0, 0.72, 6.1, cab);
-  for (const x of [-0.98, 0.98]) { box(0.5, 0.45, 1.4, paintMat, x, 1.25, 5.2, cab); box(0.36, 0.26, 0.1, new T.MeshBasicMaterial({ color: 0xfffbe0 }), x, 1.3, 5.95, cab, false); const s = new T.Sprite(halo); s.position.set(x, 1.3, 6.4); cab.add(s); }
-  for (const x of [-1.24, 1.24]) { const p = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 3.2, 8), M.chrome); p.position.set(x * 0.92, 3, 1.75); p.castShadow = true; cab.add(p); const k = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 1.5, 10), M.chrome); k.rotation.x = Math.PI / 2; k.position.set(x * 0.86, 0.9, 2.9); cab.add(k); box(0.3, 0.55, 0.12, M.dark, x * 1.15, 2.7, 4.68, cab); }
+  for (const x of [-0.98, 0.98]) { const s = new T.Sprite(halo); s.position.set(x, 1.3, 6.4); cab.add(s); glows.push(s); }
   for (const x of [-1, 1]) { fronts.push(wheel(cab, x, S.WHEELBASE, 0.36)); for (const z of [-0.6, 0.55]) wheel(cab, x * 0.92, z, 0.62); }
   { const plate = new T.Mesh(new T.CylinderGeometry(0.55, 0.55, 0.14, 12), M.tire); plate.position.set(0, 1.12, 0); cab.add(plate); const pin = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.1, 10), M.chrome); pin.position.set(0, 1.17, 0); cab.add(pin); } // the hitch plate, seen when the cab is alone
   for (const x of [-0.95, 0.95]) { box(0.6, 0.7, 0.05, M.tire, x, 0.72, -1.28, cab); box(0.34, 0.16, 0.06, tailMat, x, 1.0, -1.34, cab, false); } box(2.3, 0.1, 0.1, M.dark, 0, 1.05, -1.28, cab, false);
@@ -136,9 +134,9 @@ const wheel = (parent, x, z, wide = 0.5) => { const g = new T.Group(); g.positio
   for (const x of [-0.95, 0.95]) box(0.4, 0.2, 0.06, tailMat, x, 1.05, -12.03, trailer, false);
 }
 // Blinkers, left then right: a lens and a glow at the front of the cab, at its back, halfway down the trailer and at the back of it.
-const blinks = [1, -1].map(d => {
+const fore = [], blinks = [1, -1].map(d => {
   const lens = new T.MeshBasicMaterial({ color: 0x7a4a12 }), glow = new T.SpriteMaterial({ map: spark, color: 0xff9a1a, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false }), g = [];
-  for (const [parent, x, y, z, w, l] of [[cab, 1.26, 1.32, 5.75, 0.1, 0.3], [cab, 1.18, 1, -1.34, 0.16, 0.06], [trailer, 1.31, 1.25, -5.5, 0.05, 0.3], [trailer, 1.18, 1.05, -12.04, 0.22, 0.06]]) { box(w, 0.2, l, lens, x * d, y, z, parent, false); const s = new T.Sprite(glow); s.position.set(x * d * 1.08, y, z + (z > 0 ? 0.25 : -0.2)); s.scale.setScalar(1.9); s.visible = false; parent.add(s); g.push(s); }
+  for (const [parent, x, y, z, w, l] of [[cab, 1.26, 1.32, 5.75, 0.1, 0.3], [cab, 1.18, 1, -1.34, 0.16, 0.06], [trailer, 1.31, 1.25, -5.5, 0.05, 0.3], [trailer, 1.18, 1.05, -12.04, 0.22, 0.06]]) { const b = box(w, 0.2, l, lens, x * d, y, z, parent, false), s = new T.Sprite(glow); if (!g.length) fore.push([b, s]); s.position.set(x * d * 1.08, y, z + (z > 0 ? 0.25 : -0.2)); s.scale.setScalar(1.9); s.visible = false; parent.add(s); g.push(s); }
   return { lens, g, on: false };
 });
 function blinker(left, right) { [left, right].forEach((on, i) => { const q = blinks[i]; if (q.on === on) return; q.on = on; q.lens.color.set(on ? 0xffa81f : 0x7a4a12); for (const s of q.g) s.visible = on; }); }
@@ -159,8 +157,15 @@ function fill(grain, level) { // which trailer to show, and how full of corn it 
   const h = 0.1 + level * 1.75; kernels.scale.y = h; kernels.position.y = 1.72 + h / 2; heap.scale.y = 0.15 + level * 0.5; heap.position.y = 1.72 + h + heap.scale.y / 2;
 }
 fill(false, 0);
-const doorMat = [1, -1].map(d => { const m = new T.Mesh(new T.PlaneGeometry(1.2, 0.4), new T.MeshBasicMaterial({ transparent: true })); m.position.set(1.21 * d, 1.75, 4.05); m.rotation.y = Math.PI / 2 * d; cab.add(m); return m.material; });
-function dress(color, company, truckName) {
+const doorMat = [1, -1].map(d => { const m = new T.Mesh(new T.PlaneGeometry(1.2, 0.4), new T.MeshBasicMaterial({ transparent: true })); names.push(m); m.position.set(1.21 * d, 1.75, 4.05); m.rotation.y = Math.PI / 2 * d; cab.add(m); return m.material; });
+// Changes the truck type: the shape, and everything fastened to it.
+function become(type) {
+  if (!body.set(type) && out.spots) return; const q = out.spots = spotsOf(type);
+  fronts.forEach((g, i) => { g.position.x = (i ? 1 : -1) * q.axle[0]; g.position.z = q.axle[1]; }); glows.forEach((s, i) => s.position.set((i ? 1 : -1) * q.lamp[0], q.lamp[1], q.lamp[2]));
+  [1, -1].forEach((d, i) => { const [x, y, z, w] = q.door, [bx, by, bz] = q.blink; names[i].position.set(x * d, y, z); names[i].scale.set(w / 1.2, w / 1.2, 1); fore[i][0].position.set(bx * d, by, bz); fore[i][1].position.set(bx * d * 1.08, by, bz + 0.25); });
+}
+function dress(color, company, truckName, type) {
+  become(type);
   paintMat.color.set(color);
   const side = labelTexture(1260, 250, (x, w, h) => { x.fillStyle = '#fbfaf5'; x.fillRect(0, 0, w, h); x.fillStyle = color; x.fillRect(0, h - 34, w, 34); x.fillRect(0, h - 48, w, 7); x.textAlign = 'center'; x.textBaseline = 'middle'; const n = company || 'Tamarack Haul'; fitText(x, n, w - 120, 142); x.fillText(n, w / 2, h / 2 - 12); });
   const door = labelTexture(240, 80, (x, w, h) => { x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; fitText(x, truckName, w - 10, 50); x.fillText(truckName, w / 2, h / 2 + 4); });
@@ -180,13 +185,16 @@ function doze(on) { // Zzz over the cab while the driver naps. Bigger from far a
   zs.visible = on; if (!on) return; const far = Math.max(1, camera.position.distanceTo(cab.position) / 26);
   zs.children.forEach((o, i) => { const k = (clock * 0.3 + i / 3) % 1; o.position.set((-0.6 - k * 2.6 - Math.sin(k * 9) * 0.3) * far, 4.4 + k * 4.2 * far, 3.4); o.scale.setScalar((0.8 + k * 1.3) * far); o.material.opacity = Math.min(1, k * 6, (1 - k) * 3); });
 }
-return { cab, shell, trailer, wheels, bin, zs, doze, paintMat, blinks, blinker, dress, pose, fill, trail: [], remove() { scene.remove(cab, trailer); } };
+const out = { cab, shell, trailer, wheels, bin, zs, doze, paintMat, blinks, blinker, dress, pose, fill, body, spots: null, trail: [], remove() { scene.remove(cab, trailer); } }; become(FIRST); return out;
 }
-const mine = makeRig(), inside = makeCab(mine.cab, mine.paintMat, { mat, box, labelTexture }), skids = new Skids(scene, S), weird = new Weird(scene, { S, mat, box, spark, metal: M.chrome }), cars = new Cars(scene, S, spark), storm = new Storm(scene);
+let inside = null; // your own cab from the inside, made again when the truck type changes
+function sitIn(type) { if (inside?.type === type) return; inside?.remove(); inside = makeCab(mine.cab, mine.paintMat, { mat, box, labelTexture }, type); inside.type = type; }
+const mine = makeRig(); sitIn(FIRST);
+const  skids = new Skids(scene, S), weird = new Weird(scene, { S, mat, box, spark, metal: M.chrome }), cars = new Cars(scene, S, spark), storm = new Storm(scene);
 // The company's name on the headquarters, on the porch and on the sign by the road
 const nameplate = [new T.MeshLambertMaterial(), new T.MeshLambertMaterial()];
 for (const [m, x, y, z, w, h, turn] of [[0, -10, 6.5, 61.55, 7.6, 1.5, Math.PI], [1, 0, 3.2, 11.28, 8.2, 2.6, Math.PI], [1, 0, 3.2, 11.72, 8.2, 2.6, 0]]) { const o = new T.Mesh(new T.PlaneGeometry(w, h), nameplate[m]), p = S.toWorld(S.BASE, x, z); o.position.set(p.x, y, p.z); o.rotation.y = S.BASE.h + turn; scene.add(o); }
-const dress = () => { mine.dress(G.paint, G.company, G.truckName); const name = G.company || 'Tamarack Haul'; if (nameplate.name === name) return; nameplate.name = name; nameplate.forEach((m, i) => { m.map?.dispose(); m.map = labelTexture(i ? 512 : 640, i ? 162 : 126, (g, w, h) => { g.fillStyle = '#2f5d50'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f1ece0'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, name, w - 50, i ? 74 : 72); g.fillText(name, w / 2, h * (i ? 0.42 : 0.54)); if (i) { g.font = '600 32px Overpass, Arial, sans-serif'; g.fillStyle = '#ffd98a'; g.fillText('HEADQUARTERS', w / 2, h * 0.76); } }); m.needsUpdate = true; }); };
+const dress = () => { mine.dress(G.paint, G.company, G.truckName, G.type); sitIn(typeOf(G.type)); const name = G.company || 'Tamarack Haul'; if (nameplate.name === name) return; nameplate.name = name; nameplate.forEach((m, i) => { m.map?.dispose(); m.map = labelTexture(i ? 512 : 640, i ? 162 : 126, (g, w, h) => { g.fillStyle = '#2f5d50'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f1ece0'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitText(g, name, w - 50, i ? 74 : 72); g.fillText(name, w / 2, h * (i ? 0.42 : 0.54)); if (i) { g.font = '600 32px Overpass, Arial, sans-serif'; g.fillStyle = '#ffd98a'; g.fillText('HEADQUARTERS', w / 2, h * 0.76); } }); m.needsUpdate = true; }); };
 
 /* ---------- parked trailers ---------- */
 // In a shared game the server keeps the list. A trailer left with no signal is shown until the server has it.
@@ -423,8 +431,8 @@ function toast(m, ms = 2200) { if (!$('ask').hidden) { later = [m, ms]; return; 
 const driven = m => { const q = m / 1609 * 4; return (q < 100 ? q.toFixed(1) : Math.round(q).toLocaleString('en-US')) + ' mi'; };
 const odoOf = d => d.id === G.me ? G.odo : Math.max(d.odo || 0, mates.get(d.id)?.odo || 0), companyOdo = () => C ? C.drivers.reduce((a, d) => a + odoOf(d), C.past || 0) : G.odo; // past: miles by drivers who quit
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
-const sheets = ['home', 'fresh', 'manage', 'setup', 'join', 'board', 'pause', 'crew', 'atlas', 'shop', 'lot', 'stop', 'nap', 'goals', 'weird', 'hq', 'patio', 'ask', 'offer', 'help', 'taught', 'features'];
-function show(id) { if (indoors && !INSIDE.includes(id)) { indoors = false; hqAt = null; sendRoom(null); } if (id === null && slot && unasked()) return askWorld(); if (id !== 'nap' && nap) { if (camMode !== nap.cam) { camMode = nap.cam; snap = true; } nap = null; report(true); } document.body.classList.toggle('driving', !id); for (const s of sheets) $(s).hidden = s !== id; playing = !id; $('hud').hidden = !!id; $('cbs').hidden = true; if (id) $('toast').classList.remove('on'); letGo(); before = null; if (!id) last = 0; }
+const sheets = ['home', 'fresh', 'manage', 'setup', 'join', 'board', 'pause', 'crew', 'atlas', 'shop', 'lot', 'stop', 'nap', 'goals', 'weird', 'hq', 'patio', 'garage', 'ask', 'offer', 'help', 'taught', 'features'];
+function show(id) { if (inBay && !BAY.includes(id)) { inBay = false; bay.held = false; sendRoom(null); } if (indoors && !INSIDE.includes(id)) { indoors = false; hqAt = null; sendRoom(null); } if (id === null && slot && unasked()) return askWorld(); if (id !== 'nap' && nap) { if (camMode !== nap.cam) { camMode = nap.cam; snap = true; } nap = null; report(true); } document.body.classList.toggle('driving', !id); for (const s of sheets) $(s).hidden = s !== id; playing = !id; $('hud').hidden = !!id; $('cbs').hidden = true; if (id) $('toast').classList.remove('on'); letGo(); before = null; if (!id) last = 0; }
 const nextCam = () => { const o = ['chase', 'cab', 'top']; camMode = o[(o.indexOf(camMode) + 1) % 3]; if (camMode !== 'top' && !G.seen.look) { G.seen.look = 1; toast(touch ? 'Drag the open part of the screen to look around' : 'Drag the view to look around', 4000); } };
 
 function setTarget() { const j = G.job; target.visible = !!j && j.kind !== 'corn'; if (j && j.kind !== 'corn') { const s = siteOf(j.to), { x, back } = S.PLACES[j.bay], p = S.toWorld(s, x, back - S.DOCK_Z); target.position.set(p.x, 0, p.z); target.rotation.y = s.h; } }
@@ -458,6 +466,7 @@ function act(what) { // the buttons at the bottom of the screen
     const s = S.inYard(t.x, t.z); if (!s || G.job) return;
     if (G.at !== s.id) { G.at = s.id; if (G.code) link.send({ t: 'at', id: s.id }); } t.v = 0; save(); openBoard();
   } else if (what === 'inside') { goInside();
+  } else if (what === 'garage') { goGarage();
   } else if (what === 'unhitch' && !t.solo) {
     const at = { x: t.x, z: t.z, h: t.th }; t.v = 0;
     if (G.job && leaves(G.job)) { const d = docking(); if (d.ok) return delivered(d, at); }
@@ -473,7 +482,7 @@ let actKey = '';
 function drawActs() {
   const list = [], add = (id, text, big) => list.push([id, text, big]), yard = S.inYard(t.x, t.z), stop = still > 0.4 && !waitFor && !asking, next = stop && yard && !G.job && !goalTrailer() ? held() : null, ready = next?.from === yard?.id && next;
   if (ready) add('pickup', ready.kind === 'corn' ? 'Start the corn haul' : `Pick up ${named(ready.cargo)}`, true);
-  if (stop && S.inBase(t.x, t.z)) add('inside', 'Go inside', true);
+  const at = stop && S.atGarage(t); if (at) add('garage', 'Pull into the garage', true); if (stop && S.inBase(t.x, t.z)) add('inside', 'Go inside', !at);
   const pump = stop && S.atPump(t); if (pump) add('pump', 'Fuel, repairs and food', true); else if (still > 0.4 && Cost.limping(G)) add('rescue', 'Get a rescue');
   if (t.solo) { const r = S.nearHitch(t, lot(), 3); if (r && r.id !== 'left' && Math.abs(t.v) < 0.3 && !waitFor && S.hitchState(t, r).ok) add('hitch', 'Hitch', !ready && (!!r.job || !yard)); const busy = goalTrailer(); if (stop && yard && !(busy && t.gear < 0)) add('loads', 'See loads', !busy && !list.some(q => q[2])); }
   else if (stop && !pump) { const done = G.job && leaves(G.job) && docking().ok; if (!G.job && yard) add('loads', 'See loads', !ready); add('unhitch', done ? 'Unhitch and deliver' : 'Unhitch', done); }
@@ -555,7 +564,7 @@ function tryHard() { // only in the private preview: starts a hard delivery or a
     const s = siteOf(id); G.taken++; t.solo = false; startJob({ ...makeLoad(G.at, 'plant', G.runs, 'corn'), full: id === 'plant' }); const p = S.toWorld(s, id === 'farm' ? -150 : -160, 0); Object.assign(t, S.towSpot({ ...t, x: p.x, z: p.z }, s, lot())); snap = true; save();
   }; return b; }), (() => { const b = el('button', '', 'Try: rush hour'); b.dataset.rush = 1; b.onclick = () => { // downtown at 7 on a weekday morning, headed for the stoplight at Main and Peru
     setWorld('traffic', true); const day = Math.floor(G.time / 1440) + 1; G.time = (day % 7 > 4 ? day + 7 - day % 7 : day) * 1440 + 425; t.solo = false; startJob(makeLoad(G.at, 'timber', G.runs)); Object.assign(t, { x: S.TOWN.x + 3.5, z: S.TOWN.z + 145, h: Math.PI, th: Math.PI, v: 0, steer: 0, gear: 1 }); snap = true; save();
-  }; return b; })(), (() => { const b = el('button', '', 'Try: headquarters'); b.dataset.hq = 1; b.onclick = () => { const p = S.toWorld(S.BASE, -13, S.PARK[0].z), h = S.wrap(S.BASE.h + Math.PI / 2); Object.assign(t, { x: p.x, z: p.z, h, th: h, v: 0, steer: 0, gear: 1 }); G.money = Math.max(G.money, 25000); snap = true; show(null); save(); }; return b; })(), (() => { const b = el('button', '', 'Try: cornhole'); b.dataset.toss = 1; b.onclick = () => { $('loads').querySelector('[data-hq]').onclick(); (G.hq ||= Hq.fresh()).got.cornhole ||= Date.now(); goInside(); goOut(); if (!Toss.playing(G.toss)) tossDo({ do: 'moose', level: 'easy' }); }; return b; })(), ...[['pump', 'Try: truck stop'], ['dry', 'Try: run out of gas']].map(([id, name]) => { const b = el('button', '', name); b.dataset.pump = id; b.onclick = () => {
+  }; return b; })(), (() => { const b = el('button', '', 'Try: headquarters'); b.dataset.hq = 1; b.onclick = () => { const p = S.toWorld(S.BASE, -13, S.PARK[0].z), h = S.wrap(S.BASE.h + Math.PI / 2); Object.assign(t, { x: p.x, z: p.z, h, th: h, v: 0, steer: 0, gear: 1 }); G.money = Math.max(G.money, 25000); snap = true; show(null); save(); }; return b; })(), (() => { const b = el('button', '', 'Try: garage'); b.dataset.garage = 1; b.onclick = () => { const p = S.toWorld(S.BASE, S.MARK.x - 2.5, 51.5), h = S.wrap(S.BASE.h + Math.PI / 2); Object.assign(t, { x: p.x, z: p.z, h, th: h, v: 0, steer: 0, gear: 1 }); G.money = Math.max(G.money, 250000); snap = true; show(null); if (playing) goGarage(); }; return b; })(), (() => { const b = el('button', '', 'Try: cornhole'); b.dataset.toss = 1; b.onclick = () => { $('loads').querySelector('[data-hq]').onclick(); (G.hq ||= Hq.fresh()).got.cornhole ||= Date.now(); goInside(); goOut(); if (!Toss.playing(G.toss)) tossDo({ do: 'moose', level: 'easy' }); }; return b; })(), ...[['pump', 'Try: truck stop'], ['dry', 'Try: run out of gas']].map(([id, name]) => { const b = el('button', '', name); b.dataset.pump = id; b.onclick = () => {
     const s = nearPump(), p = S.toWorld(s, -75, 0); t.solo = false; startJob(makeLoad(G.at, G.at === 'mill' ? 'home' : 'mill', G.runs)); Object.assign(t, S.towSpot({ ...t, x: p.x, z: p.z }, s, lot())); G.money = Math.max(G.money, 4000); G.dry = Math.round(G.odo + Cost.RANGE * (id === 'dry' ? 0.004 : 0.3)); G.breaks = Math.round(G.odo + G.knocks + Cost.LIFE * 0.55); snap = true; save();
   }; return b; })); return row;
 }
@@ -626,7 +635,7 @@ $('tow').onclick = () => {
   camMode = 'chase'; showGear(); snap = true; show(null); save();
 };
 
-$('paint').replaceChildren(...PAINT.map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = p; b.setAttribute('aria-label', ['Red', 'Blue', 'Gold', 'Green', 'Black', 'Purple'][i]); b.setAttribute('aria-pressed', p === G.paint); b.onclick = () => { G.paint = p; for (const q of $('paint').children) q.setAttribute('aria-pressed', q === b); dress(); }; return b; }));
+$('paint').replaceChildren(...PAINT.map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = p; b.setAttribute('aria-label', PAINTS[i]); b.setAttribute('aria-pressed', p === G.paint); b.onclick = () => { G.paint = p; for (const q of $('paint').children) q.setAttribute('aria-pressed', q === b); dress(); }; return b; }));
 
 /* ---------- sound shop ---------- */
 const sendKit = () => link.send({ t: 'kit', horn: G.horn, engine: G.engine });
@@ -643,8 +652,9 @@ function drawShop() {
     return row;
   }));
 }
-$('shopOpen').onclick = () => { wakeSound(); drawShop(); show('shop'); $('shop').scrollTop = 0; };
-$('shopBack').onclick = () => { demo = null; sample.set(false); openPause(); };
+function openShop(from) { shopFrom = from; wakeSound(); drawShop(); show('shop'); $('shop').scrollTop = 0; }
+$('shopOpen').onclick = () => openShop('pause');
+$('shopBack').onclick = () => { demo = null; sample.set(false); if (shopFrom === 'garage') { show('garage'); bayKey = ''; drawBay(); } else openPause(); };
 
 /* ---------- fuel, repairs and rescues (the prices are in costs.js) ---------- */
 const pc = v => v > 0 && v < 1 ? '1%' : Math.floor(v + 0.001) + '%', gaugeClass = v => 'gauge' + (v <= 0 ? ' out' : v < Cost.LOW ? ' low' : '');
@@ -715,7 +725,7 @@ function soloRent() { if (G.code || !slot) return; const q = Cost.rentDue(G.rent
 /* ---------- the headquarters: the screen around the room (the rules are in hq.js, the room itself in room.js) ---------- */
 // While indoors the room is drawn instead of the road, and nothing moves for this driver, like on any other menu. Teammates inside show up in the room.
 const INSIDE = ['hq', 'nap', 'goals', 'patio']; let indoors = false, room = null, hqAt = null, hqWait = null, hqSaid = '', hqKey = '', roomTold = null, potWas = 0; // hqAt: the thing picked. hqWait: a purchase the server has not answered yet. roomTold: where the server thinks this driver is
-const base = () => (G.code ? C?.hq : G.hq) || Hq.NONE, inRoom = () => C ? C.drivers.filter(d => d.id !== G.me && d.room && online.includes(d.id)) : [];
+const base = () => (G.code ? C?.hq : G.hq) || Hq.NONE, inRoom = () => C ? C.drivers.filter(d => d.id !== G.me && d.room && d.room !== 'garage' && online.includes(d.id)) : [];
 const sendRoom = at => { if (at === roomTold && at) return; roomTold = at; if (G.code) link.send({ t: 'room', at }); };
 const span2 = m => { const q = Math.ceil(m), h = Math.floor(q / 60), r = q % 60; return [h ? `${h} ${h === 1 ? 'hour' : 'hours'}` : '', r ? `${r} min` : ''].filter(Boolean).join(' ') || 'a minute'; };
 function chiliNote() { const p = Hq.pot(base(), G.time); return p && !p.left ? '. Chili is ready' : ''; }
@@ -963,6 +973,67 @@ function openGoals(from) { goalsFrom = from; shelf = null; wakeSound(); soloGoal
 $('goalsOpen').onclick = () => openGoals('pause'); $('bRace').onclick = () => openGoals('board'); $('glBack').onclick = () => { if (goalsFrom === 'hq') { show('hq'); hqKey = ''; drawHq(); } else if (goalsFrom === 'board') { drawBoard(); show('board'); } else openPause(); };
 setInterval(() => { if (!$('goals').hidden) { soloGoals(); drawGoals(); } }, 20000); // the time left, and a teammate's miles
 
+/* ---------- the garage at the headquarters: trucks to buy, switch, paint and sell (the rules are in fleet.js, the picture in garage.js) ---------- */
+// Works like the room next door: while in it nothing moves for this driver. In a shared game the server decides and the phone waits for it.
+const BAY = ['garage', 'shop']; let inBay = false, bay = null, bayTab = 'ours', bayPick = 'own', bayPaint = PAINT[0], bayWait = null, baySaid = '', baySure = false, bayKey = '', shopFrom = 'pause'; // bayPick: own, a truck's id or, for sale, a type. baySure: Sell was tapped once
+const fleetOf = () => G.code ? C : G, meNow = () => G.code ? { ...G, id: G.me } : G, gone = id => { const o = C?.drivers.find(d => d.id === id); return !o || (!online.includes(id) && !o.job); };
+const ours = () => [{ id: 'own', type: FIRST, ...Fleet.own(G) }, ...Fleet.owned(fleetOf()).map(k => k.id === G.ride ? { ...k, paint: G.paint, name: G.truckName, fuel: Cost.fuel(G), shape: Cost.shape(G) } : k)], riding = () => G.ride || 'own';
+function goGarage() {
+  if (!S.atGarage(t) || Math.abs(t.v) > 0.3 || waitFor) return; wakeSound(); t.v = 0; report(true); bay ||= new Garage(spark); bay.enter(); inBay = true; bayTab = 'ours'; bayPick = riding(); baySaid = bayKey = ''; baySure = false; roomTold = null; show('garage'); sendRoom('garage'); drawBay(); save(); [0, 90, 180, 270].forEach(ms => setTimeout(() => blip(78 + ms * 0.12, 0.09, 0.09, 'square'), ms)); // the door rolls up
+}
+const bayTruck = () => bayTab === 'sale' ? { id: bayPick, type: bayPick, paint: bayPaint, name: truckOf(bayPick).short, fuel: 100, shape: 100 } : ours().find(k => k.id === bayPick) || ours()[0]; // what stands on the turntable
+function bayDo(what, more = {}) {
+  if (bayWait) return; wakeSound(); baySaid = ''; baySure = false; const q = { do: what, ...more };
+  if (G.code) { const was = [G.ride, G.paint, Fleet.owned(C).length].join(); if (!link.send({ t: 'fleet', ...q, o: Math.ceil(G.odo), k: G.knocks })) { baySaid = 'No signal. Try again when it is back.'; return drawBay(); } bayWait = { q, done: () => [G.ride, G.paint, Fleet.owned(C).length].join() !== was, timer: setTimeout(() => { bayWait = null; baySaid = 'No answer. Try again.'; drawBay(); }, 6000) }; return drawBay(); }
+  const out = Fleet.act(G, G, q, G.money); if (!out) return drawBay(); G.money -= out.cost; dress(); save(); bayDone(q);
+}
+function bayDone(q) {
+  clearTimeout(bayWait?.timer); bayWait = null; lowTold = {}; needKey = ''; (q.do === 'buy' ? [523, 659, 784, 1047] : q.do === 'paint' ? [700] : q.do === 'sell' ? [784, 659, 523] : [330, 440]).forEach((f, i) => setTimeout(() => blip(f, 0.2, 0.05, 'triangle'), i * 110));
+  if (q.do !== 'paint') { bayTab = 'ours'; bayPick = riding(); } baySaid = q.do === 'buy' ? `It is yours. ${truckOf(G.type).name}, full tank, ready to roll.` : q.do === 'sell' ? 'Sold. The money is in the bank.' : ''; drawBay();
+}
+function bayCard() { // { name, kind, say, facts, paint, bars, acts: [text, what it does, look, off] }
+  const waiting = G.code && !link.up, off = !!bayWait || waiting, k = bayTruck(), u = truckOf(k.type), acts = [];
+  if (bayTab === 'sale') { const short = G.money < u.cost, full = Fleet.owned(fleetOf()).length >= Fleet.MOST; acts.push([bayWait ? 'Buying...' : `Buy for ${money(u.cost)}`, () => bayDo('buy', { type: bayPick, paint: bayPaint }), 'go', off || short || full]); return { name: u.name, kind: u.kind, say: waiting ? 'Waiting for signal. You can buy it when you reconnect.' : full ? `The garage holds ${Fleet.MOST} trucks. Sell one first.` : short ? `${u.say} The bank has ${money(G.money)}.` : u.say, facts: u.facts, paint: bayPaint, acts }; }
+  const mine = k.id === riding(), who = k.by && !mine ? C?.drivers.find(d => d.id === k.by) : null, can = k.id === 'own' || Fleet.free(k, meNow(), gone);
+  if (!mine) acts.push([bayWait ? 'One moment...' : 'Drive this one', () => bayDo('take', k.id === 'own' ? {} : { id: k.id }), 'go', off || !can]);
+  if (k.id !== 'own') { const price = money(Fleet.worth(k)); acts.push([baySure ? `Yes, sell it for ${price}` : `Sell for ${price}`, () => { if (baySure) return bayDo('sell', { id: k.id }); baySure = true; drawBay(); }, baySure ? 'stop' : '', off || !can]); }
+  const where = mine ? 'You are driving this one.' : who ? can ? `${who.name} left it out, so you can take it.` : `${who.name} has this one out.` : 'Parked in the garage.';
+  return { name: k.name === u.short ? u.name : k.name, kind: k.name === u.short ? u.kind : u.name, say: waiting ? `${where} Waiting for signal to change anything.` : baySure ? 'Sell it for half of what it cost new? It cannot be undone.' : k.id === 'own' && !mine ? 'Your own truck. It is always here for you.' : where, facts: u.facts, paint: mine ? G.paint : null, bars: [k.fuel, k.shape], acts };
+}
+function drawBay() {
+  if ($('garage').hidden) return; const q = bayCard(), list = bayTab === 'sale' ? SALE.map(id => ({ id, type: id, name: truckOf(id).short, paint: bayPaint, sub: money(truckOf(id).cost) })) : ours().map(k => ({ ...k, sub: k.id === riding() ? 'Driving' : k.by ? C?.drivers.find(d => d.id === k.by)?.name || 'Out' : k.id === 'own' ? 'Yours' : 'Parked' })), chosen = bayTruck().id;
+  const key = JSON.stringify([q.name, q.kind, q.say, q.facts, q.paint, q.bars?.map(Math.round), q.acts.map(a => [a[0], a[3]]), baySaid, bayTab, chosen, G.money, bay.inside, list.map(k => [k.id, k.name, k.paint, k.sub])]); if (key === bayKey) return; const moved = JSON.parse(bayKey || '[]')[8] !== bayTab; bayKey = key;
+  $('gaBank').textContent = `${money(G.money)} in the bank`; $('gaName').textContent = q.name; $('gaKind').textContent = q.kind; $('gaSay').textContent = baySaid || q.say; $('gaIn').textContent = bay.inside ? 'Look outside' : 'Look inside'; for (const b of $('gaTabs').children) b.setAttribute('aria-pressed', b.dataset.tab === bayTab);
+  $('gaFacts').replaceChildren(...q.facts.map(f => el('span', '', f)), ...(q.bars ? [['Fuel', q.bars[0]], ['Truck', q.bars[1]]].map(([n, v]) => el('span', v < Cost.LOW ? 'low' : '', `${n} ${pc(v)}`)) : []));
+  $('gaPaint').hidden = !q.paint; for (const b of $('gaPaint').children) { b.setAttribute('aria-pressed', b.dataset.paint === q.paint); b.disabled = bayTab === 'ours' && (!!bayWait || (G.code && !link.up)); }
+  $('gaActs').replaceChildren(...q.acts.map(([text, go, cls, off]) => { const b = el('button', cls, text); b.type = 'button'; b.disabled = off; b.onclick = go; return b; }));
+  const at = $('gaRow').scrollLeft; $('gaRow').replaceChildren(...list.map(k => { const b = el('button', ''); b.type = 'button'; b.dataset.truck = k.id; b.setAttribute('aria-pressed', k.id === chosen); b.style.setProperty('--paint', k.paint); b.append(el('b', '', k.name), el('i', '', k.sub)); b.onclick = () => { bayPick = k.id; baySaid = ''; baySure = false; blip(520, 0.04, 0.03); drawBay(); }; return b; })); $('gaRow').scrollLeft = moved ? 0 : at;
+  const on = $('gaRow').querySelector('[aria-pressed=true]'); if (on) { const a = on.offsetLeft - $('gaRow').offsetLeft, w = $('gaRow').clientWidth; if (a < $('gaRow').scrollLeft || a + on.offsetWidth > $('gaRow').scrollLeft + w) $('gaRow').scrollLeft = Math.max(0, a - 12); }
+  $('gaCard').classList.toggle('small', bay.inside); bay.put(bayTruck(), G.company || 'Tamarack Haul');
+  if (bay.inside) bay.sit(true);
+}
+function drawGarage(dt) {
+  if (bayWait?.done()) bayDone(bayWait.q); if ($('garage').hidden) return; drawBay(); const low = $('gaLow').getBoundingClientRect(), top = $('gaTop').getBoundingClientRect(), wide = innerWidth > innerHeight, y = drill ? $('coach').getBoundingClientRect().bottom : wide ? bay.inside ? 0 : top.bottom - 14 : top.bottom, k = bayTruck();
+  bay.draw(renderer, dt, wide ? { x: 8, y, w: Math.max(120, low.left - 16), h: innerHeight - y - 8 } : { x: 0, y, w: innerWidth, h: Math.max(120, low.top - y) }, { fuel: k.fuel, shape: k.shape, miles: driven(G.odo) });
+}
+$('gaTabs').onclick = e => { const v = e.target.dataset.tab; if (!v || v === bayTab) return; bayTab = v; bayPick = v === 'sale' ? SALE[0] : riding(); if (v === 'sale') bayPaint = G.paint; baySaid = ''; baySure = false; blip(520, 0.04, 0.03); drawBay(); };
+$('gaPaint').replaceChildren(...PAINT.map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.paint = p; b.style.background = p; b.setAttribute('aria-label', PAINTS[i]); b.onclick = () => { if (bayTab === 'sale') { bayPaint = p; blip(700, 0.05, 0.03); drawBay(); } else if (p !== G.paint) bayDo('paint', { paint: p }); }; return b; }));
+$('gaIn').onclick = () => { bay.sit(!bay.inside); blip(300, 0.06, 0.05, 'triangle'); drawBay(); }; $('gaSound').onclick = () => openShop('garage'); $('gaOut').onclick = () => { wakeSound(); snap = true; show(null); };
+{ // drag to turn the truck, or to look around from the seat
+  const v = $('gaView'); let at = null; v.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no iOS magnifier
+  v.addEventListener('pointerdown', e => { if (at) return; at = { id: e.pointerId, x: e.clientX, y: e.clientY }; bay.held = true; bay.spin = 0; wakeSound(); try { v.setPointerCapture(e.pointerId); } catch { /* already lifted */ } });
+  v.addEventListener('pointermove', e => { if (at?.id !== e.pointerId) return; bay.turn(e.clientX - at.x, e.clientY - at.y); at.x = e.clientX; at.y = e.clientY; }); for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, e => { if (at?.id === e.pointerId) { at = null; bay.held = false; } });
+}
+// The door outside. It rolls up while a cab stands in the yellow box.
+const door = new T.Group(); let doorUp = 0;
+function buildDoor() { const p = S.toWorld(S.BASE, S.DOOR.x, S.DOOR.z), cream = mat(0xf1ece0), slat = mat(0xb9b2a0), y0 = 4.9, wallAt = (x, y, z, w, h, m) => { const o = new T.Mesh(new T.PlaneGeometry(w, h), m), q = S.toWorld(S.BASE, x, z); o.position.set(q.x, y, q.z); o.rotation.y = S.BASE.h + Math.PI; scene.add(o); return o; };
+  door.position.set(p.x, y0, p.z); door.rotation.y = S.BASE.h; scene.add(door); box(8, 4.9, 0.12, cream, 0, -2.45, -0.06, door); for (const y of [1.2, 2.4, 3.6]) box(8, 0.1, 0.06, slat, 0, y - y0, -0.14, door, false); box(6, 0.6, 0.05, M.glass, 0, 4 - y0, -0.14, door, false);
+  const view = labelTexture(512, 314, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#5d6462'); l.addColorStop(1, '#8b908c'); g.fillStyle = l; g.fillRect(0, 0, w, h); g.fillStyle = '#c4c0b3'; g.fillRect(90, 50, w - 180, 170); g.fillStyle = '#2f5d50'; g.fillRect(90, 185, w - 180, 35); g.fillStyle = '#777c7a'; g.beginPath(); g.moveTo(90, 220); g.lineTo(w - 90, 220); g.lineTo(w, h); g.lineTo(0, h); g.fill(); g.fillStyle = '#fff8e0'; for (const x of [150, 300]) g.fillRect(x, 22, 70, 10); g.fillStyle = '#c79a63'; g.fillRect(120, 90, 110, 55); g.fillStyle = '#c8322b'; g.fillRect(270, 150, 60, 66); g.fillStyle = '#22262a'; for (let i = 0; i < 3; i++) g.fillRect(360, 200 - i * 22, 48, 18); g.fillStyle = '#f2c230'; g.beginPath(); g.ellipse(w / 2, 266, 150, 26, 0, 0, 7); g.fill(); g.fillStyle = '#6f7475'; g.beginPath(); g.ellipse(w / 2, 264, 142, 22, 0, 0, 7); g.fill(); });
+  const inner = new T.MeshLambertMaterial({ map: view, emissive: 0xffffff, emissiveMap: view, emissiveIntensity: 0.25 }); wallAt(S.DOOR.x, 2.45, 63.56, 8, 4.9, inner); sky.glow.push(n => { inner.emissiveIntensity = 0.25 + n * 0.5; });
+  const sign = (w, h, W, H, size, bg, fg, s) => new T.MeshLambertMaterial({ transparent: !bg, map: labelTexture(W, H, (g, w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${size}px Overpass, Arial, sans-serif`; g.fillText(s, w / 2, h * 0.55); }) }); wallAt(S.DOOR.x, 6.35, 63.2, 5, 0.8, sign(5, 0.8, 400, 64, 50, '#2f5d50', '#ffffff', 'GARAGE'));
+  const g = new T.Mesh(new T.PlaneGeometry(5.6, 1.7), sign(5.6, 1.7, 448, 136, 104, null, '#f2c230', 'GARAGE')), q = S.toWorld(S.BASE, S.MARK.x, 57.5); g.material.depthWrite = false; g.rotation.order = 'YXZ'; g.rotation.set(-Math.PI / 2, S.BASE.h + Math.PI, 0); g.position.set(q.x, 0.13, q.z); g.renderOrder = -1; scene.add(g); }
+function moveDoor(dt) { const want = S.atGarage(t) && Math.abs(t.v) < 2 ? 1 : 0; doorUp += (want - doorUp) * (1 - Math.exp(-dt * 3)); if (Math.abs(want - doorUp) < 0.003) doorUp = want; const k = 1 - doorUp * 0.93; if (door.scale.y !== k) door.scale.y = k; }
+
 /* ---------- weird stuff: silly unlocks for the whole company (the rules are in unlocks.js, the drawing in weird.js) ---------- */
 const owned = () => (G.code ? C?.weird : G.weird) || {}, wearing = () => G.odd ? G.wear.filter(id => owned()[id]) : [], has = id => G.odd && G.wear.includes(id) && !!owned()[id];
 const wornBy = q => G.odd ? q.d.weird || [] : []; // a teammate's, unless this phone has weird stuff off
@@ -1052,7 +1123,7 @@ function startLesson(id) {
   wakeSound(); const from = drill ? drill.slot : slot, was = from ? Saves.game(from) || G : Saves.game(Saves.last()), lesson = lessonOf(id); if (!drill && slot) { report(true); save(); } slot = 0; link.close();
   load(0, { company: was?.company || 'Tamarack Haul', driver: was?.driver || 'Driver', truckName: was?.truckName || 'Practice', paint: was?.paint || PAINT[0], engine: was?.engine || 'stock', horn: was?.horn || 'air' });
   Object.assign(G, { time: START + 120, odd: false, world: {}, seen: Object.fromEntries(['start', 'night', 'cruise', 'hitch', 'back', 'look', 'pump', 'free'].map(k => [k, 1])) }); lowTold = { fuel: 1, truck: 1 };
-  const x = { m: {}, goOut, tossDo, get toss() { return G.toss; }, get thrown() { return patio?.busy ? 0 : thrown; }, throwBag, get hq() { return hqAt; }, get room() { return room; }, get inside() { return indoors; }, pickThing: hqPick, buyThing: hqDo, sip, goInside, get t() { return t; }, get G() { return G; }, get cam() { return camMode; }, input, press, get side() { return side; }, get hazard() { return hazard; }, get cruise() { return cruise; }, get easy() { return G.assist === 'easy'; }, get screen() { return sheets.find(s => !$(s).hidden) || ''; }, act, goTo, setTarget, top() { camMode = 'top'; showGear(); }, docked: null };
+  const x = { m: {}, goOut, tossDo, get toss() { return G.toss; }, get thrown() { return patio?.busy ? 0 : thrown; }, throwBag, get hq() { return hqAt; }, get room() { return room; }, get inside() { return indoors; }, goGarage, get bay() { return bay; }, get inBay() { return inBay; }, get bayTab() { return bayTab; }, bayShow(tab, id) { bayTab = tab; bayPick = id; drawBay(); }, bayBuy(type) { bayDo('buy', { type, paint: bayPaint }); }, pickThing: hqPick, buyThing: hqDo, sip, goInside, get t() { return t; }, get G() { return G; }, get cam() { return camMode; }, input, press, get side() { return side; }, get hazard() { return hazard; }, get cruise() { return cruise; }, get easy() { return G.assist === 'easy'; }, get screen() { return sheets.find(s => !$(s).hidden) || ''; }, act, goTo, setTarget, top() { camMode = 'top'; showGear(); }, docked: null };
   drill = { lesson, slot: from, x, at: 0, step: lesson.steps[0], won: 0 }; document.body.classList.add('practice'); lesson.begin(x); weigh(); snap = true; showGear(); show(null); begin();
 }
 function begin() { drill.x.m = {}; drill.won = 0; drill.step.set?.(drill.x); actKey = '-'; drill.key = ''; drawCoach(); }
@@ -1085,9 +1156,9 @@ const link = new Net.Link(hear);
 
 function takeCompany(c) {
   C = c; const me = c.drivers.find(d => d.id === G.me); if (!me) return;
-  const redress = G.company !== c.name || G.truckName !== me.truckName || G.paint !== me.paint;
+  const redress = G.company !== c.name || G.truckName !== me.truckName || G.paint !== me.paint || typeOf(G.type) !== typeOf(me.type), lent = G.ride && !me.ride && !bayWait ? G.truckName : '';
   if (G.pending && me.job?.id !== G.pending.id) G.pending = null;
-  Object.assign(G, { company: c.name, driver: me.name, truckName: me.truckName, paint: me.paint, money: c.money + (G.pending?.total || 0), runs: c.runs + (G.pending ? 1 : 0), perfect: c.perfect + (G.pending?.perfect ? 1 : 0) });
+  Object.assign(G, { company: c.name, driver: me.name, truckName: me.truckName, paint: me.paint, type: typeOf(me.type), ride: me.ride || null, first: me.first || null, money: c.money + (G.pending?.total || 0), runs: c.runs + (G.pending ? 1 : 0), perfect: c.perfect + (G.pending?.perfect ? 1 : 0) });
   if (!G.pending) {
     let went = false; // hitched or unhitched just now: stay on the road
     if (!!me.solo !== !!t.solo) {
@@ -1106,14 +1177,14 @@ function takeCompany(c) {
   G.odo = Math.max(G.odo, me.odo || 0); G.knocks = Math.max(G.knocks, me.knocks || 0); if (Number.isFinite(me.dry)) { const did = me.dry !== G.dry || me.breaks !== G.breaks || (me.fed || 0) !== (G.fed || 0); G.fed = me.fed || 0; G.dry = me.dry; G.breaks = me.breaks; if (paying && did) paid(paying.what, true); } G.rested = Math.max(G.rested || 0, me.rested || 0); G.hits = Math.max(G.hits, me.hits || 0); G.reds = Math.max(G.reds, me.reds || 0);
   if (G.kit && me.horn === G.horn && me.engine === G.engine) G.kit = false;
   if (!G.kit) { G.horn = me.horn || G.horn; G.engine = me.engine || G.engine; }
-  if (redress) dress();
+  if (redress) dress(); if (lent) { lowTold = {}; toast(`A teammate took ${lent} while you were away. You are in your own truck.`, 5000); }
   if (booking && held()?.id === booking) reserved();
   Saves.saveCompany(slot, c);
   for (const [id, q] of mates) if (!c.drivers.some(d => d.id === id)) unmate(id, q);
   for (const d of c.drivers) if (d.id !== G.me) mate(d);
   save(); refresh();
 }
-function refresh() { if (!$('board').hidden) drawBoard(); if (!$('crew').hidden) drawCrew(); if (!$('lot').hidden) drawLot(); if (!$('stop').hidden) drawStop(); if (!$('goals').hidden) drawGoals(); if (!$('weird').hidden) drawWeird(); if (indoors) { drawHq(); drawPatioCard(); } }
+function refresh() { if (!$('board').hidden) drawBoard(); if (!$('crew').hidden) drawCrew(); if (!$('lot').hidden) drawLot(); if (!$('stop').hidden) drawStop(); if (!$('goals').hidden) drawGoals(); if (!$('weird').hidden) drawWeird(); if (indoors) { drawHq(); drawPatioCard(); } if (inBay) drawBay(); }
 function hear(m) {
   if (m.t === 'hello' || m.t === 'state') {
     if (m.now) offBy = m.now - Date.now(); const asked = C?.toss?.open; if (indoors && !asked && m.c.toss?.open && !Toss.people(m.c.toss).includes(G.me)) { toast(`${m.c.drivers.find(d => d.id === Toss.people(m.c.toss)[0])?.name || 'A teammate'} wants to play cornhole`, 4000); blip(659, 0.12, 0.05, 'triangle'); }
@@ -1125,7 +1196,7 @@ function hear(m) {
       if (G.kit) sendKit(); if (G.rested > (m.c.drivers.find(d => d.id === G.me)?.rested || 0)) sendNap(); // napped with no signal
       { const me = m.c.drivers.find(d => d.id === G.me); if (me && (G.hits > (me.hits || 0) || G.reds > (me.reds || 0))) sendFines(); if (me && worldList().join() !== (me.world || []).join()) link.send({ t: 'world', on: worldList() }); }
     }
-    const before = online, spots = new Map(m.t === 'state' && C ? C.drivers.map(d => [d.id, spotKey(d.spot)]) : []), was = indoors && m.t === 'state' ? inRoom().map(d => d.id) : null; online = m.online; takeCompany(m.c); if (was && indoors) for (const d of inRoom()) if (!was.includes(d.id)) { toast(`${d.name} came in`); blip(150, 0.09, 0.08, 'triangle'); } if (m.t === 'hello') { report(true); if (indoors) { const at = roomTold; roomTold = null; sendRoom(at || 'door'); } if (wearing().join() !== (C.drivers.find(d => d.id === G.me)?.weird || []).join()) sendWeird(); if (spotKey(C.drivers.find(d => d.id === G.me)?.spot) !== spotKey(G.spot)) sendSpot(); }
+    const before = online, spots = new Map(m.t === 'state' && C ? C.drivers.map(d => [d.id, spotKey(d.spot)]) : []), was = indoors && m.t === 'state' ? inRoom().map(d => d.id) : null; online = m.online; takeCompany(m.c); if (was && indoors) for (const d of inRoom()) if (!was.includes(d.id)) { toast(`${d.name} came in`); blip(150, 0.09, 0.08, 'triangle'); } if (m.t === 'hello') { report(true); if (indoors || inBay) { const at = roomTold; roomTold = null; sendRoom(at || (inBay ? 'garage' : 'door')); } if (wearing().join() !== (C.drivers.find(d => d.id === G.me)?.weird || []).join()) sendWeird(); if (spotKey(C.drivers.find(d => d.id === G.me)?.spot) !== spotKey(G.spot)) sendSpot(); }
     for (const d of C.drivers) if (d.id !== G.me && d.spot && online.includes(d.id) && spots.has(d.id) && spots.get(d.id) !== spotKey(d.spot) && spotKey(d.spot) !== spotKey(G.spot)) toast(`${d.name} is heading to ${S.spotPlace(d.spot).name}. Tap the map to go too.`, 5000);
     for (const id of online) if (id !== G.me && !before.includes(id) && m.t === 'state') { toast(`${mates.get(id)?.d.name} is on the road`); report(true); }
   } else if (m.t === 'pos') { const q = mates.get(m.id); if (q) { q.track.add(m.p, m.s, performance.now()); q.heard = performance.now(); q.horn = !!(m.p[7] & 1); q.odo = Math.max(q.odo || 0, m.p[9] || 0); if (nap && q.horn && q.away < EARSHOT) getUp(`${q.d.name} honked you awake. No bonus from that nap.`); } }
@@ -1136,7 +1207,7 @@ function hear(m) {
   else if (m.t === 'goals') cheer(m.e);
   else if (m.t === 'clock') { catching = false; hearClock(m); if (!$('pause').hidden) $('pTime').textContent = `${dateText(G.time)}, ${timeText(G.time)}`; }
   else if (m.t === 'cb') { const q = mates.get(m.id); if (q) { toast(`${q.d.name}: ${CB[m.i]}`, 4000); blip(620, 0.09, 0.05); setTimeout(() => blip(820, 0.12, 0.05), 90); } }
-  else if (m.t === 'no') { asking = false; booking = null; wait(null); if (hqWait) { clearTimeout(hqWait.timer); hqWait = null; } toast(m.why); refresh(); }
+  else if (m.t === 'no') { asking = false; booking = null; wait(null); if (hqWait) { clearTimeout(hqWait.timer); hqWait = null; } if (bayWait) { clearTimeout(bayWait.timer); bayWait = null; bayKey = ''; baySaid = m.why; } toast(m.why); refresh(); }
   else if (m.t === 'down') { online = []; wait(null); for (const q of mates.values()) q.horn = false; if (m.code === 4001) toast('Your driver was opened on another phone', 6000); else if (m.code === 4004) toast('This company no longer has your driver', 6000); refresh(); }
 }
 
@@ -1144,9 +1215,9 @@ function hear(m) {
 function tag(name) { const map = labelTexture(384, 96, (x, w, h) => { x.fillStyle = '#0a6248'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 22); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; fitText(x, name, w - 50, 54); x.fillText(name, w / 2, h / 2 + 5); }); const o = new T.Sprite(new T.SpriteMaterial({ map, depthTest: false, fog: false })); scene.add(o); return o; }
 function unmate(id, q) { weird.drop(q.rig); q.sound.set(false); q.rig.remove(); q.tag.material.map.dispose(); scene.remove(q.tag); mates.delete(id); }
 function mate(d) {
-  let q = mates.get(d.id); const look = [d.paint, C.name, d.truckName, d.name].join('|');
+  let q = mates.get(d.id); const look = [d.paint, C.name, d.truckName, d.name, d.type].join('|');
   if (!q) { q = { rig: makeRig(), track: new Net.Track(), sound: new Snd.Horn(), heard: -1e9 }; mates.set(d.id, q); }
-  if (q.look !== look) { q.look = look; q.rig.dress(d.paint, C.name, d.truckName); if (q.tag) { q.tag.material.map.dispose(); scene.remove(q.tag); } q.tag = tag(d.name); }
+  if (q.look !== look) { q.look = look; q.rig.dress(d.paint, C.name, d.truckName, d.type); if (q.tag) { q.tag.material.map.dispose(); scene.remove(q.tag); } q.tag = tag(d.name); }
   q.sound.kind = d.horn || 'air'; q.d = d; return q;
 }
 const live = q => online.includes(q.d.id) && performance.now() - q.heard < 25000;
@@ -1185,7 +1256,7 @@ function report(keep = false) {
 function load(n, fresh) { // put a saved game, or a new one, on screen
   for (const [id, q] of mates) unmate(id, q);
   G = { ...structuredClone(BLANK), ...(n ? Saves.game(n) : fresh), ...Saves.settings() }; C = n && G.code ? Saves.company(n) : null; Cost.outfit(G); if (G.rent === null) G.rent = Cost.rentDay(G.time); Snd.setPower(G.rumble); cheers = []; boost = recharge = 0; clearTimeout(newsTimer); goalsIn = 0; since = 'week'; if (paying) clearTimeout(paying.timer); paying = null; needKey = ''; lowTold = {}; // games from before there was fuel start with a full tank
-  swipe = null; catchUp(); indoors = false; hqAt = null; clearTimeout(hqWait?.timer); hqWait = null; roomTold = null; potWas = 0;
+  swipe = null; catchUp(); indoors = inBay = false; clearTimeout(bayWait?.timer); bayWait = null; doorUp = 0; hqAt = null; clearTimeout(hqWait?.timer); hqWait = null; roomTold = null; potWas = 0;
   t = G.truck || S.newTruck(G.at); t.gear ||= 1; wait(null); still = 0; told = false; actKey = '-';
   online = []; missed = ''; asking = false; booking = null; roadside = false; seeing = G.at; sel = null; result = null; demo = null; before = null; settled = 0; rolling = skidding = false; shake = 0; owed = 0; snap = true; camMode = 'chase';
   side = 0; hazard = false; tryWx = null; airAt = -1; wxTold = 'clear'; if (!G.wx) G.wx = Wx.newSeed(); brights = teamDriving = catching = false; toldDriving = null; clockText = timerKey = '-';
@@ -1276,7 +1347,7 @@ $('jBack').onclick = () => { if (busy) return; if (invited) forget(); goHome(); 
 $('rename').onclick = () => openSetup('edit');
 function enter(out, hired) { // switch to a shared company, in this slot or a free one
   const me = out.company.drivers.find(d => d.id === out.me); slot ||= Saves.free();
-  G.code = out.code; G.me = out.me; G.pending = null; G.trailers = []; G.aim = null; G.hold = null; if (hired) G.spot = null; asking = false; G.odo = me.odo || 0; G.knocks = me.knocks || 0; if (hired) { G.time = out.company.clock?.m ?? START; G.kit = false; G.horn = me.horn || 'air'; G.engine = me.engine || 'stock'; G.wear = me.weird || []; } if (hired) { G.job = null; G.at = me.at; t = me.pos ? { x: me.pos[0], z: me.pos[1], h: me.pos[2], th: me.pos[3], v: 0, steer: 0, gear: 1, load: 0.6, solo: !!me.solo } : S.newTruck(me.at, (out.company.drivers.length - 1) % 2 ? -6 : 6); snap = true; showGear(); }
+  G.code = out.code; G.me = out.me; G.pending = null; G.trailers = []; G.aim = null; G.hold = null; G.fleet = null; G.bought = 0; if (hired) G.spot = null; asking = false; G.odo = me.odo || 0; G.knocks = me.knocks || 0; if (hired) { G.time = out.company.clock?.m ?? START; G.kit = false; G.horn = me.horn || 'air'; G.engine = me.engine || 'stock'; G.wear = me.weird || []; } if (hired) { G.job = null; G.at = me.at; t = me.pos ? { x: me.pos[0], z: me.pos[1], h: me.pos[2], th: me.pos[3], v: 0, steer: 0, gear: 1, load: 0.6, solo: !!me.solo } : S.newTruck(me.at, (out.company.drivers.length - 1) % 2 ? -6 : 6); snap = true; showGear(); }
   takeCompany(out.company); forget(); link.open(G.code, G.me);
   if (hired) welcome(back);
 }
@@ -1288,7 +1359,7 @@ $('form').onsubmit = async e => {
     busy = true; $('sGo').disabled = true; $('sErr').textContent = 'Connecting...';
     try {
       if (setupFor === 'hire') enter(await Net.join(joinCode, { ...n, world: worldList() }), true);
-      else { const out = await Net.startCompany({ ...n, world: worldList(), solo: { money: G.money, runs: G.runs, perfect: G.perfect, at: G.at, odo: G.odo, time: G.time, cab: !!t.solo, knocks: G.knocks, dry: G.dry, breaks: G.breaks, fed: G.fed, rested: G.rested, earned: G.earned, tally: G.tally, badges: G.badges, mark: G.mark, goals: G.goals, weird: G.weird, wear: G.wear, hits: G.hits, reds: G.reds, wx: G.wx, hq: G.hq } }); const lost = G.job; G.job = null; enter(out, false); setTarget(); welcome(openBoard); if (lost) toast('Shared company created. Pick a load from the new board.', 4000); }
+      else { const out = await Net.startCompany({ ...n, world: worldList(), solo: { money: G.money, runs: G.runs, perfect: G.perfect, at: G.at, odo: G.odo, time: G.time, cab: !!t.solo, knocks: G.knocks, dry: G.dry, breaks: G.breaks, fed: G.fed, rested: G.rested, earned: G.earned, tally: G.tally, badges: G.badges, mark: G.mark, goals: G.goals, weird: G.weird, wear: G.wear, hits: G.hits, reds: G.reds, wx: G.wx, hq: G.hq, fleet: G.fleet, ride: G.ride, first: G.first } }); const lost = G.job; G.job = null; enter(out, false); setTarget(); welcome(openBoard); if (lost) toast('Shared company created. Pick a load from the new board.', 4000); }
     } catch (err) { $('sErr').textContent = plain(err); $('sGo').disabled = false; }
     busy = false; return;
   }
@@ -1322,7 +1393,7 @@ const ago = at => { const m = Math.round((Date.now() - at) / 60000); return m < 
 const runs = d => { const v = d.id === G.me ? VERSION : d.v || 0, top = Math.max(VERSION, newest || 0, ...C.drivers.map(q => q.v || 0)); return !v ? 'Version not known yet' : `Version ${v}, ${v < top ? 'needs the update' : 'up to date'}`; }; // so anyone can see whose phone is behind
 function drawCrew() {
   $('cName').textContent = C.name; $('cSub').textContent = `${money(G.money)} in the bank, ${G.runs} delivered, ${G.perfect} perfect ${G.perfect === 1 ? 'dock' : 'docks'}, ${driven(companyOdo())} driven`; $('cCode').textContent = pretty(G.code);
-  $('cDrivers').replaceChildren(...C.drivers.map(d => line([`${d.name}${d.id === G.me ? ' (you)' : ''}, ${online.includes(d.id) ? 'online' : 'offline'}`, `${d.runs} ${d.runs === 1 ? 'load' : 'loads'}, ${d.perfect} perfect, ${money(d.earned)}, ${driven(odoOf(d))}. ${runs(d)}`])));
+  $('cDrivers').replaceChildren(...C.drivers.map(d => line([`${d.name}${d.id === G.me ? ' (you)' : ''}, ${online.includes(d.id) ? 'online' : 'offline'}`, `${d.runs} ${d.runs === 1 ? 'load' : 'loads'}, ${d.perfect} perfect, ${money(d.earned)}, ${driven(odoOf(d))}. Drives a ${truckOf(d.type).name}. ${runs(d)}`])));
   $('cLog').replaceChildren(...C.log.slice(0, 15).map(l => line([`${l.driver} ${l.what}`, (l.amount ? (l.amount > 0 ? '+' : '-') + money(Math.abs(l.amount)) + ', ' : '') + ago(l.at)])));
 }
 $('cb').onclick = () => { $('cbs').hidden = !$('cbs').hidden; };
@@ -1427,9 +1498,9 @@ function drawHud() {
   drawMap();
   const q = [...mates.values()].filter(live).sort((a, b) => a.away - b.away)[0];
   $('mate').hidden = !G.code; $('cb').hidden = !G.code; $('mate').classList.toggle('on', !!q && link.up);
-  $('mate').textContent = !G.code ? '' : !link.up ? 'No signal' : q ? q.d.room ? `${q.d.name} is at headquarters` : `${q.d.name}${q.asleep ? ' is napping' : ''}, ${q.away < 200 ? Math.round(q.away * 3.28) + ' ft' : (q.away / 1609 * 4).toFixed(1) + ' mi'}` : 'Driving alone';
+  $('mate').textContent = !G.code ? '' : !link.up ? 'No signal' : q ? q.d.room ? `${q.d.name} is ${q.d.room === 'garage' ? 'in the garage' : 'at headquarters'}` : `${q.d.name}${q.asleep ? ' is napping' : ''}, ${q.away < 200 ? Math.round(q.away * 3.28) + ' ft' : (q.away / 1609 * 4).toFixed(1) + ' mi'}` : 'Driving alone';
   drawActs(); drawTimer(); drawNeeds(); $('guide').hidden = false; const stop = S.inStop(t.x, t.z); if (stop && !G.seen.pump) { G.seen.pump = 1; toast('Pull up beside the pumps and stop.', 4000); }
-  if (S.inBase(t.x, t.z) && !G.seen.hq) { G.seen.hq = 1; toast('Home base. Stop anywhere on the lot, then tap Go inside.', 4500); } { const p = Hq.pot(base(), G.time), now = !p ? 0 : p.left ? 1 : 2; if (now === 2 && potWas === 1) toast('The chili is ready at headquarters.', 4500); potWas = now; }
+  if (S.inBase(t.x, t.z) && !(G.seen.hq && G.seen.garage)) { toast(G.seen.hq ? 'The garage is open. Stop in the yellow box to change trucks.' : 'Home base. Stop to go inside, or stop in the yellow box to change trucks.', 5000); G.seen.hq = G.seen.garage = 1; } { const p = Hq.pot(base(), G.time), now = !p ? 0 : p.left ? 1 : 2; if (now === 2 && potWas === 1) toast('The chili is ready at headquarters.', 4500); potWas = now; }
   if (!G.job) return guideFree();
   if (G.job.kind === 'corn') return guideCorn();
   const s = siteOf(G.job.to), r = S.route(t, s), yard = S.inYard(t.x, t.z) === s, { x, back } = S.PLACES[G.job.bay], setup = G.job.hard === 'blind' && !G.job.set, park = G.job.hard === 'spot', aim = yard ? setup ? S.boxAt(G.job) : S.toWorld(s, x, back - 22) : r.aim;
@@ -1495,8 +1566,8 @@ function moveCamera(dt, t) {
   const back = Math.exp(-dt * 7); if (!gaze.on || !mayLook()) { gaze.yaw *= back; gaze.tilt *= back; }
   lens(camMode === 'cab' ? 0.08 : 0.5);
   if (camMode === 'cab') { // bolted to the truck, so the dashboard never shakes against the view
-    camera.position.copy(mine.cab.localToWorld(seat.set(...EYE))); if (shake > 0) { camera.position.y += Math.sin(shake * 60) * shake * 0.08; shake = Math.max(0, shake - dt * 2); }
-    const y = gaze.yaw, x = gaze.tilt - 0.16, d = Math.cos(x) * 10; look.set(EYE[0] - Math.sin(y) * d, EYE[1] + Math.sin(x) * 10, EYE[2] + Math.cos(y) * d); mine.cab.localToWorld(look); eye.copy(camera.position); camera.lookAt(look); wasEye.set(0, 0, 0); return;
+    const E = inside.eye; camera.position.copy(mine.cab.localToWorld(seat.set(...E))); if (shake > 0) { camera.position.y += Math.sin(shake * 60) * shake * 0.08; shake = Math.max(0, shake - dt * 2); }
+    const y = gaze.yaw, x = gaze.tilt - 0.16, d = Math.cos(x) * 10; look.set(E[0] - Math.sin(y) * d, E[1] + Math.sin(x) * 10, E[2] + Math.cos(y) * d); mine.cab.localToWorld(look); eye.copy(camera.position); camera.lookAt(look); wasEye.set(0, 0, 0); return;
   }
   const yard = S.inYard(t.x, t.z), tall = camera.aspect < 0.9;
   if (camMode === 'top' && blindSide()) { // from the driver's side. The trailer hides part of the bay, which is the hard part.
@@ -1530,7 +1601,7 @@ function tick(dt, now) {
   const odd = oddHere(); t.moon = odd && has('moon'); if (boost > 0) { boost -= dt; if (boost <= 0 || stop || !canBoost()) { boost = 0.001; burnOut(); } } else recharge = Math.max(0, recharge - dt); t.boost = boost > 0;
   const auto = cruise && !foot, was = t.v; // gas goes over the set speed, then it coasts back
   input.gas = auto ? S.clamp(S.cruiseGas(t, cruise), input.gas - 8 * dt, input.gas + 3.5 * dt) : ease(input.gas, foot, 3.5); input.brake = ease(input.brake, stop, 6);
-  t.limp = Cost.limping(G); t.perk = Cost.perk(G); t.hold = Wx.brakes(wx); t.bite = Wx.bite(wx); watchTurn(dt); if (G.job && Wx.isBad(wx)) G.job.rough = (G.job.rough || 0) + dt;
+  t.limp = Cost.limping(G); t.perk = Cost.perk(G); t.zip = trait(G, 'zip'); t.fast = truckOf(G.type).fast || 0; t.hold = Wx.brakes(wx); t.bite = Wx.bite(wx); watchTurn(dt); if (G.job && Wx.isBad(wx)) G.job.rough = (G.job.rough || 0) + dt;
   const r = waitFor ? null : S.step(t, input, dt, G.assist === 'easy', solidMates(), [...lot(), ...stands()]); still = Math.abs(t.v) < 0.15 ? still + dt : 0;
   if (!C && G.trailers.length && (tidyIn -= dt) < 0) { tidyIn = 1; const l = tidy(G.trailers, [t]); if (l.length !== G.trailers.length) G.trailers = l; }
   if (r) cruise = 0; else if (auto && !t.boost && (was <= cruise ? t.v > cruise : t.v < cruise)) t.v = cruise; // settles on the exact speed
@@ -1555,9 +1626,9 @@ function between(k) {
 }
 export function render(dt = 0, seen = t) {
   readSky(); const blink = drawBlinks();
-  pose(dt, seen, camMode === 'cab'); sights(dt, seen); skids.lay(mine.trail, seen, playing && skidding, clock); moveMates(dt); moveCars(dt); mateLamp(); drawParked(); drawPin(seen); drawBox(); drawFlag(); skids.fade(clock); drawGuide(seen);
+  pose(dt, seen, camMode === 'cab'); sights(dt, seen); skids.lay(mine.trail, seen, playing && skidding, clock); moveMates(dt); moveCars(dt); mateLamp(); drawParked(); moveDoor(dt); drawPin(seen); drawBox(); drawFlag(); skids.fade(clock); drawGuide(seen);
   const cabin = camMode === 'cab'; inside.group.visible = cabin; mine.shell.visible = !cabin; document.body.classList.toggle('cabin', cabin); if (cabin) inside.move(seen, Snd.tach() ?? revs(Math.abs(seen.v)), driven(G.odo), dt, Cost.fuel(G), Cost.shape(G), { rain: Math.max(wx.rain, wx.snow * 0.5), ...blink });
-  moveCamera(dt, seen); drawSky(); storm.draw(dt, wx, camera, sky.night, sky.u.low.value, cabin ? mine.cab.localToWorld(dryAt.set(0, 2.5, 3.6)) : null); sky.place(seen, camera); if (playing) drawHud(); renderer.render(scene, camera);
+  moveCamera(dt, seen); drawSky(); storm.draw(dt, wx, camera, sky.night, sky.u.low.value, cabin ? mine.cab.localToWorld(dryAt.set(0, 2.5 + mine.spots.seat[0], 3.6 + mine.spots.seat[1])) : null); sky.place(seen, camera); if (playing) drawHud(); renderer.render(scene, camera);
 }
 const dryAt = new T.Vector3();
 function drawSky() { sky.time(G.time, wx); const k = Math.min(1, sky.murk * 1.25); for (const [m, c] of hills) { m.color.copy(c).multiplyScalar(1 - k); m.emissive.copy(sky.u.low.value).multiplyScalar(k); } }
@@ -1577,6 +1648,7 @@ function loop(now) {
   clock += dt; undrawn += dt; if (G.saver && frame % 2) return;
   if (!slot && !drill && frame % 2) return; // half speed behind the home screen, to save battery
   if (indoors && outside()) { if (!patio.busy && !swipe && !myToss() && frame % 2) return; readSky(); moveMates(undrawn); drawPatio(undrawn); snap = true; }
+  else if (inBay) { if (!bay.busy && frame % 4) return; moveMates(undrawn); drawGarage(undrawn); snap = true; }
   else if (indoors) { if (!room.busy && frame % 2) return; moveMates(undrawn); drawRoom(undrawn); snap = true; }
   else if (!playing && ((!slot && !drill) || !$('setup').hidden)) scenic(); else { if (drill && !drill.over && t.solo && camMode === 'top') camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * -0.13, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset(); // hitching in a lesson: keep the cab out from under the card
     render(undrawn, playing ? between(owed * 60) : t); }
@@ -1584,12 +1656,12 @@ function loop(now) {
   report(); sounds(undrawn); undrawn = 0;
 }
 await Promise.race([Promise.all(['600 20px Overpass', '900 20px Overpass'].map(f => document.fonts.load(f))).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
-resize(); showNear = buildWorld(scene, S, words); buildDepots(); sky.glow.push(n => { showNear.windows.emissiveIntensity = n * 0.95; }, () => inside.mirror.color.copy(sky.u.low.value).multiplyScalar(0.85));
+resize(); showNear = buildWorld(scene, S, words); buildDepots(); buildDoor(); sky.glow.push(n => { showNear.windows.emissiveIntensity = n * 0.95; }, () => inside.mirror.color.copy(sky.u.low.value).multiplyScalar(0.85));
 {
   const code = location.hash.slice(1).toUpperCase().replace(Net.LETTERS, ''); let again = 0; // again: this page reloaded itself for a new version in the middle of a game
   try { again = Number(sessionStorage.getItem('resume')); sessionStorage.removeItem('resume'); } catch { /* storage is off */ }
   if (code.length === 8) arrive(code); else if (Saves.game(again)) { play(again); if (G.job) openPause(); } else goHome();
 }
 if (window.TAMARACK_PREVIEW) { $('clock').style.pointerEvents = 'auto'; $('clock').onclick = () => { G.time += 60; }; $('clock').addEventListener('touchstart', () => { G.time += 60; }); } // only in the private preview: tap the clock to skip an hour
-window.rig = { Hq, Toss, get patio() { return patio; }, goOut, drawPatio, tossDo, throwBag, tossGame, myToss, get seenToss() { return seenToss; }, get swipe() { return swipe; }, set offBy(v) { offBy = v; }, get offBy() { return offBy; }, base, goInside, hqPick, hqDo, get room() { return room; }, get indoors() { return indoors; }, inRoom,  get drill() { return drill; }, startLesson, openHelp, openFeatures, get newest() { return newest; }, set newest(v) { heardVersion(v); }, mine, cars, storm, Wx, seed, get air() { return air; }, get wx() { return wx; }, set tryWx(v) { tryWx = v; airAt = -1; }, blinkBy, get side() { return side; }, get hazard() { return hazard; }, get own() { return own; }, worldOn, setWorld, weird, wearing, openWeird, fire, get boost() { return boost; }, Cost, Goal, book, openGoals, soloGoals, cheer, get cheers() { return cheers; }, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, get cruise() { return cruise; }, setCruise, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, inside, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
+window.rig = { makeRig, Fleet, goGarage, bayDo, ours, get bay() { return bay; }, get inBay() { return inBay; }, get bayTruck() { return bayTruck(); }, get door() { return doorUp; }, truckOf, Hq, Toss, get patio() { return patio; }, goOut, drawPatio, tossDo, throwBag, tossGame, myToss, get seenToss() { return seenToss; }, get swipe() { return swipe; }, set offBy(v) { offBy = v; }, get offBy() { return offBy; }, base, goInside, hqPick, hqDo, get room() { return room; }, get indoors() { return indoors; }, inRoom,  get drill() { return drill; }, startLesson, openHelp, openFeatures, get newest() { return newest; }, set newest(v) { heardVersion(v); }, mine, cars, storm, Wx, seed, get air() { return air; }, get wx() { return wx; }, set tryWx(v) { tryWx = v; airAt = -1; }, blinkBy, get side() { return side; }, get hazard() { return hazard; }, get own() { return own; }, worldOn, setWorld, weird, wearing, openWeird, fire, get boost() { return boost; }, Cost, Goal, book, openGoals, soloGoals, cheer, get cheers() { return cheers; }, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, get cruise() { return cruise; }, setCruise, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, get inside() { return inside; }, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
 requestAnimationFrame(loop);

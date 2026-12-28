@@ -22,7 +22,7 @@ export class Weird {
   /* ---------- parts on a truck, made the first time that truck wears them ---------- */
   eyes(r) {
     const white = this.mat(0xffffff, { flatShading: false, emissive: 0x4a4a4a }), black = new T.MeshBasicMaterial({ color: 0x14181a }), ball = new T.SphereGeometry(0.62, 18, 14), dot = new T.SphereGeometry(0.3, 10, 8), pair = (parent, y, z, way) => [-0.68, 0.68].map(x => { const g = new T.Group(); g.position.set(x, y, z); const e = new T.Mesh(ball, white), p = new T.Mesh(dot, black); e.castShadow = true; g.add(e, p); parent.add(g); return { g, p, way }; });
-    return { list: [...pair(r.cab, 4.62, 3.35, 1), ...pair(r.trailer, 4.55, -11.55, -1)], x: 0, y: -0.3, vx: 0, vy: 0, show(on) { for (const e of this.list) e.g.visible = on; } };
+    return { list: [...pair(r.cab, r.spots.eyes[0], r.spots.eyes[1], 1), ...pair(r.trailer, 4.55, -11.55, -1)], x: 0, y: -0.3, vx: 0, vy: 0, show(on) { for (const e of this.list) e.g.visible = on; } };
   }
   disco(r) {
     const ball = new T.Mesh(new T.SphereGeometry(0.6, 9, 6), this.mat(0xdfe8ee, { emissive: 0x66727a })); ball.position.set(0, 5, 2.7); const post = this.box(0.12, 0.6, 0.12, this.metal, 0, 4.35, 2.7, null); r.cab.add(ball, post);
@@ -44,7 +44,7 @@ export class Weird {
     for (let i = 0; i < N; i++) confetti.o.setColorAt(i, c.set(PARTY[i % 5])); return this.air = { bubbles, confetti };
   }
   puff(kind, r, p) {
-    const q = this.puffs()[kind], a = q.all[q.next]; q.next = (q.next + 1) % q.all.length; this.v.set(Math.random() < 0.5 ? -1.14 : 1.14, 4.7, 1.75); r.cab.localToWorld(this.v); const go = p.v * 0.35, s = () => Math.random() - 0.5;
+    const q = this.puffs()[kind], a = q.all[q.next]; q.next = (q.next + 1) % q.all.length; this.v.set(...r.spots.pipes[Math.floor(Math.random() * r.spots.pipes.length)]); r.cab.localToWorld(this.v); const go = p.v * 0.35, s = () => Math.random() - 0.5;
     Object.assign(a, { x: this.v.x, y: this.v.y, z: this.v.z, vx: Math.sin(p.h) * go + s() * 2, vz: Math.cos(p.h) * go + s() * 2, vy: kind === 'bubbles' ? 1.6 + Math.random() : 4 + Math.random() * 2.5, left: kind === 'bubbles' ? 4.5 : 5, age: 0, size: kind === 'bubbles' ? 0.35 + Math.random() * 0.9 : 1 + Math.random(), turn: Math.random() * TAU });
   }
   drift(dt) {
@@ -59,7 +59,7 @@ export class Weird {
 
   /* ---------- one truck, right after it is posed. list: what it wears. how: { odd, boost, inside, going } ---------- */
   truck(r, list, p, dt, clock, how) {
-    const w = r.odd ||= { hop: 0, up: 0, sway: 0, swing: 0, was: p.v, rest: 0, puff: 0 }, has = id => list.includes(id), wear = (id, on) => { if (on && !w[id]) w[id] = this[id](r); if (w[id]) w[id].show(on); return on ? w[id] : null; };
+    const w = r.odd ||= { hop: 0, up: 0, sway: 0, swing: 0, was: p.v, rest: 0, puff: 0 }, has = id => list.includes(id), wear = (id, on) => { if (on && !w[id]) { w[id] = this[id](r); w.fits = null; } if (w[id]) w[id].show(on); return on ? w[id] : null; };
     const big = has('wheels') && !how.inside; if (w.big !== big) { w.big = big; for (const g of r.wheels) { g.scale.setScalar(big ? BIG : 1); g.position.y = big ? 0.52 * BIG - LIFT : 0.52; } }
     const gain = dt > 0 ? clamp((p.v - w.was) / dt, -12, 12) : 0; w.was = p.v;
     // moon gravity: long hops, higher with speed
@@ -67,8 +67,9 @@ export class Weird {
     const hop = how.inside ? 0 : w.hop, tilt = how.inside ? 0 : hop > 0 ? clamp(w.up * 0.035, -0.1, 0.1) : 0, y = hop + (big ? LIFT : 0); r.cab.position.y += y; r.trailer.position.y += y; r.cab.rotation.x -= tilt; r.trailer.rotation.x -= tilt * 0.6;
     // the trailer on a spring
     if (has('bouncy')) { for (let left = Math.min(dt, 0.1); left > 0; left -= 0.02) { const d = Math.min(0.02, left); w.swing += (-55 * w.sway - 2.2 * w.swing + (how.odd ? -gain * 1.1 + Math.sin(clock * 7.3) * Math.min(1, Math.abs(p.v) / 12) * 14 : 0)) * d; w.sway = clamp(w.sway + w.swing * d, -0.7, 1.1); } r.trailer.position.y += Math.max(-0.12, w.sway * 0.35); r.trailer.rotation.x += w.sway * 0.05; r.trailer.rotation.z = Math.sin(clock * 5) * w.sway * 0.05; r.trailer.scale.set(1 - w.sway * 0.05, 1 + w.sway * 0.16, 1); w.soft = true; } else if (w.soft) { w.soft = false; w.sway = w.swing = 0; r.trailer.scale.set(1, 1, 1); }
-    const e = wear('eyes', has('eyes')); if (e) { const n = Math.min(dt, 0.05); e.vx += (-60 * e.x - 3.5 * e.vx + p.steer * p.v * 5 + Math.sin(clock * 9) * Math.min(4, Math.abs(p.v))) * n; e.vy += (-60 * (e.y + 0.25) - 3.5 * e.vy + gain * 4 - (hop ? w.up * 6 : 0) + Math.cos(clock * 11) * Math.min(5, Math.abs(p.v))) * n; e.x = clamp(e.x + e.vx * n, -0.7, 0.7); e.y = clamp(e.y + e.vy * n, -0.8, 0.8); for (const q of e.list) { q.p.position.set(Math.sin(e.x) * 0.42 * q.way, Math.sin(e.y) * 0.42, q.way * Math.cos(e.x) * Math.cos(e.y) * 0.42); if (how.inside && q.way > 0) q.g.visible = false; } }
-    const d = wear('disco', has('disco')); if (d) { d.ball.rotation.y = clock * 1.6; const k = clock * 0.7, c = new T.Color(), b = new T.Color(); PARTY.forEach((_, i) => { const n = (k + i) % 5, m = n % 1, a = Math.floor(n); d.bulbs[i].color.copy(c.set(PARTY[a]).lerp(b.set(PARTY[(a + 1) % 5]), m * m * (3 - 2 * m))); d.glow[i].opacity = how.night ? 0.75 : 0.42; }); d.pools.forEach((o, i) => { const a = clock * 0.55 + i / 10 * TAU, back = i % 2 ? -8.500 : 1.5, h = i % 2 ? p.th : p.h, far = 4.5 + Math.sin(clock * 0.9 + i) * 1.3, x = p.x + Math.sin(h) * back + Math.sin(a) * far, z = p.z + Math.cos(h) * back + Math.cos(a) * far; o.position.set(x, this.S.deck(p.x, p.z, p.h) + 0.24, z); }); if (how.inside) d.ball.visible = d.post.visible = false; }
+    const e = wear('eyes', has('eyes')), party = wear('disco', has('disco')); if (w.fits !== r.spots) { w.fits = r.spots; const { eyes, roof } = r.spots; w.eyes?.list.forEach(q => { if (q.way > 0) q.g.position.set(q.g.position.x, ...eyes); }); if (w.disco) { w.disco.ball.position.set(0, roof[0] + 0.82, roof[1]); w.disco.post.position.set(0, roof[0] + 0.17, roof[1]); } } // moved when the truck type changes
+    if (e) { const n = Math.min(dt, 0.05); e.vx += (-60 * e.x - 3.5 * e.vx + p.steer * p.v * 5 + Math.sin(clock * 9) * Math.min(4, Math.abs(p.v))) * n; e.vy += (-60 * (e.y + 0.25) - 3.5 * e.vy + gain * 4 - (hop ? w.up * 6 : 0) + Math.cos(clock * 11) * Math.min(5, Math.abs(p.v))) * n; e.x = clamp(e.x + e.vx * n, -0.7, 0.7); e.y = clamp(e.y + e.vy * n, -0.8, 0.8); for (const q of e.list) { q.p.position.set(Math.sin(e.x) * 0.42 * q.way, Math.sin(e.y) * 0.42, q.way * Math.cos(e.x) * Math.cos(e.y) * 0.42); if (how.inside && q.way > 0) q.g.visible = false; } }
+    const d = party; if (d) { d.ball.rotation.y = clock * 1.6; const k = clock * 0.7, c = new T.Color(), b = new T.Color(); PARTY.forEach((_, i) => { const n = (k + i) % 5, m = n % 1, a = Math.floor(n); d.bulbs[i].color.copy(c.set(PARTY[a]).lerp(b.set(PARTY[(a + 1) % 5]), m * m * (3 - 2 * m))); d.glow[i].opacity = how.night ? 0.75 : 0.42; }); d.pools.forEach((o, i) => { const a = clock * 0.55 + i / 10 * TAU, back = i % 2 ? -8.500 : 1.5, h = i % 2 ? p.th : p.h, far = 4.5 + Math.sin(clock * 0.9 + i) * 1.3, x = p.x + Math.sin(h) * back + Math.sin(a) * far, z = p.z + Math.cos(h) * back + Math.cos(a) * far; o.position.set(x, this.S.deck(p.x, p.z, p.h) + 0.24, z); }); if (how.inside) d.ball.visible = d.post.visible = false; }
     const k = wear('rocket', has('rocket')); if (k) for (const q of k.flames) { q.f.visible = !!how.boost; const n = q.long * (0.8 + Math.random() * 0.4); q.f.scale.set(1, n, 1); q.f.position.z = -1.7 - n / 2; }
     if (how.going && dt > 0) for (const id of ['bubbles', 'confetti']) if (has(id) && (w.puff += dt * (4 + Math.min(12, Math.abs(p.v) * 0.7))) > 1) { w.puff = 0; this.puff(id, r, p); }
   }
