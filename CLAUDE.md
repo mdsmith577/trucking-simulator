@@ -146,7 +146,7 @@ Earlier ideas not yet placed in a step:
 - Driver licenses, company tiers, phone notifications.
 - Improved diesel engine sound: done, shipped December 27, 2026. See Road diesel under Easy to break.
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
-- More detail in Princeton (order decided December 28, 2026). Timber Ridge is done (see Built). Then, in this order, one chat each: 1. street life (sidewalks, lampposts, parked cars, benches, flags), done, version 26; 2. the real Main Street, one update per downtown, with parody shop names; 3. more real places, a few at a time; 4. better houses across town; 5. homes in their real spots, only on streets the owner cares about.
+- More detail in Princeton (order decided December 28, 2026). Timber Ridge is done (see Built). Then, in this order, one chat each: 1. street life (sidewalks, lampposts, parked cars, benches, flags), done, version 26; 2. the real Main Street, one update per downtown, with parody shop names (put off until later by the owner, December 28, 2026; what comes next instead is his choice); 3. more real places, a few at a time; 4. better houses across town; 5. homes in their real spots, only on streets the owner cares about.
 - Later, if possible: expand Princeton out a bit beyond the town proper (asked for December 28, 2026).
 
 Roadmap decisions:
