@@ -163,6 +163,10 @@ Earlier ideas not yet placed in a step:
 - Buy and drive other vehicles besides semi trucks, like cars and motorcycles (asked for December 26, 2026).
 - More detail in Princeton (order decided December 28, 2026). Timber Ridge is done (see Built). Then, in this order, one chat each: 1. street life (sidewalks, lampposts, parked cars, benches, flags), done, version 26; 2. the real Main Street, one update per downtown, with parody shop names (put off until later by the owner, December 28, 2026); 3. more real places, a few at a time; 4. better houses across town; 5. homes in their real spots, only on streets the owner cares about.
 - Later, if possible: expand Princeton out a bit beyond the town proper (asked for December 28, 2026).
+- Ideas from the owner's brother, to consider later (logged December 28, 2026; nothing decided or planned):
+  - A reputation level. No tickets, no damaged loads and being on time make it better.
+  - Company contracts. Close to "weekly contracts" above.
+  - Fewer jobs at the start of a game, with more unlocked over time and by a high reputation. Close to "company tiers" above. To settle first: what happens to companies already under way, and whether reputation belongs to the driver or the company.
 
 Roadmap decisions:
 - The three games are separate companies, each solo or shared.
