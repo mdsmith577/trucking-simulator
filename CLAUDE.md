@@ -132,6 +132,8 @@ Order change (decided December 28, 2026): next are two features, in one chat, a 
 
 Order change (decided December 28, 2026): next is **Better directions**, in one chat, two pushes. Push 1 (sign, small map, missed turns) shipped December 28, 2026 as version 31. Push 2, spoken directions, shipped December 29, 2026 as version 32, so this is done. What comes next is the owner's choice. See Better directions under Roadmap decisions.
 
+Order change (decided December 29, 2026): next, in one chat, are the **"i" information button** and the **Alto's Adventure talk** (both under Earlier ideas below). The button is built first, after his answers and a short plan. The talk decides what, if anything, gets built from it.
+
 Also shipped in version 32, asked for by the owner on December 28, 2026:
 - **Quieter snoring** and **Silly sounds off.** Done. He said a driver who turns Silly sounds on keeps them on (December 29, 2026).
 - **A better app icon.** Done. He saw five ideas at https://claude.ai/artifact/JjpGnTCwJXu7VbsnzbQgeU and picked C, the picture from the game (December 29, 2026). It is the Pinebilt Longhorn in red with extra chrome, tall stacks, a drop visor, a slab bumper and marker lights, taken from the game and put on a drawn background.
