@@ -3,7 +3,7 @@
 // tamarack-haul-1-home the last game played and the settings that apply to all three.
 // The version with one game used tamarack-haul-1, -company and -solo. Those are moved in once and then left alone as a backup.
 const KEY = 'tamarack-haul-1', HOME = KEY + '-home', at = n => `${KEY}-slot-${n}`, crew = n => at(n) + '-company';
-export const SLOTS = [1, 2, 3], SETTINGS = ['sound', 'silly', 'saver', 'assist', 'manual', 'seen', 'odd', 'world', 'rumble', 'learned', 'voice', 'cargo'];
+export const SLOTS = [1, 2, 3], SETTINGS = ['sound', 'silly', 'saver', 'assist', 'manual', 'seen', 'odd', 'world', 'rumble', 'learned', 'voice', 'cargo', 'spoken'];
 const held = new Map(); // what the phone would not store. Kept until the app closes.
 const get = k => { if (held.has(k)) return structuredClone(held.get(k)); try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); held.delete(k); return true; } catch { held.set(k, structuredClone(v)); return false; } };
@@ -29,6 +29,7 @@ if (!home) {
   } else home.last = 1;
   keep();
 }
+if (!home.calm) { home.calm = 1; home.silly = false; keep(); } // version 32 turned the silly sounds off once for everyone. A driver who turns them on after that keeps them
 function keep() { if (stuck) held.set(HOME, structuredClone(home)); else put(HOME, home); }
 
 export const game = n => { const g = get(at(n)); return real(g) ? g : null; };

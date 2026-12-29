@@ -17,12 +17,13 @@ export function ahead(t, far) { // a point on this road, this many meters furthe
 }
 const reverse = { say: x => x.manual ? 'Tap the down arrow until it shows R' : 'Tap R to back up', tip: 'D is drive, R is reverse. The view moves overhead.', point: x => x.manual ? '#shDown' : '#gear', done: x => x.t.gear < 0, skip: x => { x.t.gear = -1; x.top(); } };
 export const LESSONS = [
-  { id: 'first', name: 'First drive', about: 'Gas, steering, brake, the green sign, cruise, blinkers and the camera.',
+  { id: 'first', name: 'First drive', about: 'Gas, steering, brake, spoken directions, the green sign, cruise, blinkers and the camera.',
     begin: x => { const s = home(), p = S.toWorld(s, 0, -2); put(x, S.towSpot({ ...x.t, x: p.x, z: p.z, solo: false }, S.SITES[1])); },
     steps: [
       { say: 'Hold Gas to get rolling', tip: 'Use your right thumb.', point: '#gas', done: x => x.t.v > 4 },
       { say: 'Slide your left thumb to steer', tip: 'Small moves are plenty. Try both ways.', point: '#track', done: x => { const s = x.input.steer; if (s > 0.25) x.m.right = 1; if (s < -0.25) x.m.left = 1; return x.m.left && x.m.right; } },
       { say: 'Hold Brake until you stop', tip: 'A loaded truck needs room, so brake early.', point: '#brake', set: x => { x.m.rolled = x.t.v > 2; }, done: x => { if (x.t.v > 2) x.m.rolled = true; return x.m.rolled && still(x) && x.input.brake > 0.1; } },
+      { say: x => x.screen !== 'pause' ? 'Tap Pause' : x.m.on ? 'Tap Keep driving' : 'Tap Spoken directions', tip: x => x.m.on ? 'Tap it again any time to turn it off.' : 'A voice can call out your turns, with some trucker talk mixed in. Prefer it quiet? Tap Skip.', point: x => x.screen !== 'pause' ? '#menu' : x.m.on ? '#resume' : '#spoken', set: x => { x.m.was = !!x.G.spoken; x.m.on = x.m.was; }, done: x => { if (x.mute) return true; if (x.screen === 'pause') { x.m.seen = true; if (!!x.G.spoken !== x.m.was) x.m.on = true; } return x.m.seen && x.m.on && !x.screen; }, skip: x => x.resume() },
       { say: 'Follow the sign to the blue marker', tip: 'It shows your next turn and how far. The blue line on the small map is your way. Miss a turn and it finds a new one.', point: '#guide', set: x => x.goTo(ahead(x.t, 330)), done: x => !x.G.spot, skip: x => x.goTo(null) },
       { say: 'Get above 15 mph, then tap Cruise', tip: 'It holds your speed so you can rest your thumb. Brake turns it off.', point: '#cruise', done: x => x.cruise > 0 },
       { say: 'Tap a blinker arrow', tip: 'They sit right above the steering, with hazards in the middle.', point: '#blinks', done: x => x.side || x.hazard },
@@ -145,6 +146,7 @@ export const FEATURES = [
   { name: 'Getting around', items: [
     { name: 'The map', text: 'Princeton, IL at half scale, Hennepin and the Tamarack Loop. Timber Ridge has its real streets, homes, driveways, pools and woods. Tap any road, depot or trailer for directions.', pic: 'map', lesson: 'loads', covers: ['#map', 'screen:atlas'] },
     { name: 'Turn-by-turn directions', text: 'The green sign shows an arrow shaped like your next turn, how far it is, and the turn right after it. The small map turns with you, with your way in blue. Miss a turn and you hear a chime, see New route, and get a new way there.', pic: 'directions', lesson: 'first', covers: [] },
+    { name: 'Spoken directions', text: 'A voice tells you about a turn well ahead and again right before it, when you miss one, and when you arrive. Now and then it adds some trucker talk. It goes quiet for CB messages and clips. Off until you turn it on, with your own switch on the pause screen.', lesson: 'first', covers: ['#spoken'] },
     { name: 'Nearest places', text: 'On the full map, tap Gas stations, Depots, Corn places, Headquarters, Parked trailers or Teammates. The map shows only those, with a list that puts the nearest by road first. Tap one to see it, then Go here.', pic: 'nearest', lesson: 'loads', covers: ['find:pump', 'find:depot', 'find:corn', 'find:hq', 'find:trailer', 'find:mate'] },
     { name: 'Free driving', text: 'No load? No arrow either. Just drive.', lesson: null, covers: [] },
   ] },
@@ -167,7 +169,7 @@ export const FEATURES = [
     { name: 'Cornhole', text: 'Out on the headquarters patio. Swipe to throw, 1 for the board, 3 for the hole, first to 21. Play a teammate live, 2 against 2, or a moose with three levels. Your wins go on a plaque and the leaderboard.', pic: 'cornhole', lesson: 'hq', covers: ['screen:patio'] },
     { name: 'Rent and rescues', text: 'The headquarters costs $1,000 each game morning. Out of fuel? Limp along, or pay for a rescue.', lesson: null, covers: [] },
     { name: 'Sound shop', text: 'Six engines and thirteen horns, from an air horn to a goat. It opens from the pause screen, and from the garage with the Sounds button.', lesson: null, covers: ['screen:shop', '#shopOpen', '#horn'] },
-    { name: 'Sound settings', text: 'Five engine volumes, a switch for all sound, and one for the silly surprises while you back up.', lesson: null, covers: ['#volume', '#sound', '#silly'] },
+    { name: 'Sound settings', text: 'Five engine volumes, a switch for all sound, and one for the silly surprises while you back up. The silly ones are off until you turn them on.', lesson: null, covers: ['#volume', '#sound', '#silly'] },
     { name: 'Battery saver', text: 'Half the frames and a softer picture, for long hauls away from a charger.', lesson: null, covers: ['#saver'] },
   ] },
   { name: 'Playing together', items: [
@@ -175,6 +177,7 @@ export const FEATURES = [
     { name: 'CB radio', text: 'Tap CB, then Talk, and say up to 10 seconds. It plays by itself in every teammate\u2019s truck with a bit of static. Anyone who is away hears it next time, up to 7 days later. There are six quick messages too, and a switch on the pause screen turns voice messages off.', lesson: 'cb', covers: ['#cb', '#talk', '#voice'] },
     { name: 'Soundboard', text: 'Your own 12 buttons on the CB. Tap one and everyone who is on hears it, you too. Stop the truck and tap Edit to record a clip, save a message you just sent or heard, or rename and delete buttons. Turning voice messages off turns clips off too.', lesson: 'cb', covers: ['#deckOpen', '#deckEdit', '#deckBack', 'screen:clips'] },
     { name: 'Three saved games', text: 'Solo or shared, side by side on the home screen. Solo games work with no signal.', lesson: null, covers: ['screen:home', 'screen:fresh', 'screen:manage', 'screen:setup', '#rename', '#exit'] },
+    { name: 'The new app icon', text: 'An icon already on your Home Screen keeps its old picture. Do not delete it to get the new one: that erases every game saved on this phone, and solo games would be gone for good. To switch safely, share each solo game (that drops its load) and write down the code of every game. Add the game to your Home Screen again from Safari, join with each code in the new one, and pick your name. Delete the old icon only when everything is there.', lesson: null, covers: [] },
   ] },
   { name: 'Goals and extras', items: [
     { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },

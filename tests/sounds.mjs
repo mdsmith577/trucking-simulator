@@ -17,6 +17,7 @@ await B.click('#jWho .load >> nth=0'); await B.fill('#fDr', 'Dave'); await B.fil
 for (const p of [A, B]) { await until(p, () => rig.online.length === 2); await p.click('#loads .load >> nth=0'); await until(p, () => rig.playing); await p.touchscreen.tap(400, 200); }
 await A.evaluate(() => rig.Snd.wake());
 // the road diesel
+ok('silly sounds are off to start with', !await A.evaluate(() => rig.G.silly)); await B.click('#menu'); await B.click('#silly'); ok('and can be turned on', /on/.test(await text(B, '#silly')) && await B.evaluate(() => rig.G.silly)); await B.click('#resume');
 ok('the diesel is ready and running', await until(A, () => rig.Snd.heard.diesel && rig.Snd.heard.engine.vol > 0.5));
 { const r = await A.evaluate(async () => { // a drive of its own, away from the game: pull to 60 mph, then lift
     const { Diesel } = await import('/diesel.js'), T = 24, ac = new OfflineAudioContext(1, T * 44100, 44100), e = new Diesel(ac, ac.destination), at = [], gears = []; let v = 0; const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime'); let now = 0; Object.defineProperty(ac, 'currentTime', { get: () => now });

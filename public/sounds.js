@@ -85,7 +85,7 @@ const DRAW = {
   lever: () => { const r = dice(6); return clip(0.12, t => ((r() * 2 - 1) * 0.35 * Math.exp(-t * 260) + Math.sin(TAU * 210 * t) * Math.exp(-t * 60) + 0.5 * Math.sin(TAU * 620 * t) * Math.exp(-t * 110))); }, // a gear going in
   clang: () => { const r = dice(14); return clip(0.7, t => (r() * 2 - 1) * 0.4 * Math.exp(-t * 90) + [[410, 1, 9], [1030, 0.7, 13], [1690, 0.45, 18], [2480, 0.3, 26]].reduce((a, [f, v, d]) => a + v * Math.sin(TAU * f * t) * (Math.exp(-t * d) + (t > 0.42 ? 0.35 * Math.exp(-(t - 0.42) * d * 1.6) : 0)), 0)); }, // a lamppost going down
   grind: () => { const r = dice(12); let a = 0; return clip(0.42, t => { const n = r() * 2 - 1; a += (n - a) * 0.3; const teeth = 0.5 + 0.5 * saw(t * 74 % 1, 74 / R); return (a * 1.4 + 0.35 * Math.sin(TAU * 410 * t) + 0.25 * Math.sin(TAU * 655 * t)) * teeth * hump(t, 0, 0.4, 0.05); }); }, // too fast for the lower gear
-  snore: () => voice(2.4, path([[0, 62], [0.9, 88], [1.1, 70], [1.3, 150], [2.3, 105]]), t => t < 1.15 ? [[420, 160, 1], [1100, 300, 0.6], [2300, 500, 0.3]] : [[300, 120, 0.8], [1700, 500, 0.4]], t => Math.max(hump(t, 0, 1.1, 0.25), hump(t, 1.3, 2.35, 0.3) * 0.3), { rough: 0.35, breath: 0.6, seed: 41 }), // taking a nap
+  snore: () => voice(2.4, path([[0, 62], [0.9, 88], [1.1, 70], [1.3, 150], [2.3, 105]]), t => t < 1.15 ? [[360, 160, 1], [900, 300, 0.25]] : [[300, 120, 0.8], [900, 400, 0.15]], t => Math.max(hump(t, 0, 1.1, 0.45), hump(t, 1.3, 2.35, 0.45) * 0.3), { rough: 0.12, breath: 0.35, seed: 41 }), // taking a nap
   // the CB
   squelch: () => { const r = dice(52); let a = 0; return clip(0.16, t => { const n = r() * 2 - 1; a += (n - a) * 0.55; return (a + (t < 0.006 ? n * 2 : 0)) * hump(t, 0, 0.155, 0.012); }); }, // the click and hiss as someone lets go of the button
   static: () => { const r = dice(53), b = new Float32Array(2 * R); let a = 0, c = 0, pop = 0; for (let i = 0; i < b.length; i++) { const n = r() * 2 - 1; a += (n - a) * 0.4; c += (a - c) * 0.08; if (r() < 0.0007) pop = 1 + r() * 2; pop *= 0.96; b[i] = (a - c) * 0.5 + pop * (r() * 2 - 1) * 0.6; } return level(b, 0.12); },
@@ -101,7 +101,7 @@ export const draw = id => DRAW[id]();
 export const ids = Object.keys(DRAW);
 
 /* ---------- playing them ---------- */
-let ac = null, out = null, enabled = () => true, power = 1, muted = false, dip = 1; // muted: silent while the microphone is open. dip: how far the engine and rain are turned down under a voice message
+let ac = null, out = null, enabled = () => true, power = 1, muted = false, dip = 1, under = 1; // muted: silent while the microphone is open. dip: how far the engine and rain are turned down under a voice message. under: the same while directions are spoken
 // How loud your engine is, set on the pause screen. Middle is 1, the level it was tuned at. Double is the most that stays clean.
 export const VOLUMES = [['Quiet', 0.25], ['Low', 0.5], ['Normal', 1], ['Loud', 1.5], ['Max', 2]];
 export const setPower = i => { power = VOLUMES[i]?.[1] ?? 1; };
@@ -109,6 +109,7 @@ export const setPower = i => { power = VOLUMES[i]?.[1] ?? 1; };
 export const soft = v => { const a = Math.abs(v); return a <= 0.85 ? v : Math.sign(v) * (0.85 + 0.15 * Math.tanh((a - 0.85) / 0.15)); };
 function guard() { const s = ac.createWaveShaper(), g = ac.createGain(), N = 4001, c = new Float32Array(N); for (let i = 0; i < N; i++) c[i] = soft((i / (N - 1) * 2 - 1) * 2); g.gain.value = 0.5; s.curve = c; g.connect(s).connect(ac.destination); return g; } // the curve covers -2 to 2
 export const useSetting = f => { enabled = f; };
+export const lower = on => { under = on ? 0.29 : 1; }; // as much as on the page where the owner could easily follow the words
 export const running = () => !!ac && enabled() && ac.state === 'running';
 export const time = () => ac ? ac.currentTime : 0;
 export const sleep = () => ac?.suspend();
@@ -179,7 +180,7 @@ const wet = { src: null };
 export function rain(much, inside = false) {
   const now = running() ? much : 0; if (!wet.src) { if (now <= 0.02) return; wet.src = ac.createBufferSource(); wet.src.buffer = clipOf('rain'); wet.src.loop = true; wet.tone = ac.createBiquadFilter(); wet.tone.type = 'lowpass'; wet.gain = ac.createGain(); wet.gain.gain.value = 0; wet.src.connect(wet.tone).connect(wet.gain).connect(out); wet.src.start(); }
   if (now <= 0.02) { wet.gain.gain.setTargetAtTime(0, ac.currentTime, 0.15); wet.src.stop(ac.currentTime + 1); wet.src = null; return; }
-  wet.tone.frequency.setTargetAtTime(inside ? 1500 : 5200, ac.currentTime, 0.1); wet.gain.gain.setTargetAtTime(now * (inside ? 0.3 : 0.2) * dip, ac.currentTime, 0.3);
+  wet.tone.frequency.setTargetAtTime(inside ? 1500 : 5200, ac.currentTime, 0.1); wet.gain.gain.setTargetAtTime(now * (inside ? 0.3 : 0.2) * dip * under, ac.currentTime, 0.3);
 }
 
 const hum = { kind: '' };
@@ -201,8 +202,8 @@ export function engine(kind, rpm, gas, on, v = 0, dt = 0, cog = 0) {
   if (hum.kind !== kind || !hum.gain) { if (!on) return silence(); if (kind === 'stock' && !ready()) { silence(); return prepare(); } build(kind); }
   const now = ac.currentTime, e = ENGINES[kind];
   hum.off = on ? 0 : (hum.off || 0) + dt; if (hum.off > 5) return silence();
-  if (hum.diesel) { hum.diesel.drive(v, on ? gas : 0, dt, cog); hum.gain.gain.setTargetAtTime(on ? power * dip : 0, now, 0.1); return; }
-  hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) * power * dip : 0, now, 0.1);
+  if (hum.diesel) { hum.diesel.drive(v, on ? gas : 0, dt, cog); hum.gain.gain.setTargetAtTime(on ? power * dip * under : 0, now, 0.1); return; }
+  hum.parts[0].playbackRate.setTargetAtTime(e.lo + (e.hi - e.lo) * rpm, now, 0.1); hum.tone.frequency.setTargetAtTime(900 + rpm * 1600 + gas * 2200, now, 0.08); hum.gain.gain.setTargetAtTime(on ? e.vol * (0.55 + gas * 0.45) * power * dip * under : 0, now, 0.1);
 }
 export const tach = () => running() && hum.diesel ? hum.diesel.revs : null; // so the needle on the dashboard matches what is heard
 if (typeof document !== 'undefined') prepare(); // on a phone, not in the tests that read this file alone
