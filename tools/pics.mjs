@@ -15,6 +15,7 @@ const SHOTS = {
   snow: { at0: [-3.5, 330, 0], wx: { kind: 'snow', snow: 1 }, cam: 'chase' },
   traffic: { at0: [3.5, 34, Math.PI], time: 7.6, traffic: true, cam: 'free', eye: [9, 8, -17], at: [-3, 0, 34] },
   street: { at0: [3.5, 138, Math.PI], time: 10.5, parked: true, cam: 'free', eye: [5.6, 4.6, -17], at: [-4.5, 1.2, 14] },
+  loads: { at0: [3.5, 292, Math.PI], haul: 'Roof trusses', time: 14, cam: 'free', eye: [9.4, 4.8, -13.6], at: [-0.6, 1.9, -5.4] },
   stop: { pump: true, cam: 'free', eye: [-20, 7, 15], at: [0, 3, -2] },
 };
 const want = n => !only.length || only.includes(n);
@@ -27,6 +28,7 @@ for (const [name, q] of Object.entries(SHOTS)) {
     if (q.dock !== undefined) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.job = { id: 'x', to: 'home', bay: 1, kind: 'reload', cargo: 'Pine lumber', weight: 20, health: 100, used: 0, pay: 1 }; Object.assign(t, { ...S.toWorld(s, S.BAYS[1] + 0.8, 62 - 12.6 - q.dock), h: h + 0.25, th: h + 0.06, gear: -1 }); }
     if (q.corn) { const s = S.THRU[0], h = S.wrap(s.h + Math.PI / 2); G.job = { id: 'c', to: 'plant', bay: 0, kind: 'corn', cargo: 'Corn', weight: 40, health: 100, used: 0, pour: 0.6, pay: 1 }; Object.assign(t, { ...S.toWorld(s, 5.5, S.LANE), h, th: h, grain: true }); }
     if (q.hitch) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.trailers = [{ id: 'k', ...S.toWorld(s, 26.5, 46), h, job: null, legs: {}, paint: '#1f5fa8' }]; Object.assign(t, { ...S.toWorld(s, 26.5, 38), h, th: h, solo: true, gear: -1 }); }
+    if (q.haul) G.job = { id: 'h', to: 'home', bay: 1, kind: 'reload', cargo: q.haul, weight: 20, health: 100, used: 0, pay: 1 };
     if (q.pump) { const s = S.PUMPS[1], h = S.wrap(s.h + Math.PI / 2); Object.assign(t, { ...S.toWorld(s, -1, S.PUMP_LANES[0]), h, th: h }); }
     rig.setTarget(); rig.cam = q.cam === 'free' ? 'chase' : q.cam; await wait(q.traffic ? 14000 : 1500); window.rigHold = true; await wait(400);
     if (q.cam === 'free') { const c = Math.cos(t.h), s = Math.sin(t.h), f = a => [t.x + a[0] * c + a[2] * s, a[1], t.z - a[0] * s + a[2] * c]; rig.shot(f(q.eye), f(q.at)); }

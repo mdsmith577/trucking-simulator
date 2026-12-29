@@ -64,6 +64,9 @@ function pattern(g, w, h, t, ink) {
   if (t.style === 'checks') for (const y0 of [0, h - 0.42]) for (let i = 0; i < w / 0.21; i++) for (const j of [0, 1]) if ((i + j) % 2) g.fillRect(i * 0.21, y0 + j * 0.21, 0.21, 0.21);
   if (t.style === 'rays') { g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); const n = w > 5 ? 28 : 14; for (let i = 0; i < n; i++) { const a = Math.PI + i / n * Math.PI, b = a + Math.PI / n / 2; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2 + Math.cos(a) * 14, h + Math.sin(a) * 14); g.lineTo(w / 2 + Math.cos(b) * 14, h + Math.sin(b) * 14); g.fill(); } disc(g, w / 2, h, 0.55); g.fill(); g.restore(); }
 }
+export function bandArt(g, W, H, t, name, paint, twice, fit) { // the strip along an open trailer: the company's color and its name, twice on the sides because a marker light sits in the middle
+  const T = t || PLAIN, back = T.ink || paint; g.fillStyle = back; g.fillRect(0, 0, W, H); if (T.bare) return; g.fillStyle = bright(back) < 0.55 ? CREAM : DARK; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const x of twice ? [0.25, 0.75] : [0.5]) { fit(g, name, W * (twice ? 0.44 : 0.9), H * 0.74); g.fillText(name, W * x, H * 0.55); }
+}
 export const PLAIN = { base: '#fbfaf5', style: 'band', words: null }; // the way trailers come: the name is in the truck's color
 // place: side or back. paint: the color of the truck. fit(g, text, width, size) picks a font size
 export function trailerArt(g, W, H, place, t, name, paint, art, fit) {

@@ -24,6 +24,7 @@ export const TYPES = {
   heavy: { name: 'Extra heavy', note: 'Slow to get going and slow to stop.', rate: 1.3, cargo: ['Steel coils', 'Bank vaults', 'Concrete beams', 'Bulldozer parts', 'Anvils'] },
   weird: { name: 'Weird', note: 'Do not ask. Just drive.', rate: 1.1, cargo: ['Bouncy castles', 'Garden gnomes', 'A giant chili pot', 'Rubber ducks', 'Disco balls', 'Inflatable dinosaurs', 'Used mannequins'] },
 };
+export const ALL_CARGO = [...Object.values(CARGO), ...Object.values(TYPES).map(q => q.cargo)].flat(); // each one has its look in cargo.js
 // hard: a delivery that takes more skill. squeeze: trailers stand close on both sides of the bay. spot: a painted spot beside the building. blind: set up in a yellow box and back in toward the blind side.
 export const HARD = {
   squeeze: { name: 'Hard: between two trailers', note: 'Trailers are parked close on both sides of your bay.', rate: 1.25 },
