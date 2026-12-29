@@ -10,7 +10,7 @@ import { Skids } from './skids.js';
 import { makeCab } from './cab.js';
 import * as Saves from './saves.js';
 import { Sky } from './sky.js';
-import { START, dateText, lightsOn, timeText } from './clock.js';
+import { LIGHTS, START, dateText, lightAt, lightOf, lightsOn, timeText } from './clock.js';
 import * as Cost from './costs.js';
 import * as Goal from './goals.js';
 import { KINDS, UNLOCKS, chance, win } from './unlocks.js';
@@ -44,7 +44,7 @@ const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
 
 /* ---------- the game being played. The three saved games are kept in saves.js ---------- */
-const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', manual: false, sound: true, silly: false, odd: true, saver: false, rumble: 2, voice: true, cargo: true, learned: {}, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null, hold: null, spot: null, time: START, knocks: 0, dry: null, breaks: null, rent: null, fed: 0, rested: 0, earned: null, tally: null, badges: null, mark: null, goals: null, weird: null, wear: [], world: {}, hits: 0, reds: 0, wx: 0, hq: null, toss: null, type: FIRST, ride: null, first: null, fleet: null, bought: 0, look: null, parts: null, trailer: null, art: null, drawn: 0, designs: null, saved: 0 }; // type, ride, first, fleet, bought: the truck being driven and the company's trucks in a solo game, see fleet.js. In a shared game the trucks are C.fleet.
+const BLANK = { company: '', driver: '', truckName: '', paint: PAINT[0], money: 0, runs: 0, perfect: 0, at: 'home', job: null, truck: null, assist: 'easy', manual: false, sound: true, silly: false, odd: true, saver: false, rumble: 2, voice: true, cargo: true, light: 'game', learned: {}, seen: {}, code: null, me: null, pending: null, engine: 'stock', horn: 'air', kit: false, odo: 0, trailers: [], parked: 0, taken: 0, aim: null, hold: null, spot: null, time: START, knocks: 0, dry: null, breaks: null, rent: null, fed: 0, rested: 0, earned: null, tally: null, badges: null, mark: null, goals: null, weird: null, wear: [], world: {}, hits: 0, reds: 0, wx: 0, hq: null, toss: null, type: FIRST, ride: null, first: null, fleet: null, bought: 0, look: null, parts: null, trailer: null, art: null, drawn: 0, designs: null, saved: 0 }; // type, ride, first, fleet, bought: the truck being driven and the company's trucks in a solo game, see fleet.js. In a shared game the trucks are C.fleet.
 // knocks, dry, breaks: fuel and wear, see costs.js. rent: the last day it was paid in a solo game. The server owns dry, breaks, rent and fed in a shared one. fed, rested: how long food and a nap last, see costs.js. earned, tally, badges, mark, goals: a solo game's goals, see goals.js. weird: its unlocks, see unlocks.js. wear: the ones this driver has on. odd: the switch for all of them. world: the Living world switches, shared by the three games, see living.js: true, false, or missing until this driver was asked. hits, reds: cars hit and red lights run so far
 // hq: a solo game's headquarters, see hq.js. In a shared game it is C.hq. toss: a solo game of cornhole, see toss.js. In a shared game it is C.toss.
 // wx: what a solo game's weather follows from, see weather.js. In a shared game the server's is used.
@@ -68,13 +68,6 @@ const box = (w, h, d, m, x = 0, y = 0, z = 0, parent, cast = true) => { const o 
 
 /* open ground follows the truck; everything else is drawn in world.js */
 const ground = new T.Mesh(new T.PlaneGeometry(4200, 4200), frost(mat(0x9fb765, { depthWrite: false }), 0.96, 0.15)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -10; scene.add(ground);
-const hills = []; // hidden by the weather, because the haze leaves them alone
-for (let i = 0; i < 26; i++) {
-  const a = i / 26 * Math.PI * 2, d = 980 + (i * 37 % 11) * 22, h = 110 + (i * 53 % 17) * 11, x = 30 + Math.cos(a) * d, z = 20 + Math.sin(a) * d;
-  if (S.toLocal(siteOf('port'), x, z).z > 330 || x < -700 || S.nearestRoad(x, z).d < 330) continue; // keep the bay and the prairie open
-  const hill = new T.Mesh(new T.ConeGeometry(190 + (i * 29 % 13) * 9, h, 6), mat(i % 2 ? 0x6f9a7c : 0x7fa58c, { fog: false })); hill.position.set(x, h / 2 - 6, z); hill.rotation.y = i; scene.add(hill); hills.push([hill.material, hill.material.color.clone()]);
-}
-
 const labelTexture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return x; };
 const fitText = (g, s, w, size) => { do g.font = `900 ${size}px Overpass, Arial, sans-serif`; while (g.measureText(s).width > w && (size -= 4) > 16); };
 
@@ -422,7 +415,8 @@ function readSky() { // the weather changes slowly, so ten times a second is ple
   if (!playing) return; const k = wx.fog > 0.3 ? 'fog' : wx.rain > 0.3 ? 'rain' : wx.snow > 0.3 ? 'snow' : 'clear'; if (k === wxTold) return; const was = wxTold; wxTold = k;
   toast({ rain: 'Rain. The road is slick, so brake early.', snow: 'Snow. Brake early and slow down for turns.', fog: 'Fog. Slow down, it is hard to see.', clear: was === 'fog' ? 'The fog has cleared' : 'The weather has cleared' }[k], 4000);
 }
-const dim = () => lightsOn(G.time) || Wx.gloomy(wx), beams = () => dim() ? brights && playing ? 2 : 1 : 0; // they come on by themselves
+const looks = () => lightAt(G.light, G.time); // the time the sky shows on this phone. Use it for anything about light, and G.time for everything else
+const dim = () => lightsOn(looks()) || Wx.gloomy(wx), beams = () => dim() ? brights && playing ? 2 : 1 : 0; // they come on by themselves
 function flip() { if (!playing || !dim()) return; brights = !brights; blip(brights ? 420 : 320, 0.04, 0.04); showClock(); }
 function runClock(dt) {
   if (!slot) return; if (playing || (C && link.up && teamDriving)) G.time += Math.min(dt, 2); soloRent();
@@ -653,11 +647,13 @@ function openPause() {
   $('boxRow').hidden = !!drill?.lesson.manual; for (const b of $('box').children) b.setAttribute('aria-pressed', (b.dataset.v === 'manual') === !!G.manual); $('boxNote').textContent = G.manual ? 'Let go of Gas, tap an arrow, then Gas again. Shift up when the arrow turns green. How to play has a lesson.' : 'The truck picks its own gears.';
   for (const b of $('assist').children) b.setAttribute('aria-pressed', b.dataset.v === G.assist);
   $('assistNote').textContent = NOTES[G.assist]; $('sound').textContent = `Sound ${G.sound ? 'on' : 'off'}`; $('spoken').textContent = Talk.can() ? `Spoken directions ${G.spoken ? 'on' : 'off'}` : 'No voice on this phone for directions'; $('spoken').disabled = !Talk.can(); $('silly').textContent = `Silly sounds ${G.silly ? 'on' : 'off'}`; $('odd').textContent = `Weird stuff ${G.odd ? 'on' : 'off'}`; $('voice').textContent = `Voice messages ${G.voice ? 'on' : 'off'}`; $('cargo').textContent = `Loads you can see ${G.cargo ? 'on' : 'off'}`; $('weirdOpen').textContent = `Weird stuff: ${Object.keys(owned()).length} of ${UNLOCKS.length} unlocked`; $('saver').textContent = `Battery saver ${G.saver ? 'on' : 'off'}`;
-  drawVolume(); drawVersion(); checkVersion(); $('exit').textContent = drill ? 'Leave practice' : 'Save and exit'; if (drill) { $('pTime').textContent = `Practice: ${drill.lesson.name}`; $('pStats').textContent = 'Nothing here touches your real game.'; keepSettings(); }
+  drawLight(); drawVolume(); drawVersion(); checkVersion(); $('exit').textContent = drill ? 'Leave practice' : 'Save and exit'; if (drill) { $('pTime').textContent = `Practice: ${drill.lesson.name}`; $('pStats').textContent = 'Nothing here touches your real game.'; keepSettings(); }
   drawWorld(); $('goalsOpen').textContent = goalLine() || 'Goals'; $('lotOpen').hidden = !waiting().length; $('lotOpen').textContent = `Parked trailers (${waiting().length})`;
   $('team').hidden = !G.code && !server; $('team').textContent = G.code ? 'Company and crew' : 'Play with a teammate';
   save(); show('pause');
 }
+// The light on this phone. The look changes right away behind the card, and the clock does not.
+function drawLight() { const q = lightOf(G.light); $('light').replaceChildren(...LIGHTS.map(({ id, name }) => { const b = el('button', '', name); b.type = 'button'; b.dataset.v = id; b.setAttribute('aria-pressed', id === q.id); b.onclick = () => { G.light = id; openPause(); }; return b; })); $('lightNote').textContent = `${q.say || `It stays ${q.name.toLowerCase()} until you change it.`} Only on your phone, and only the look.`; }
 // How loud the engine is. A tap plays a short rev at the new level.
 function drawVolume() { $('volume').replaceChildren(...Snd.VOLUMES.map(([name], i) => { const b = el('button', '', name); b.type = 'button'; b.dataset.v = i; b.setAttribute('aria-pressed', i === G.rumble); b.onclick = () => { G.rumble = i; Snd.setPower(i); wakeSound(); if (G.sound) demo = { at: 0 }; openPause(); }; return b; })); $('volNote').textContent = G.sound ? 'Tap one to hear it. Normal is how the engine was tuned.' : 'Sound is off, so you will not hear it yet.'; }
 $('box').onclick = e => { const v = e.target.dataset.v; if (v) { G.manual = v === 'manual'; t.cog = 0; minding(); showGear(); openPause(); } };
@@ -820,8 +816,8 @@ function tvInfo() { // what the weather and news channels need
   return { days: [0, 1, 2].map(i => Wx.dayOf(seed(), day + i)), news: log.length ? log : ['Quiet day at the company'], crawl: `${G.company} has ${money(G.money)} in the bank. ${driven(companyOdo())} driven. Local moose declines to comment.` };
 }
 function drawRoom(dt) {
-  if (hqWait?.done()) hqDone(hqWait.what); sky.time(G.time, wx); // what the window and the patio door show
-  room.draw(renderer, dt, { hq: base(), time: G.time, crew: G.code ? C?.drivers || [] : [{ name: G.driver, badges: G.badges, paint: G.paint }], mates: inRoom().filter(d => d.room !== 'patio'), night: sky.night, wx, paint: G.paint, company: G.company || 'Tamarack Haul', info: tvInfo });
+  if (hqWait?.done()) hqDone(hqWait.what); sky.time(looks(), wx); // what the window and the patio door show
+  room.draw(renderer, dt, { hq: base(), time: G.time, crew: G.code ? C?.drivers || [] : [{ name: G.driver, badges: G.badges, paint: G.paint }], mates: inRoom().filter(d => d.room !== 'patio'), night: sky.night, sky: sky.seen(), wx, paint: G.paint, company: G.company || 'Tamarack Haul', info: tvInfo });
   const on = !$('hq').hidden; $('hqTags').hidden = !on; if (!on) return; const low = $('hqLow').getBoundingClientRect(), used = room.names();
   for (const id of Object.keys(THINGS)) { const e = hqTags[id], p = room.spot(!Hq.owns(base(), id) && THINGS[id].sale || THINGS[id].tag), w = e.offsetWidth || 80, h = e.offsetHeight || 30, x = p ? p[0] - w / 2 : 0, y = p ? p[1] - h : 0, top = $('hqTop').getBoundingClientRect(), hit = (a, b, c, d) => x < c && x + w > a && y < d && y + h > b, ok = p && id !== hqAt && x > -w * 0.4 && x < innerWidth - w * 0.6 && y > 0 && y + h < low.top && !hit(top.left, top.top, top.right, top.bottom) && !used.some(q => hit(...q)); e.style.visibility = ok ? 'visible' : 'hidden'; if (ok) { e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; used.push([x, y, x + w, y + h]); } }
 }
@@ -878,7 +874,7 @@ function drawPatio(dt) {
     }
   }
   const next = tossTurn(), yours = myToss(), who = onPatio(), k = 2 * Math.tan(patio.camera.fov * Math.PI / 360) / innerHeight;
-  patio.draw(renderer, dt, { time: G.time, wx, others: G.code ? inRoom().filter(d => who.includes(d.id)) : [], thrower: next?.id ?? null, yours, moose: !g || g.open || g.sides.flat().includes('moose'), side: g && !g.open ? Math.max(0, Toss.sideOf(g, tossMe())) : 0, drag: yours && swipe && { x: S.clamp(swipe.x - swipe.x0, -90, 90) * k, y: S.clamp(swipe.y0 - swipe.y, -40, 170) * k, go: swipe.y0 - swipe.y > 22, lean: S.clamp((swipe.x - swipe.x0) / Math.max(1, swipe.y0 - swipe.y), -1.3, 1.3) } });
+  patio.draw(renderer, dt, { time: looks(), wx, others: G.code ? inRoom().filter(d => who.includes(d.id)) : [], thrower: next?.id ?? null, yours, moose: !g || g.open || g.sides.flat().includes('moose'), side: g && !g.open ? Math.max(0, Toss.sideOf(g, tossMe())) : 0, drag: yours && swipe && { x: S.clamp(swipe.x - swipe.x0, -90, 90) * k, y: S.clamp(swipe.y0 - swipe.y, -40, 170) * k, go: swipe.y0 - swipe.y > 22, lean: S.clamp((swipe.x - swipe.x0) / Math.max(1, swipe.y0 - swipe.y), -1.3, 1.3) } });
   if (frame % 6 < 2) drawPatioCard();
 }
 function patioCard(g) { // the card at the bottom, or null while there is nothing to pick: { name, say, acts, seg }
@@ -1178,7 +1174,7 @@ function drawVersion() {
 for (const id of ['hVer', 'version', 'hpVer']) $(id).onclick = () => { if (!(newest > VERSION)) return; if (slot) { save(); try { sessionStorage.setItem('resume', slot); } catch { /* opens on the home screen */ } } location.reload(); };
 
 let drill = null, helpFrom = 'home', featFrom = 'home', after = null; // drill: the lesson under way. helpFrom, featFrom: the screen to go back to. after: what follows the offer to a new driver
-const keepSettings = () => Saves.set({ sound: G.sound, silly: G.silly, saver: G.saver, assist: G.assist, manual: drill?.lesson.manual ? drill.kept : G.manual, rumble: G.rumble, learned: G.learned, voice: G.voice, cargo: G.cargo, spoken: G.spoken }); // a lesson has no saved game, so these are kept on their own
+const keepSettings = () => Saves.set({ sound: G.sound, silly: G.silly, saver: G.saver, assist: G.assist, manual: drill?.lesson.manual ? drill.kept : G.manual, rumble: G.rumble, learned: G.learned, voice: G.voice, cargo: G.cargo, spoken: G.spoken, light: G.light }); // a lesson has no saved game, so these are kept on their own
 function welcome(then) { // offers the first lesson, once, to someone who has never driven
   if (drill || G.seen.help || G.odo > 400 || Saves.SLOTS.some(n => Saves.game(n)?.odo > 400)) return then(); G.seen.help = 1; save(); after = then; show('offer');
 }
@@ -1219,7 +1215,7 @@ function drawCoach() {
   document.body.style.setProperty('--coach', $('coach').getBoundingClientRect().bottom + 'px'); // menus and messages start below it
 }
 function teach(dt) { // every frame of a lesson: has the player done it?
-  const d = drill, on = !d.over && !d.won && (typeof d.step.point === 'function' ? d.step.point(d.x) : d.step.point), el = on ? document.querySelector(on) : null; if (glow !== el) { glow?.classList.remove('glow'); glow = el; el?.classList.add('glow'); } if (d.over) return;
+  const d = drill, on = !d.over && !d.won && (typeof d.step.point === 'function' ? d.step.point(d.x) : d.step.point), el = on ? document.querySelector(on) : null; if (glow !== el) { glow?.classList.remove('glow'); glow = el; el?.classList.add('glow'); if (el?.closest('#pause')) el.scrollIntoView({ block: 'start' }); } if (d.over) return;
   if (d.won) { d.won -= dt; if (d.won <= 0) next(); return; }
   if (d.step.done(d.x)) { d.won = 0.9; blip(784, 0.12, 0.05, 'triangle'); setTimeout(() => blip(1175, 0.2, 0.05, 'triangle'), 90); } drawCoach();
 }
@@ -1308,7 +1304,7 @@ function moveMates(dt) {
     q.now = (on && q.track.at(now)) || (p ? { x: p[0], z: p[1], h: p[2], th: p[3], v: 0, steer: p[5], gear: p[6], flags: 0 } : null);
     q.rig.cab.visible = q.rig.trailer.visible = q.tag.visible = !!q.now; if (!q.now) { weird.hide(q.rig); continue; } q.now.solo = !!q.d.solo; q.asleep = on && !!(q.now.flags & 32); q.rig.doze(q.asleep); q.rig.fill(!!q.d.grain, q.d.job?.full ? 1 : 0, q.d.job);
     { const f = on ? q.now.flags : 0, now = clock % BLINK < BLINK / 2; q.rig.blinker(!!(f & 128) && now, !!(f & 256) && now); }
-    q.lit = on && q.now.flags & 4 && (lightsOn(G.time) || (q.d.world?.includes('weather') && Wx.gloomy(air))) ? q.now.flags & 16 ? 2 : 1 : 0; q.rig.pose(q.now, dt, !!(q.now.flags & 2), q.lit); { const worn = wornBy(q); weird.truck(q.rig, worn, q.now, dt, clock, { odd: on && q.now.gear > 0 && !S.nearLot(q.now.x, q.now.z), boost: on && !!(q.now.flags & 64), going: on && !!(q.now.flags & 4), night: sky.night > 0.3 }); if (worn.includes('yodel')) q.sound.kind = 'yodel'; else q.sound.kind = q.d.horn || 'air'; } skids.lay(q.rig.trail, q.now, on && !!(q.now.flags & 8), clock);
+    q.lit = on && q.now.flags & 4 && (lightsOn(looks()) || (q.d.world?.includes('weather') && Wx.gloomy(air))) ? q.now.flags & 16 ? 2 : 1 : 0; q.rig.pose(q.now, dt, !!(q.now.flags & 2), q.lit); { const worn = wornBy(q); weird.truck(q.rig, worn, q.now, dt, clock, { odd: on && q.now.gear > 0 && !S.nearLot(q.now.x, q.now.z), boost: on && !!(q.now.flags & 64), going: on && !!(q.now.flags & 4), night: sky.night > 0.3 }); if (worn.includes('yodel')) q.sound.kind = 'yodel'; else q.sound.kind = q.d.horn || 'air'; } skids.lay(q.rig.trail, q.now, on && !!(q.now.flags & 8), clock);
     q.away = Math.hypot(q.now.x - t.x, q.now.z - t.z);
     const see = camera.position.distanceTo(q.rig.cab.position), size = Math.max(5, see * 0.13);
     q.tag.position.set(q.now.x, S.deck(q.now.x, q.now.z, q.now.h) + 6 + size * 0.14, q.now.z); q.tag.scale.set(size, size / 4, 1); q.tag.material.opacity = on ? 1 : 0.55;
@@ -1887,7 +1883,7 @@ export function render(dt = 0, seen = t) {
   moveCamera(dt, seen); drawSky(); storm.draw(dt, wx, camera, sky.night, sky.u.low.value, cabin ? mine.cab.localToWorld(dryAt.set(0, 2.5 + mine.spots.seat[0], 3.6 + mine.spots.seat[1])) : null); sky.place(seen, camera); if (playing) drawHud(); renderer.render(scene, camera);
 }
 const dryAt = new T.Vector3();
-function drawSky() { sky.time(G.time, wx); const k = Math.min(1, sky.murk * 1.25); for (const [m, c] of hills) { m.color.copy(c).multiplyScalar(1 - k); m.emissive.copy(sky.u.low.value).multiplyScalar(k); } }
+function drawSky() { sky.time(looks(), wx); }
 const now = () => t; let depot = t;
 // The truck behind the home and setup screens. The camera sways in front of the cab, away from the building behind a docked trailer.
 function scenic() {

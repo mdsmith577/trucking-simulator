@@ -12,6 +12,7 @@ const SHOTS = {
   corn: { corn: true, cam: 'free', eye: [17, 8, 24], at: [0, 3, -4] },
   hitch: { hitch: true, cam: 'free', eye: [11, 5, 6], at: [0, 1.5, -6] },
   night: { at0: [-3.5, -60, 0], time: 21.5, cam: 'free', eye: [8, 4, 20], at: [0, 1.5, 0] },
+  sunset: { at0: [1500, -3.5, -Math.PI / 2], time: 18.7, cam: 'free', eye: [9, 3, -21], at: [-5, 4.4, 12] },
   snow: { at0: [-3.5, 330, 0], wx: { kind: 'snow', snow: 1 }, cam: 'chase' },
   traffic: { at0: [3.5, 34, Math.PI], time: 7.6, traffic: true, cam: 'free', eye: [9, 8, -17], at: [-3, 0, 34] },
   street: { at0: [3.5, 138, Math.PI], time: 10.5, parked: true, cam: 'free', eye: [5.6, 4.6, -17], at: [-4.5, 1.2, 14] },

@@ -17,7 +17,7 @@ export function ahead(t, far) { // a point on this road, this many meters furthe
 }
 const reverse = { say: x => x.manual ? 'Tap the down arrow until it shows R' : 'Tap R to back up', tip: 'D is drive, R is reverse. The view moves overhead.', point: x => x.manual ? '#shDown' : '#gear', done: x => x.t.gear < 0, skip: x => { x.t.gear = -1; x.top(); } };
 export const LESSONS = [
-  { id: 'first', name: 'First drive', about: 'Gas, steering, brake, spoken directions, the green sign, cruise, blinkers and the camera.',
+  { id: 'first', name: 'First drive', about: 'Gas, steering, brake, spoken directions, the green sign, cruise, blinkers, the camera and the light.',
     begin: x => { const s = home(), p = S.toWorld(s, 0, -2); put(x, S.towSpot({ ...x.t, x: p.x, z: p.z, solo: false }, S.SITES[1])); },
     steps: [
       { say: 'Hold Gas to get rolling', tip: 'Use your right thumb.', point: '#gas', done: x => x.t.v > 4 },
@@ -29,6 +29,7 @@ export const LESSONS = [
       { say: 'Tap a blinker arrow', tip: 'They sit right above the steering, with hazards in the middle.', point: '#blinks', done: x => x.side || x.hazard },
       { say: 'Tap the camera for another view', tip: 'Outside, in the cab, and overhead. Drag the open part of the screen to look around.', point: '#cam', set: x => { x.m.cam = x.cam; }, done: x => x.cam !== x.m.cam },
       { say: 'Give the horn a pull', tip: 'Teammates close by hear it too.', point: '#horn', done: x => x.press.horn },
+      { say: x => x.screen !== 'pause' ? 'Tap Pause' : x.m.on ? 'Tap Keep driving' : 'Pick another Light', tip: x => x.m.on ? 'Game clock brings back the usual day and night.' : 'Try Sunset. It changes only what you see, not the clock or your pay.', point: x => x.screen !== 'pause' ? '#menu' : x.m.on ? '#resume' : '#light', set: x => { x.m.was = x.G.light; }, done: x => { if (x.G.light !== x.m.was) x.m.on = true; return x.m.on && !x.screen; }, skip: x => x.resume() },
     ], end: () => 'In Princeton, watch for parked cars on Main Street. Hitting one is damage, plus a $300 fine with traffic on. Lampposts and mailboxes just fall over, for free. The Living world switches on the pause screen turn parked cars, traffic and weather on or off.' },
   { id: 'dock', name: 'Backing into a dock', about: 'Back a trailer into the green bay and finish a practice delivery.',
     begin: x => { const s = home(), j = { ...makeLoad('mill', 'home', 2), health: 100, used: 0, rough: 0 }; delete j.par; x.G.job = j; put(x, { ...S.toWorld(s, S.BAYS[j.bay] + 1, 15), h: S.wrap(s.h + Math.PI), th: S.wrap(s.h + Math.PI), solo: false }); x.setTarget(); },
@@ -154,6 +155,7 @@ export const FEATURES = [
   ] },
   { name: 'The world', items: [
     { name: 'Day and night', text: 'A game day takes 24 minutes. Headlights come on by themselves, and one button switches to brights.', pic: 'night', lesson: null, covers: ['#beam'] },
+    { name: 'Pick your light', text: 'Love a sunset? Keep it. Under Light on the pause screen, follow the game clock or your own real time, or stay in Sunrise, Day, Sunset or Night. It changes only the look on your phone, so a teammate can be at noon while you drive into the evening. Pay, rent, traffic and weather stay on game time.', pic: 'sunset', lesson: 'first', covers: ['#light'] },
     { name: 'Weather', text: 'Rain, snow and morning fog change how the truck stops and turns. Bad weather pays 5% more. Your own switch turns it off.', pic: 'snow', lesson: null, covers: ['world:weather'] },
     { name: 'Traffic and stoplights', text: 'Cars, rush hour and six stoplights. It pays 5% more, and hitting a car or running a red costs you. Your own switch turns it off.', pic: 'traffic', lesson: null, covers: ['world:traffic', 'screen:ask'] },
     { name: 'Street life', text: 'Princeton has sidewalks, crosswalks, lampposts, flags, flowers and mailboxes. Clip a lamppost and it falls over for free, then stands back up. Parked cars line both downtowns: hitting one is damage, plus $300 with traffic on. Your own switch turns the parked cars off.', pic: 'street', lesson: 'first', covers: ['world:parked'] },

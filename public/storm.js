@@ -2,12 +2,15 @@
 import * as T from './three.module.min.js';
 
 const ON = { snow: { value: 0 }, wet: { value: 0 }, sheen: { value: new T.Color() } }, ROAD = { value: new T.Color(0x565b5f) }; // shared by every material below
+export const HILL = { value: new T.Color() }; // the haze in front of the hills, set by sky.js. A far building fades into this above the horizon, or it shows as a pale shape
 // Lets a material turn white on top and wet. snow: how white it gets, 0 to 1. wet: how dark and shiny. Only numbers change while playing, so nothing is rebuilt.
 export function frost(m, snow, wet = 0) {
   const much = { value: { x: snow, y: wet, isVector2: true } };
   m.onBeforeCompile = q => {
-    Object.assign(q.uniforms, { uSnow: ON.snow, uWet: ON.wet, uSheen: ON.sheen, uRoad: ROAD, uMuch: much });
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnow, uWet; uniform vec3 uSheen, uRoad; uniform vec2 uMuch;').replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+    Object.assign(q.uniforms, { uSnow: ON.snow, uWet: ON.wet, uSheen: ON.sheen, uRoad: ROAD, uMuch: much, uHill: HILL });
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <fog_vertex>', '#include <fog_vertex>\n\tvUp = dot( mvPosition.xyz, ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) / length( mvPosition.xyz );');
+    q.fragmentShader = q.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, mix( fogColor, uHill, smoothstep( 0.0, 0.018, vUp ) ), smoothstep( fogNear, fogFar, vFogDepth ) );\n#endif');
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnow, uWet; uniform vec3 uSheen, uRoad, uHill; varying float vUp; uniform vec2 uMuch;').replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
     { vec3 sky = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ); float thick = uSnow * uMuch.x * smoothstep( 0.3, 0.7, dot( normal, sky ) ), wet = uWet * uMuch.y;
     #ifdef USE_COLOR
       if ( distance( vColor.rgb, uRoad ) < 0.012 ) thick *= 0.22; // the road on the overpass is drawn with the buildings
