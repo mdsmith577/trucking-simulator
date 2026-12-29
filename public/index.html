@@ -24,10 +24,17 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 #hud>*{position:fixed}
-#guide{left:var(--l);top:var(--t);display:flex;align-items:center;gap:10px;padding:9px 14px 7px 10px;background:var(--sign);color:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px var(--sign),inset 0 0 0 4px #fff;max-width:min(56vw,330px)}
-#guide svg{width:34px;height:34px;flex:none}
+#guide{left:var(--l);top:var(--t);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 10px;padding:9px 14px 7px 10px;background:var(--sign);color:#fff;border-radius:10px;box-shadow:inset 0 0 0 2px var(--sign),inset 0 0 0 4px #fff;max-width:min(56vw,330px)}
+#guide svg{width:34px;height:34px;overflow:visible}
 #guide b{display:block;font-weight:900;font-size:17px;line-height:1.1}
 #guide span{font-size:14px}
+#guide :is(#gBig,#gBar,#gThen,#gNew),#guide .bent{display:none}#guide:not(.way)>svg{grid-row:1/3}#guide:not(.way) #gDist{grid-column:2}
+#guide.way{padding:11px 16px 8px 13px;min-width:172px;max-width:min(56vw,236px)}#guide.way>svg{width:46px;height:46px}#guide.way svg .bent{display:block}#guide.way #arrow{display:none}
+#guide.way #gBig{display:block;font-size:28px;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}#guide.way.words #gBig{font-size:20px;line-height:1.1;white-space:normal}#guide.way #gName{line-height:1.12;overflow-wrap:anywhere}
+#guide.way i#gBar{display:block;grid-column:1/-1;height:5px;border-radius:3px;background:#ffffff40;margin:7px 0 5px;overflow:hidden}#gBar::before{content:"";display:block;height:100%;width:var(--p);background:#ffd23f}
+#guide.way :is(#gDist,#gThen,#gNew){grid-column:1/-1;line-height:1.25}#guide.then #gDist,#guide.new :is(#gDist,#gThen){display:none}#guide.then:not(.new) span#gThen{display:flex;align-items:center;gap:6px}#guide #gThen svg{width:17px;height:17px;flex:none;margin-top:-3px}
+#guide.new span#gNew{display:block;background:#ffd23f;color:var(--ink);font-weight:900;border-radius:6px;padding:4px 9px 1px;margin:1px -3px 0}
+#togo{position:absolute;right:0;top:calc(100% + 8px);width:104px;box-sizing:border-box;text-align:center;background:var(--ink);color:#fff;border-radius:8px;padding:4px 10px 1px;font-size:14px;font-weight:900;white-space:nowrap;pointer-events:none}
 #tools{right:var(--r);top:var(--t);display:flex;gap:8px;align-items:flex-start}
 #tools button{width:48px;height:48px;background:#fffffff0;display:grid;place-items:center}
 #tools svg{width:24px;height:24px}
@@ -36,7 +43,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #aKinds{position:absolute;left:0;right:0;top:calc(var(--t) + 38px);display:flex;gap:8px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x;padding:2px var(--r) 6px var(--l)}#aKinds::-webkit-scrollbar{display:none}#aKinds button{flex:none;background:#fff;padding:3px 15px 0;box-shadow:0 2px 8px #0b2a2026;white-space:nowrap}#aKinds [aria-pressed=true]{background:var(--sign);color:#fff;font-weight:900}.practice #aKinds{top:calc(var(--coach) + 8px)}
 #aRows{margin:7px -6px 0;max-height:min(34vh,292px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#aRows button{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;width:100%;min-height:50px;text-align:left;background:none;border-radius:8px;padding:7px 6px 4px;border-top:1px solid var(--line)}#aRows button:active{background:#eef2f0}#aRows b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#aRows em{font-style:normal;font-weight:900;color:var(--sign);white-space:nowrap}#aRows span{grid-column:1/-1}.practice #aRows{max-height:min(28vh,292px)}
 @media (orientation:landscape){#aKinds{top:max(52px,calc(var(--t) + 24px))}#aPick:has(#aRows:not([hidden])){width:360px}#aRows{max-height:calc(100vh - var(--b) - 190px)}.practice #aRows{max-height:max(54px,calc(100vh - var(--b) - var(--coach) - 142px))}}
-#guide[hidden]~#mate{top:var(--t)}
+#hud #mate{top:calc(var(--t) + var(--sign-h,0px))}
 #speed{left:calc(var(--l) + min(210px,40vw) + 12px);bottom:calc(var(--low) + 4px);text-align:center;color:#fff;background:#17231fd9;border-radius:12px;padding:9px 12px 4px;min-width:74px;font-size:14px;pointer-events:none}
 #speed b{font-weight:900;font-size:34px;line-height:.9;font-variant-numeric:tabular-nums;display:block}
 .cabin #speed,.cabin #needs.bare,.cabin #gFuel,.cabin #gTruck{display:none}.cabin #needs{left:var(--l);bottom:calc(var(--low) + 138px)}
@@ -78,7 +85,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 #cruise{right:calc(var(--r) + 88px);bottom:calc(var(--low) + 152px);width:78px;height:46px;background:#fffffff0;color:var(--ink);padding:3px 0 0;font-weight:900;font-size:15px;line-height:1.05;touch-action:none}#cruise.on{background:var(--sign);color:#fff}#cruise b{font-size:19px;font-variant-numeric:tabular-nums;display:block}#cruise b:empty{display:none}
 #beam{right:calc(var(--r) + 176px);bottom:calc(var(--low) + 104px);width:52px;height:46px;background:#fffffff0;padding:0;display:grid;place-items:center;touch-action:none}#beam svg{width:28px;height:28px}#beam.on{background:#1f6fd6;color:#fff}#beam .hi{display:none}#beam.on .hi{display:block}#beam.on .lo{display:none}
 /* Held sideways, iPhones can ignore taps along the top edge. So the clock goes there and the buttons sit under it. */
-@media (orientation:landscape){#tools button{margin-top:54px}#clock{top:var(--t)}#timers{position:absolute;right:0;top:calc(100% + 64px);min-width:100%}#timers i{margin:0 0 3px;padding:5px 8px 2px}}
+@media (orientation:landscape){#mic{top:calc(var(--t) + var(--sign-h,0px))!important}.practice #mic{top:calc(var(--coach) + 8px)!important}.talking #mate{display:none}#togo{left:0;right:auto;top:100px}.practice #guide.way{max-width:max(150px,calc(50vw - min(22vw,190px) - var(--l) - 8px));min-width:0}#tools button{margin-top:54px}#clock{top:var(--t)}#timers{position:absolute;right:0;top:calc(100% + 64px);min-width:100%}#timers i{margin:0 0 3px;padding:5px 8px 2px}}
 @media (orientation:landscape){.manual #beam{right:calc(var(--r) + 200px);bottom:calc(var(--low) + 124px)}}
 @media (orientation:landscape) and (max-height:425px){#cruise{right:calc(var(--r) + 114px)}} /* clear of the clock when a frozen load makes it taller */
 @media (orientation:portrait){#clock{right:auto;left:calc(var(--l) + 84px);top:auto;bottom:calc(var(--low) + 140px)}#beam{right:calc(var(--r) + 88px);bottom:calc(var(--low) + 152px);width:78px}#cruise{bottom:calc(var(--low) + 206px)}#boost{bottom:calc(var(--low) + 232px)}#acts{bottom:calc(var(--low) + 326px)}#gear,#shifter{right:var(--r);bottom:calc(var(--low) + 128px);width:78px}#shifter{height:100px}#shifter svg{width:24px;height:24px}#shUp{padding-top:3px!important}#shDown{padding-bottom:3px!important}#speed{left:var(--l);bottom:calc(var(--low) + 140px)}#needs{left:var(--l);bottom:calc(var(--low) + 210px)}#dock{top:calc(var(--t) + 146px)}#toast{top:calc(var(--t) + 210px)}#map{width:84px;height:80px}#guide{max-width:52vw}#tools{flex-wrap:wrap;justify-content:flex-end;width:112px}}
@@ -198,11 +205,11 @@ input[type=text]{width:100%;height:46px;border:2px solid var(--line);border-radi
 <canvas id="view" aria-label="3D view of your truck"></canvas>
 
 <div id="hud" hidden>
-  <div id="guide"><svg viewBox="0 0 34 34" aria-hidden="true"><path id="arrow" d="M17 3l10 12h-6v16h-8V15H7z" fill="#fff"/></svg><div><b id="gName"></b><span id="gDist"></span></div></div>
-  <div id="tools"><canvas id="map" width="208" height="192" role="button" aria-label="Open the full map"></canvas>
+  <div id="guide"><svg viewBox="0 0 34 34" aria-hidden="true"><path id="arrow" d="M17 3l10 12h-6v16h-8V15H7z" fill="#fff"/><g class="bent"><path id="gLine" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path id="gHead" fill="#fff"/></g></svg><div><b id="gBig"></b><b id="gName"></b></div><i id="gBar"></i><span id="gDist"></span><span id="gThen">Then<svg viewBox="0 0 34 34" aria-hidden="true"><path id="tLine" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path id="tHead" fill="#fff"/></svg><span id="tName"></span></span><span id="gNew">New route</span></div>
+  <div id="tools"><canvas id="map" width="312" height="288" role="button" aria-label="Open the full map"></canvas>
     <button id="cam" aria-label="Change camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
     <button id="cb" aria-label="CB radio messages" hidden>CB</button>
-    <button id="menu" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+    <button id="menu" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><span id="togo" hidden></span></div>
   <div id="dock" hidden><div>Off center<b id="dSide"></b></div><div>Angle<b id="dAng"></b></div><div><span id="dWhat">To dock</span><b id="dGap"></b></div></div>
   <div id="speed"><b id="mph">0</b>mph</div>
   <div id="needs"><div class="gauge" id="gFuel" role="img"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7h1a2 2 0 0 1 2 2v3.5a1 1 0 0 0 2 0V9.5L17 6.5l1.4-1.4L22 8.700v8.800a3 3 0 0 1-6 0V14h-1v7zM6 5.5V10h7V5.5z"/></svg><i></i></div><div class="gauge" id="gTruck" role="img"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.5 6.200a6 6 0 0 1-8 7.300L6.700 20.300a2.1 2.1 0 0 1-3-3l6.800-6.800a6 6 0 0 1 7.300-8L14.200 6l.6 3.200 3.200.6z"/></svg><i></i></div><div class="gauge" id="gFed" role="img" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18M17 21v-7h-2.500c0-6 1-9.500 2.500-11z"/></svg><i></i></div><div class="gauge" id="gRest" role="img" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.500 14.500A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z"/></svg><i></i></div></div>

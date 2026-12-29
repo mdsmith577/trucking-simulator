@@ -264,6 +264,7 @@ export function gradeDock(d) {
 }
 
 export const route = (t, s) => findRoute(t, s);
+export { path } from './roads.js';
 // A spot picked on the map: a depot, or a point on the closest road, kept clear of dead ends. null: only a low bridge is there.
 export function spotAt(x, z) {
   const s = inLot(x, z); if (s) return { x: Math.round(s.ix), z: Math.round(s.iz) };

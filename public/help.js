@@ -17,13 +17,13 @@ export function ahead(t, far) { // a point on this road, this many meters furthe
 }
 const reverse = { say: x => x.manual ? 'Tap the down arrow until it shows R' : 'Tap R to back up', tip: 'D is drive, R is reverse. The view moves overhead.', point: x => x.manual ? '#shDown' : '#gear', done: x => x.t.gear < 0, skip: x => { x.t.gear = -1; x.top(); } };
 export const LESSONS = [
-  { id: 'first', name: 'First drive', about: 'Gas, steering, brake, the arrow, cruise, blinkers and the camera.',
+  { id: 'first', name: 'First drive', about: 'Gas, steering, brake, the green sign, cruise, blinkers and the camera.',
     begin: x => { const s = home(), p = S.toWorld(s, 0, -2); put(x, S.towSpot({ ...x.t, x: p.x, z: p.z, solo: false }, S.SITES[1])); },
     steps: [
       { say: 'Hold Gas to get rolling', tip: 'Use your right thumb.', point: '#gas', done: x => x.t.v > 4 },
       { say: 'Slide your left thumb to steer', tip: 'Small moves are plenty. Try both ways.', point: '#track', done: x => { const s = x.input.steer; if (s > 0.25) x.m.right = 1; if (s < -0.25) x.m.left = 1; return x.m.left && x.m.right; } },
       { say: 'Hold Brake until you stop', tip: 'A loaded truck needs room, so brake early.', point: '#brake', set: x => { x.m.rolled = x.t.v > 2; }, done: x => { if (x.t.v > 2) x.m.rolled = true; return x.m.rolled && still(x) && x.input.brake > 0.1; } },
-      { say: 'Follow the arrow to the blue marker', tip: 'The sign shows how far, and your next turn. Keep to the right.', point: '#guide', set: x => x.goTo(ahead(x.t, 330)), done: x => !x.G.spot, skip: x => x.goTo(null) },
+      { say: 'Follow the sign to the blue marker', tip: 'It shows your next turn and how far. The blue line on the small map is your way. Miss a turn and it finds a new one.', point: '#guide', set: x => x.goTo(ahead(x.t, 330)), done: x => !x.G.spot, skip: x => x.goTo(null) },
       { say: 'Get above 15 mph, then tap Cruise', tip: 'It holds your speed so you can rest your thumb. Brake turns it off.', point: '#cruise', done: x => x.cruise > 0 },
       { say: 'Tap a blinker arrow', tip: 'They sit right above the steering, with hazards in the middle.', point: '#blinks', done: x => x.side || x.hazard },
       { say: 'Tap the camera for another view', tip: 'Outside, in the cab, and overhead. Drag the open part of the screen to look around.', point: '#cam', set: x => { x.m.cam = x.cam; }, done: x => x.cam !== x.m.cam },
@@ -49,7 +49,7 @@ export const LESSONS = [
   { id: 'loads', name: 'Map and picking loads', about: 'Find the nearest gas station or depot, then pick a load anywhere on the map.',
     begin: x => put(x, { ...S.newTruck('home'), solo: false }),
     steps: [
-      { say: 'Tap the small map', tip: 'It opens the full map. You can do this while driving, too.', point: '#map', done: x => x.screen === 'atlas' || x.screen === 'board' },
+      { say: 'Tap the small map', tip: 'Ahead is always up on it, and your way is blue. A tap opens the full map, even while driving.', point: '#map', done: x => x.screen === 'atlas' || x.screen === 'board' },
       { say: x => x.screen !== 'atlas' ? 'Open the map again' : x.seek === 'pump' ? 'Tap the gas station on top' : 'Tap Gas stations', tip: x => x.seek === 'pump' && x.screen === 'atlas' ? 'The nearest is first, by road. Go here would lead you to it.' : 'Every kind of place has a button. It shows only those, nearest first.', point: x => x.screen !== 'atlas' ? '#map' : x.seek === 'pump' ? '#aRows button' : '#aKinds [data-kind=pump]', done: x => x.screen === 'atlas' && x.seek === 'pump' && x.picked === 'pump', skip: x => x.lookFor('pump') },
       { say: x => x.screen !== 'atlas' ? 'Open the map again' : 'Tap Depots, pick one, then See loads', tip: 'Or tap All, then any green circle. Drag to move, pinch to zoom.', point: x => x.screen !== 'atlas' ? '#map' : x.seek === 'depot' ? '' : '#aKinds [data-kind=depot]', done: x => x.screen === 'board' },
       { say: 'Tap any load to take it or hold it', tip: 'Each one shows its pay, how far it goes, and anything special about it. Scroll to see them all.', done: x => x.G.job || x.G.hold },
@@ -144,6 +144,7 @@ export const FEATURES = [
   ] },
   { name: 'Getting around', items: [
     { name: 'The map', text: 'Princeton, IL at half scale, Hennepin and the Tamarack Loop. Timber Ridge has its real streets, homes, driveways, pools and woods. Tap any road, depot or trailer for directions.', pic: 'map', lesson: 'loads', covers: ['#map', 'screen:atlas'] },
+    { name: 'Turn-by-turn directions', text: 'The green sign shows an arrow shaped like your next turn, how far it is, and the turn right after it. The small map turns with you, with your way in blue. Miss a turn and you hear a chime, see New route, and get a new way there.', pic: 'directions', lesson: 'first', covers: [] },
     { name: 'Nearest places', text: 'On the full map, tap Gas stations, Depots, Corn places, Headquarters, Parked trailers or Teammates. The map shows only those, with a list that puts the nearest by road first. Tap one to see it, then Go here.', pic: 'nearest', lesson: 'loads', covers: ['find:pump', 'find:depot', 'find:corn', 'find:hq', 'find:trailer', 'find:mate'] },
     { name: 'Free driving', text: 'No load? No arrow either. Just drive.', lesson: null, covers: [] },
   ] },

@@ -21,6 +21,7 @@ import { Cars } from './cars.js';
 import { Props } from './props.js';
 import * as Wx from './weather.js';
 import { Storm, frost, shine } from './storm.js';
+import * as Guide from './guide.js';
 import { APP, DATE, VERSION } from './version.js';
 import * as Hq from './hq.js';
 import { Room, THINGS } from './room.js';
@@ -1589,29 +1590,34 @@ addEventListener('pagehide', save);
 addEventListener('hashchange', () => location.reload()); // an invite opened in a tab that already has the game
 
 /* ---------- on-screen info ---------- */
-const mapX = $('map').getContext('2d'), atlasX = $('atlasMap').getContext('2d'), SPOT = '#1f6fd6';
+const mapX = $('map').getContext('2d'), atlasX = $('atlasMap').getContext('2d'), SPOT = '#1f6fd6', ROUTE = '#2f8cff';
 const heading = () => C ? C.drivers.filter(d => d.id !== G.me && d.spot && online.includes(d.id)) : []; // teammates on the road with a spot picked
 const roadPath = S.EDGES.map(e => { const p = new Path2D(); e.pts.forEach((q, i) => { if (i % 3 === 0 || i === e.pts.length - 1) p.lineTo(q.x, q.z); }); return { e, p, x0: Math.min(...e.pts.map(q => q.x)), x1: Math.max(...e.pts.map(q => q.x)), z0: Math.min(...e.pts.map(q => q.z)), z1: Math.max(...e.pts.map(q => q.z)) }; });
-function paintMap(c, W, H, cx, cz, k, dot, only = '') { // center, pixels per meter, marker size, and the one kind of place to show (SEEKS). You, teammates and where you are headed always show
-  const X = x => W / 2 + (x - cx) * k, Y = z => H / 2 + (z - cz) * k, hx = W / 2 / k, hz = H / 2 / k;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.setTransform(k, 0, 0, k, W / 2 - cx * k, H / 2 - cz * k); c.lineCap = c.lineJoin = 'round';
+function paintMap(c, W, H, cx, cz, k, dot, only = '', turn = 0, low = 0.5) { // center, pixels per meter, marker size, and the one kind of place to show (SEEKS). You, teammates and where you are headed always show. turn: how far the map is turned, low: how far down the center sits
+  const cos = Math.cos(turn), sin = Math.sin(turn), mx = W / 2, my = H * low, at = (x, z) => [mx + ((x - cx) * cos - (z - cz) * sin) * k, my + ((x - cx) * sin + (z - cz) * cos) * k], reach = turn ? Math.hypot(W, H) / k : 0, hx = reach || W / 2 / k, hz = reach || H / 2 / k;
+  const roads = () => c.setTransform(cos * k, sin * k, -sin * k, cos * k, mx - (cx * cos - cz * sin) * k, my - (cx * sin + cz * cos) * k);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); roads(); c.lineCap = c.lineJoin = 'round';
   for (const pass of [0, 1]) for (const r of roadPath) { if (r.x1 < cx - hx || r.x0 > cx + hx || r.z1 < cz - hz || r.z0 > cz + hz) continue; const big = r.e.kind === 'interstate', small = ['street', 'lane', 'local'].includes(r.e.kind); if (pass !== (small ? 0 : 1)) continue; c.strokeStyle = big ? '#c8322b' : small ? '#c3cbc7' : '#7f8b86'; c.lineWidth = Math.max(big ? 24 : small ? 11 : 16, (big ? 6 : small ? 2.5 : 4.5) * dot / 10 / k); c.stroke(r.p); }
+  if (way) { // the way there, white underneath so it stands out from the roads
+    for (const [wide, least, color] of [[19, 7.5, '#fff'], [13, 4.8, ROUTE]]) { c.lineWidth = Math.max(wide, least * dot / 10 / k); c.strokeStyle = color; way.legs.forEach((l, i) => { if (i && i < way.legs.length - 1) return c.stroke(roadPath[l.e.i].p); const lo = Math.min(l.from, l.to), hi = Math.max(l.from, l.to); c.beginPath(); if (!i) c.moveTo(t.x, t.z); const p = l.e.pts.filter(q => q.s > lo && q.s < hi); if (l.d < 0) p.reverse(); for (const q of p) c.lineTo(q.x, q.z); c.stroke(); }); }
+  }
   c.setTransform(1, 0, 0, 1, 0, 0);
   const next = held(), goal = G.job ? goalOf(G.job) : next && siteOf(next.from);
-  for (const r of lot()) { const aim = t.solo && r.id === G.aim; if (only && only !== 'trailer' && !aim) continue; const m = S.trailerAt(S.asParked(r), -5.5); let x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) { if (!aim) continue; x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 1.2, H - dot * 1.2); } c.save(); c.translate(x, y); c.rotate(Math.PI - r.h); c.fillStyle = aim ? '#f0651f' : r.job ? '#e8a317' : '#9aa6a1'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.rect(-dot * 0.5, -dot * 1.05, dot, dot * 2.1); c.stroke(); c.fill(); c.restore(); }
-  for (const s of S.ALL) { const on = goal === s; if (only && only !== kindOf(s) && !on) continue; const p = S.toWorld(s, 0, 25); let x = X(p.x), y = Y(p.z); const off = x < 0 || y < 0 || x > W || y > H; if (off && !on) continue; if (on) { x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 1.2, H - dot * 1.2); } c.fillStyle = on ? '#f0651f' : '#0a6248'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.25; c.beginPath(); c.arc(x, y, on ? dot * 1.15 : dot * 0.75, 0, 7); c.stroke(); c.fill(); }
-  if (!only || only === 'pump') for (const s of S.PUMPS) { const p = S.toWorld(s, 0, 25), x = X(p.x), y = Y(p.z), r = dot * 0.95; if (x < -r || y < -r || x > W + r || y > H + r) continue; c.fillStyle = '#17231f'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.25; c.beginPath(); c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.4); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - r * 0.5, y - r * 0.6, r * 0.7, r * 1.2); c.fillStyle = '#17231f'; c.fillRect(x - r * 0.35, y - r * 0.42, r * 0.4, r * 0.36); c.strokeStyle = '#fff'; c.lineWidth = r * 0.17; c.beginPath(); c.moveTo(x + r * 0.2, y); c.lineTo(x + r * 0.55, y); c.lineTo(x + r * 0.55, y - r * 0.45); c.stroke(); } // truck stops
-  if (!only || only === 'hq') { const p = S.toWorld(S.BASE, 0, 25), x = X(p.x), y = Y(p.z), r = dot * 1.05; if (x > -r && y > -r && x < W + r && y < H + r) { c.fillStyle = '#c8322b'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.28; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x, y - r * 1.15); c.lineTo(x + r * 1.15, y - r * 0.1); c.lineTo(x + r * 0.8, y - r * 0.1); c.lineTo(x + r * 0.8, y + r * 0.9); c.lineTo(x - r * 0.8, y + r * 0.9); c.lineTo(x - r * 0.8, y - r * 0.1); c.lineTo(x - r * 1.15, y - r * 0.1); c.closePath(); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - r * 0.22, y + r * 0.2, r * 0.44, r * 0.7); } } // the headquarters
-  const flagAt = (p, color, edge) => { let x = X(p.x), y = Y(p.z); if (x < 0 || y < 0 || x > W || y > H) { if (!edge) return; x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 2.6, H - dot * 0.4); } c.fillStyle = color; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x - dot * 0.4, y - dot, x - dot, y - dot * 1.2, x - dot, y - dot * 1.9); c.arc(x, y - dot * 1.9, dot, Math.PI, 0); c.bezierCurveTo(x + dot, y - dot * 1.2, x + dot * 0.4, y - dot, x, y); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - dot * 1.9, dot * 0.38, 0, 7); c.fill(); };
+  for (const r of lot()) { const aim = t.solo && r.id === G.aim; if (only && only !== 'trailer' && !aim) continue; const m = S.trailerAt(S.asParked(r), -5.5); let [x, y] = at(m.x, m.z); if (x < 0 || y < 0 || x > W || y > H) { if (!aim) continue; x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 1.2, H - dot * 1.2); } c.save(); c.translate(x, y); c.rotate(Math.PI - r.h + turn); c.fillStyle = aim ? '#f0651f' : r.job ? '#e8a317' : '#9aa6a1'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.rect(-dot * 0.5, -dot * 1.05, dot, dot * 2.1); c.stroke(); c.fill(); c.restore(); }
+  for (const s of S.ALL) { const on = goal === s; if (only && only !== kindOf(s) && !on) continue; const p = S.toWorld(s, 0, 25); let [x, y] = at(p.x, p.z); const off = x < 0 || y < 0 || x > W || y > H; if (off && !on) continue; if (on) { x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 1.2, H - dot * 1.2); } c.fillStyle = on ? '#f0651f' : '#0a6248'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.25; c.beginPath(); c.arc(x, y, on ? dot * 1.15 : dot * 0.75, 0, 7); c.stroke(); c.fill(); }
+  if (!only || only === 'pump') for (const s of S.PUMPS) { const p = S.toWorld(s, 0, 25), [x, y] = at(p.x, p.z), r = dot * 0.95; if (x < -r || y < -r || x > W + r || y > H + r) continue; c.fillStyle = '#17231f'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.25; c.beginPath(); c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.4); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - r * 0.5, y - r * 0.6, r * 0.7, r * 1.2); c.fillStyle = '#17231f'; c.fillRect(x - r * 0.35, y - r * 0.42, r * 0.4, r * 0.36); c.strokeStyle = '#fff'; c.lineWidth = r * 0.17; c.beginPath(); c.moveTo(x + r * 0.2, y); c.lineTo(x + r * 0.55, y); c.lineTo(x + r * 0.55, y - r * 0.45); c.stroke(); } // truck stops
+  if (!only || only === 'hq') { const p = S.toWorld(S.BASE, 0, 25), [x, y] = at(p.x, p.z), r = dot * 1.05; if (x > -r && y > -r && x < W + r && y < H + r) { c.fillStyle = '#c8322b'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.28; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x, y - r * 1.15); c.lineTo(x + r * 1.15, y - r * 0.1); c.lineTo(x + r * 0.8, y - r * 0.1); c.lineTo(x + r * 0.8, y + r * 0.9); c.lineTo(x - r * 0.8, y + r * 0.9); c.lineTo(x - r * 0.8, y - r * 0.1); c.lineTo(x - r * 1.15, y - r * 0.1); c.closePath(); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - r * 0.22, y + r * 0.2, r * 0.44, r * 0.7); } } // the headquarters
+  const flagAt = (p, color, edge) => { let [x, y] = at(p.x, p.z); if (x < 0 || y < 0 || x > W || y > H) { if (!edge) return; x = S.clamp(x, dot * 1.7, W - dot * 1.7); y = S.clamp(y, dot * 3.5, H - dot * 0.6); } c.fillStyle = color; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x - dot * 0.4, y - dot, x - dot, y - dot * 1.2, x - dot, y - dot * 1.9); c.arc(x, y - dot * 1.9, dot, Math.PI, 0); c.bezierCurveTo(x + dot, y - dot * 1.2, x + dot * 0.4, y - dot, x, y); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - dot * 1.9, dot * 0.38, 0, 7); c.fill(); };
   for (const q of heading()) flagAt(q.spot, q.paint, false); if (G.spot) flagAt(G.spot, SPOT, true);
-  for (const q of mates.values()) if (q.now) { const x = S.clamp(X(q.now.x), dot, W - dot), y = S.clamp(Y(q.now.z), dot, H - dot); c.fillStyle = q.d.paint; c.globalAlpha = live(q) ? 1 : 0.5; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.arc(x, y, dot * 0.85, 0, 7); c.stroke(); c.fill(); c.globalAlpha = 1; }
-  c.save(); c.translate(X(t.x), Y(t.z)); c.rotate(Math.PI - t.h); c.fillStyle = '#17231f'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.3; c.beginPath(); c.moveTo(0, -dot * 1.4); c.lineTo(dot, dot * 1.1); c.lineTo(-dot, dot * 1.1); c.closePath(); c.stroke(); c.fill(); c.restore();
-  return { X, Y };
+  for (const q of mates.values()) if (q.now) { const [ax, ay] = at(q.now.x, q.now.z), x = S.clamp(ax, dot, W - dot), y = S.clamp(ay, dot, H - dot); c.fillStyle = q.d.paint; c.globalAlpha = live(q) ? 1 : 0.5; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.arc(x, y, dot * 0.85, 0, 7); c.stroke(); c.fill(); c.globalAlpha = 1; }
+  c.save(); c.translate(...at(t.x, t.z)); c.rotate(Math.PI - t.h + turn); c.fillStyle = '#17231f'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.3; c.beginPath(); c.moveTo(0, -dot * 1.4); c.lineTo(dot, dot * 1.1); c.lineTo(-dot, dot * 1.1); c.closePath(); c.stroke(); c.fill(); c.restore();
+  return { X: x => at(x, 0)[0], Y: z => at(0, z)[1] }; // for a map that is not turned
 }
-const drawMap = () => paintMap(mapX, 208, 192, t.x, t.z, 0.17, 10);
+// The small map: ahead is up, the truck sits low, and it shows more road the faster you go.
+let reachOf = 1; const drawMap = () => { reachOf += (1 - 0.45 * S.clamp((Math.abs(t.v) - 6) / 20, 0, 1) - reachOf) * 0.04; paintMap(mapX, 312, 288, t.x, t.z, 1.08 * reachOf, 15, '', t.h - Math.PI, 0.7); };
 function drawAtlas() {
   const el = $('atlasMap'), d = Math.min(devicePixelRatio, 2), W = el.width = el.clientWidth * d, H = el.height = el.clientHeight * d;
-  if (!W || !H) return; if (!chart) chart = near(); const k = chart.k * d, wide = chart.k < whole().k * 2.2;
+  if (!W || !H) return; findWay(); if (!chart) chart = near(); const k = chart.k * d, wide = chart.k < whole().k * 2.2;
   const { X, Y } = paintMap(atlasX, W, H, chart.x, chart.z, k, 8 * d, seek);
   if (sel?.at) { const x = X(sel.at.x), y = Y(sel.at.z); atlasX.strokeStyle = SPOT; atlasX.lineWidth = 3 * d; atlasX.beginPath(); atlasX.arc(x, y, 15 * d, 0, 7); atlasX.stroke(); }
   const used = [], put = (text, x, y, size, color) => { atlasX.font = `900 ${size * d}px Overpass, Arial`; const w = atlasX.measureText(text).width, a = S.clamp(x, w / 2 + 6 * d, W - w / 2 - 6 * d), q = [a - w / 2, y - size * d, a + w / 2, y + 4 * d]; if (used.some(u => q[0] < u[2] && q[2] > u[0] && q[1] < u[3] && q[3] > u[1]) || y < size * d || y > H) return; used.push(q); atlasX.textAlign = 'center'; atlasX.lineWidth = 4 * d; atlasX.strokeStyle = '#f3f6f1'; atlasX.strokeText(text, a, y); atlasX.fillStyle = color; atlasX.fillText(text, a, y); };
@@ -1711,38 +1717,31 @@ function drawPick() { // the card at the bottom of the full map
 }
 $('map').onclick = openAtlas; $('aLoads').onclick = () => openLoads();
 $('aZoom').onclick = () => { chart = chart.k < whole().k * 2.2 ? near() : whole(); drawAtlas(); }; $('aBack').onclick = () => show(null);
-const miles = m => { const q = m / 1609 * 4; return q < 0.1 ? 'now' : `${q.toFixed(1)} mi`; };
 function drawHud() {
   showClock(); drawCruise(); drawBoost(); drawShifter();
   $('mph').textContent = Math.round(Math.abs(t.v) * 2.237);
   $('knob').style.transform = `translateX(${input.steer * ($('track').offsetWidth / 2 - 36)}px)`;
-  drawMap();
+  const to = findWay(); drawMap(); strayed(to);
   const q = [...mates.values()].filter(live).sort((a, b) => a.away - b.away)[0];
   $('mate').hidden = !G.code; $('cb').hidden = !G.code && drill?.lesson.id !== 'cb'; $('mate').classList.toggle('on', !!q && link.up);
   $('mate').textContent = !G.code ? '' : !link.up ? 'No signal' : q ? q.d.room ? `${q.d.name} is ${q.d.room === 'garage' ? 'in the garage' : 'at headquarters'}` : `${q.d.name}${q.asleep ? ' is napping' : ''}, ${q.away < 200 ? Math.round(q.away * 3.28) + ' ft' : (q.away / 1609 * 4).toFixed(1) + ' mi'}` : 'Driving alone';
   drawActs(); drawTimer(); drawNeeds(); $('guide').hidden = false; const stop = S.inStop(t.x, t.z); if (stop && !G.seen.pump) { G.seen.pump = 1; toast('Pull up beside the pumps and stop.', 4000); }
   if (S.inBase(t.x, t.z) && !(G.seen.hq && G.seen.garage)) { toast(G.seen.hq ? 'The garage is open. Stop in the yellow box to change trucks.' : 'Home base. Stop to go inside, or stop in the yellow box to change trucks.', 5000); G.seen.hq = G.seen.garage = 1; } { const p = Hq.pot(base(), G.time), now = !p ? 0 : p.left ? 1 : 2; if (now === 2 && potWas === 1) toast('The chili is ready at headquarters.', 4500); potWas = now; }
-  if (!G.job) return guideFree();
-  if (G.job.kind === 'corn') return guideCorn();
-  const s = siteOf(G.job.to), r = S.route(t, s), yard = S.inYard(t.x, t.z) === s, { x, back } = S.PLACES[G.job.bay], setup = G.job.hard === 'blind' && !G.job.set, park = G.job.hard === 'spot', aim = yard ? setup ? S.boxAt(G.job) : S.toWorld(s, x, back - 22) : r.aim;
-  const rel = S.wrap(t.h - Math.atan2(aim.x - t.x, aim.z - t.z));
-  if (G.spot && !yard) guideSpot(); else {
-  $('arrow').setAttribute('transform', `rotate(${(rel * 180 / Math.PI).toFixed(0)} 17 17)`);
-  const turn = !yard && !r.back && r.turn && r.turn.in < 420 && r.turn;
-  $('gName').textContent = r.back && !yard ? 'Turn around when safe' : turn ? `${turn.side} ${turn.on.startsWith('Exit') ? 'at' : 'on'} ${turn.on}` : s.name;
-  $('gDist').textContent = yard ? told ? `In the ${park ? 'spot' : 'bay'}. Tap Unhitch` : setup ? 'Stop in the yellow box first' : park ? 'Back into the green spot' : leaves(G.job) ? 'Back in, then unhitch' : 'Back into the green bay' : r.left < 60 ? 'Pull into the yard' : turn ? `${miles(turn.in)}, ${miles(r.left)} to go` : `${miles(r.left)}, on ${r.road}`; }
+  if (!G.job) return guideFree(to);
+  if (G.job.kind === 'corn') return guideCorn(to);
+  if (way) lead(to); const s = siteOf(G.job.to), yard = S.inYard(t.x, t.z) === s, { x, back } = S.PLACES[G.job.bay], setup = G.job.hard === 'blind' && !G.job.set, park = G.job.hard === 'spot';
+  if (yard) point(setup ? S.boxAt(G.job) : S.toWorld(s, x, back - 22), s.name, told ? `In the ${park ? 'spot' : 'bay'}. Tap Unhitch` : setup ? 'Stop in the yellow box first' : park ? 'Back into the green spot' : leaves(G.job) ? 'Back in, then unhitch' : 'Back into the green bay');
   const d = S.dockState(t, s, G.job.bay), near = yard && t.gear < 0 && !setup;
   $('dock').hidden = !near;
   if (near) { $('dWhat').textContent = park ? 'To the stop' : 'To dock'; const set = (id, v, ok) => { $(id).textContent = v; $(id).className = ok ? 'ok' : ''; }; set('dSide', (Math.abs(d.side) * 3.28).toFixed(1) + ' ft', Math.abs(d.side) < (park ? 0.9 : 1.1)); set('dAng', Math.abs(d.angle).toFixed(0) + '°', Math.abs(d.angle) < 7); set('dGap', Math.max(0, d.gap * 3.28).toFixed(0) + ' ft', d.gap < 1.1); }
 }
 
 // Directions for a corn haul: to the elevator, through its lane, then the same at the plant.
-function guideCorn() {
-  const s = goalOf(G.job), full = !!G.job.full; $('dock').hidden = true; if (S.inYard(t.x, t.z) !== s) return G.spot ? guideSpot() : lead(S.route(t, s), s.name, full ? '' : ', to fill up');
+function guideCorn(to) {
+  const s = goalOf(G.job), full = !!G.job.full; $('dock').hidden = true; if (S.inYard(t.x, t.z) !== s) return lead(to);
   const q = S.chute(t, s), p = S.toLocal(s, t.x, t.z), pour = G.job.pour || 0, near = q.lined && Math.abs(q.go) < 32, ft = Math.round(Math.abs(q.go) * 3.28), end = Math.sign(p.x) || 1, aim = p.z > S.LANE - 13 ? S.toWorld(s, 0, S.LANE) : S.toWorld(s, end * 36, S.LANE - 6);
-  $('arrow').setAttribute('transform', `rotate(${near ? q.go < -2.6 ? 180 : 0 : (S.wrap(t.h - Math.atan2(aim.x - t.x, aim.z - t.z)) * 180 / Math.PI).toFixed(0)} 17 17)`);
-  $('gName').textContent = q.ok && pour ? `${full ? 'Dumping' : 'Filling'} ${Math.min(100, Math.round(pour * 100))}%` : s.name;
-  $('gDist').textContent = q.ok ? Math.abs(t.v) < 0.3 ? full ? 'Hold it over the grate' : 'Hold it under the spout' : 'Stop here' : near ? q.go < 0 ? `Too far. Back up ${ft} ft` : `Roll ahead ${ft} ft` : full ? 'Follow the green lane over the grate' : 'Follow the green lane under the spout';
+  point(near ? null : aim, q.ok && pour ? `${full ? 'Dumping' : 'Filling'} ${Math.min(100, Math.round(pour * 100))}%` : s.name,
+    q.ok ? Math.abs(t.v) < 0.3 ? full ? 'Hold it over the grate' : 'Hold it under the spout' : 'Stop here' : near ? q.go < 0 ? `Too far. Back up ${ft} ft` : `Roll ahead ${ft} ft` : full ? 'Follow the green lane over the grate' : 'Follow the green lane under the spout', near && q.go < -2.6 ? 180 : 0);
 }
 // Under the clock: the time left on a rush job or for early pay, and how frozen the load is.
 let timerKey = '';
@@ -1751,30 +1750,39 @@ function drawTimer() {
   if (key === timerKey) return; timerKey = key; const e = $('left'); e.hidden = !text; e.textContent = text; e.className = j?.rush ? left <= 0 ? 'late' : left < 30 ? 'rush soon' : 'rush' : ''; $('cold').hidden = !cold; $('cold').textContent = `Frozen ${cold}%`;
   if (j?.rush && left <= 0 && !j.told) { j.told = true; toast('Too late for the rush bonus. You still get the normal pay.', 4000); }
 }
-// The arrow and words for a route.
-function lead(w, name, note = '') {
-  const turn = !w.back && w.turn && w.turn.in < 420 && w.turn;
-  $('arrow').setAttribute('transform', `rotate(${(S.wrap(t.h - Math.atan2(w.aim.x - t.x, w.aim.z - t.z)) * 180 / Math.PI).toFixed(0)} 17 17)`);
-  $('gName').textContent = w.back ? 'Turn around when safe' : turn ? `${turn.side} ${turn.on.startsWith('Exit') ? 'at' : 'on'} ${turn.on}` : name; $('gDist').textContent = turn ? `${miles(turn.in)}, ${miles(w.left)} to go` : `${miles(w.left)}${note}`;
+// Where the directions go now, and the way there. Null in the yard you are headed for, close to a trailer you want, or with nothing picked.
+let way = null;
+function bound() {
+  const yard = S.inYard(t.x, t.z), p = G.spot && spotOf(), goal = G.job && goalOf(G.job); if (goal && yard === goal) return null;
+  if (p) return { p, name: p.name, note: G.job ? `To ${p.name}, then your delivery` : `To ${p.name}, your spot` };
+  if (goal) return { p: goal, name: goal.name, note: `To ${goal.name}${G.job.kind === 'corn' && !G.job.full ? ', to fill up' : ''}` };
+  const r = goalTrailer(); if (r) { if (Math.hypot(r.x - t.x, r.z - t.z) < 70) return null; const id = `${r.id} ${r.x} ${r.z}`; if (spot?.for !== id) spot = { ...S.placeOf(r), for: id }; return { p: spot, name: cargoOf(r), note: `To ${cargoOf(r)}` }; }
+  const s = held() && siteOf(held().from); return s && yard !== s ? { p: s, name: s.name, note: `To ${s.name}, next pickup` } : null;
 }
-function guideSpot() { const p = spotOf(); lead(S.route(t, p), p.name, G.job ? ', then your delivery' : ', your spot'); }
+function findWay() { const to = bound(); way = to && S.path(t, to.p); return to; }
+// A missed turn: a chime, and New route on the sign for four seconds.
+const track = new Guide.Follow(); let newUntil = 0;
+function strayed(to) { if (track.see(to?.p.id, S.inLot(t.x, t.z) ? null : way, t)) { newUntil = clock + 4; blip(988, 0.16, 0.09, 'sine'); setTimeout(() => blip(740, 0.3, 0.09, 'sine'), 170); } else if (!way) newUntil = 0; }
+// Puts words on the sign. Only what changed is touched, because this runs every frame.
+const put = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; }, draw = (id, d) => { const e = $(id); if (e.getAttribute('d') !== d) e.setAttribute('d', d); };
+let signKey = '';
+function shape(...on) { const e = $('guide'), key = [on, e.hidden, $('gName').textContent, $('gDist').textContent, innerWidth, innerHeight, G.code].join('|'); if (key === signKey) return; signKey = key; for (const c of ['way', 'then', 'new', 'words']) e.classList.toggle(c, on.includes(c)); document.body.style.setProperty('--sign-h', e.hidden ? '0px' : `${e.offsetHeight + 8}px`); }
+// The sign on the road: the next turn, the one right after it, and how far there is to go.
+function lead(to) {
+  const q = Guide.sign(way, to.name), [line, head] = Guide.arrow(q.bend), bar = `${Math.round(q.fill * 100)}%`; draw('gLine', line); draw('gHead', head); put('gBig', q.big); put('gName', q.sub); put('gDist', to.note); if ($('gBar').style.getPropertyValue('--p') !== bar) $('gBar').style.setProperty('--p', bar);
+  if (q.then) { const [l, h] = Guide.arrow(q.then.bend); draw('tLine', l); draw('tHead', h); put('tName', q.then.on); }
+  $('togo').hidden = false; put('togo', `${(way.left / 1609 * 4).toFixed(1)} mi to go`); shape('way', !/\d/.test(q.big) && q.big !== 'Now' && 'words', q.then && 'then', clock < newUntil && 'new');
+}
+// The sign in a yard: an arrow that points at a spot, a name and what to do there.
+function point(aim, name, text, turn = 0) { const deg = aim ? S.wrap(t.h - Math.atan2(aim.x - t.x, aim.z - t.z)) * 180 / Math.PI : turn; $('arrow').setAttribute('transform', `rotate(${deg.toFixed(0)} 17 17)`); put('gName', name); put('gDist', text); $('togo').hidden = true; shape(); }
 // Directions with no load: to the spot on the map, the trailer you picked or the load held for you. With none of those it is free driving and the sign is hidden.
 let spot = null;
-function guideFree() {
-  const r = goalTrailer(), next = r ? null : held(), s = next && siteOf(next.from), here = s && S.inYard(t.x, t.z) === s, hook = t.solo && t.gear < 0 ? S.nearHitch(t, lot(), 20) : null, q = hook && S.hitchState(t, hook); let aim, name, text;
-  const free = !G.spot && !r && !s; $('guide').hidden = free;
-  if (free) { if (!G.seen.free) { G.seen.free = 1; toast('Free driving. Tap the map to pick a spot or find a load.', 5000); } }
-  else if (G.spot) guideSpot();
-  else {
-  if (r) {
-    const id = `${r.id} ${r.x} ${r.z}`; if (spot?.for !== id) spot = { ...S.placeOf(r), for: id };
-    const far = Math.hypot(r.x - t.x, r.z - t.z); name = cargoOf(r);
-    if (far < 70) { const f = { x: r.x + Math.sin(r.h) * 15, z: r.z + Math.cos(r.h) * 15 }, there = t.gear < 0 || Math.hypot(f.x - t.x, f.z - t.z) < 7; aim = there ? S.trailerAt(S.asParked(r), -5.5) : f; text = there ? t.gear < 0 ? 'Back up to it' : 'Shift to R and back up' : 'Pull in front of it'; }
-  }
-  if (!aim && here) { aim = S.toWorld(s, 0, 30); name = s.name; text = 'Stop to pick up your load'; }
-  if (!aim) lead(S.route(t, r ? spot : s), r ? name : s.name, r ? '' : ', next pickup');
-  else { $('arrow').setAttribute('transform', `rotate(${(S.wrap(t.h - Math.atan2(aim.x - t.x, aim.z - t.z)) * 180 / Math.PI).toFixed(0)} 17 17)`); $('gName').textContent = name; $('gDist').textContent = text; }
-  }
+function guideFree(to) {
+  const r = goalTrailer(), s = !r && held() && siteOf(held().from), hook = t.solo && t.gear < 0 ? S.nearHitch(t, lot(), 20) : null, q = hook && S.hitchState(t, hook), free = !G.spot && !r && !s; $('guide').hidden = free;
+  if (free) { $('togo').hidden = true; shape(); if (!G.seen.free) { G.seen.free = 1; toast('Free driving. Tap the map to pick a spot or find a load.', 5000); } }
+  else if (way) lead(to);
+  else if (r) { const f = { x: r.x + Math.sin(r.h) * 15, z: r.z + Math.cos(r.h) * 15 }, there = t.gear < 0 || Math.hypot(f.x - t.x, f.z - t.z) < 7; point(there ? S.trailerAt(S.asParked(r), -5.5) : f, cargoOf(r), there ? t.gear < 0 ? 'Back up to it' : 'Shift to R and back up' : 'Pull in front of it'); }
+  else point(S.toWorld(s, 0, 30), s.name, 'Stop to pick up your load');
   $('dock').hidden = !q; if (q) { $('dWhat').textContent = 'To hitch'; const set = (id, v, ok) => { $(id).textContent = v; $(id).className = ok ? 'ok' : ''; }; set('dSide', (Math.abs(q.side) * 3.28).toFixed(1) + ' ft', Math.abs(q.side) < 0.7); set('dAng', Math.abs(q.angle).toFixed(0) + '°', Math.abs(q.angle) < 35); set('dGap', Math.max(0, q.gap * 3.28).toFixed(0) + ' ft', q.ok); }
 }
 
@@ -1889,5 +1897,5 @@ if (window.TAMARACK_PREVIEW) { // only in the private preview: goes through ever
   const b = el('button', '', 'Next load'), all = Object.keys(LOADS); let i = -1; b.type = 'button'; b.id = 'tryLoad'; b.style.cssText = 'left:50%;transform:translateX(-50%);top:calc(var(--t) + 130px);background:#fffffff0;padding:3px 16px 0'; $('hud').append(b);
   const next = e => { e.preventDefault(); if (drill || t.solo) return; const cargo = all[i = (i + 1) % all.length]; t.grain = false; G.job = { id: 'try', from: 'timber', to: 'home', kind: 'reload', cargo, bay: 1, pay: 1000, weight: 20, health: 100, used: 0 }; weigh(); setTarget(); b.textContent = `Next load (${i + 1} of ${all.length})`; toast(cargo, 2500); }; b.addEventListener('touchstart', next); b.addEventListener('mousedown', next);
 }
-window.rig = { lookFor, found, roadTo, get seek() { return seek; }, get sel() { return sel; }, mic, talk, get board() { return board; }, get recent() { return recent; }, get spins() { return spins; }, openClips, get inbox() { return inbox; }, get onAir() { return onAir; }, get unsent() { return unsent; }, get micOk() { return micOk; }, set micOk(v) { micOk = v; }, get props() { return props; }, Gears, lever, settle() { settledAt = -9; }, Parts: { PARTS, SLOTS, partsIn, COLORS }, makeRig, Fleet, goGarage, dress, bayDo, ours, desk, goSlot, get house() { return house; }, tryPart, get trying() { return bayTry; }, get bay() { return bay; }, get inBay() { return inBay; }, get bayTruck() { return bayTruck(); }, get door() { return doorUp; }, truckOf, Hq, Toss, get patio() { return patio; }, goOut, drawPatio, tossDo, throwBag, tossGame, myToss, get seenToss() { return seenToss; }, get swipe() { return swipe; }, set offBy(v) { offBy = v; }, get offBy() { return offBy; }, base, goInside, hqPick, hqDo, get room() { return room; }, get indoors() { return indoors; }, inRoom,  get drill() { return drill; }, startLesson, openHelp, openFeatures, get newest() { return newest; }, set newest(v) { heardVersion(v); }, mine, cars, storm, Wx, seed, get air() { return air; }, get wx() { return wx; }, set tryWx(v) { tryWx = v; airAt = -1; }, blinkBy, get side() { return side; }, get hazard() { return hazard; }, get own() { return own; }, worldOn, setWorld, weird, wearing, openWeird, fire, get boost() { return boost; }, Cost, Goal, book, openGoals, soloGoals, cheer, get cheers() { return cheers; }, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, get cruise() { return cruise; }, setCruise, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, get inside() { return inside; }, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
+window.rig = { get way() { return way; }, track, get newUntil() { return newUntil; }, lookFor, found, roadTo, get seek() { return seek; }, get sel() { return sel; }, mic, talk, get board() { return board; }, get recent() { return recent; }, get spins() { return spins; }, openClips, get inbox() { return inbox; }, get onAir() { return onAir; }, get unsent() { return unsent; }, get micOk() { return micOk; }, set micOk(v) { micOk = v; }, get props() { return props; }, Gears, lever, settle() { settledAt = -9; }, Parts: { PARTS, SLOTS, partsIn, COLORS }, makeRig, Fleet, goGarage, dress, bayDo, ours, desk, goSlot, get house() { return house; }, tryPart, get trying() { return bayTry; }, get bay() { return bay; }, get inBay() { return inBay; }, get bayTruck() { return bayTruck(); }, get door() { return doorUp; }, truckOf, Hq, Toss, get patio() { return patio; }, goOut, drawPatio, tossDo, throwBag, tossGame, myToss, get seenToss() { return seenToss; }, get swipe() { return swipe; }, set offBy(v) { offBy = v; }, get offBy() { return offBy; }, base, goInside, hqPick, hqDo, get room() { return room; }, get indoors() { return indoors; }, inRoom,  get drill() { return drill; }, startLesson, openHelp, openFeatures, get newest() { return newest; }, set newest(v) { heardVersion(v); }, mine, cars, storm, Wx, seed, get air() { return air; }, get wx() { return wx; }, set tryWx(v) { tryWx = v; airAt = -1; }, blinkBy, get side() { return side; }, get hazard() { return hazard; }, get own() { return own; }, worldOn, setWorld, weird, wearing, openWeird, fire, get boost() { return boost; }, Cost, Goal, book, openGoals, soloGoals, cheer, get cheers() { return cheers; }, openStop, nearPump, get paying() { return paying; }, get nap() { return nap; }, openPause, goal: () => G.job && goalOf(G.job).id, stands, setTarget, sky, flip, beams, get cruise() { return cruise; }, setCruise, held, goTo, openLoads, flag, get chart() { return chart; }, set chart(v) { chart = v; drawAtlas(); }, lot, act, parkedRigs, cut, get snap() { return snap; }, set snap(v) { snap = v; }, get waitFor() { return waitFor; }, shot(a, b) { pose(0, t); showNear(...[a[0], a[2]]); marks.visible = target.visible = box0.visible = false; camera.position.set(...a); camera.lookAt(...b); renderer.render(scene, camera); }, info: () => ({ ...renderer.info.render }), S, get G() { return G; }, get slot() { return slot; }, Saves, status, check, play, exit, link, mates, live, report, get C() { return C; }, get online() { return online; }, get t() { return t; }, input, press, thumb, tick, render, get cam() { return camMode; }, set cam(v) { camMode = v; snap = true; }, myHorn, hornLevel, gaze, skids, get inside() { return inside; }, camera, get skidding() { return skidding; }, Snd, sample, get odo() { return G.odo; }, hurry() { surpriseIn = 0; }, get surprise() { return lastSurprise; }, get playing() { return playing; }, onScreen() { const p = mine.cab.position.clone().project(camera); return [p.x * innerWidth / 2, p.y * innerHeight / 2]; } };
 warm(renderer, scene, camera); requestAnimationFrame(loop);

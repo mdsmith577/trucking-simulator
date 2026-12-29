@@ -128,12 +128,20 @@ export function plan(place) { // distance from every crossing to a place that ha
   while (todo.size) { let n = null; for (const q of todo) if (!n || cost[q.i] < cost[n.i]) n = q; todo.delete(n); for (const e of n.edges) if (!e.bridge) set(e.a === n ? e.b : e.a, cost[n.i] + e.len * (hard[e.kind] || 1) + 18, dist[n.i] + e.len, e); }
   const out = { dist, cost, via }; plans.set(place.id, out); return out;
 }
-export function route(t, place) {
+function start(t, place) { // where the truck is on the road, and which way to go from there
   const { dist, cost, via } = plan(place), n = nearestRoad(t.x, t.z, t.h, 60), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => face * f < -0.35 ? 90 : 0;
   const ways = [{ dir: -1, left: n.off + dist[n.e.a.i], cost: n.off + cost[n.e.a.i] + wrong(-1) }, { dir: 1, left: n.e.len - n.off + dist[n.e.b.i], cost: n.e.len - n.off + cost[n.e.b.i] + wrong(1) }];
   if (n.e === place.e) { const gap = place.off - n.off, dir = Math.sign(gap) || 1; ways.push({ dir, left: Math.abs(gap), cost: Math.abs(gap) + wrong(dir), direct: true }); }
   ways.sort((a, b) => a.cost - b.cost);
-  const { dir, left, direct } = ways[0], back = wrong(dir) > 0 && n.over < 6;
+  return { n, via, ...ways[0], back: wrong(ways[0].dir) > 0 && n.over < 6, steady: n.over < 2 && Math.abs(face) > 0.85 };
+}
+const onward = (e, d, node, via) => { // the road after this crossing, and how sharp the turn onto it is. Left is above zero
+  const nextE = via[node.i]; if (!nextE) return null; const nd = nextE.a === node ? 1 : -1, inn = heading(e, d > 0 ? e.len : 0, d, -1), out = heading(nextE, nd > 0 ? 0 : nextE.len, nd, 1);
+  return { e: nextE, d: nd, s: nd > 0 ? 0 : nextE.len, bend: Math.atan2(Math.sin(out - inn), Math.cos(out - inn)) };
+};
+const turnOf = (e, q, gone) => Math.abs(q.bend) > 0.45 ? { in: gone, side: q.bend > 0 ? 'Left' : 'Right', on: q.e.kind === 'ramp' && e.kind === 'interstate' ? 'Exit 56' : q.e.label, bend: q.bend } : null;
+export function route(t, place) {
+  const { n, via, dir, left, direct, back } = start(t, place);
   // walk along the route to find the point to aim at and the next turn
   let e = n.e, d = dir, s = n.off, gone = 0, aim = null, turn = null;
   const AHEAD = 30 + Math.abs(t.v || 0) * 1.1;
@@ -141,13 +149,22 @@ export function route(t, place) {
     const last = direct || (hop && e === place.e && Math.abs(gone + Math.abs(place.off - s) - left) < 40), stop = last ? place.off : d > 0 ? e.len : 0, run = Math.abs(stop - s);
     if (!aim && gone + run >= AHEAD) aim = along(e, s + d * (AHEAD - gone));
     if (last) break;
-    gone += run; const node = d > 0 ? e.b : e.a, nextE = via[node.i]; if (!nextE) break;
-    const nd = nextE.a === node ? 1 : -1, inn = heading(e, d > 0 ? e.len : 0, d, -1), out = heading(nextE, nd > 0 ? 0 : nextE.len, nd, 1), bend = Math.atan2(Math.sin(out - inn), Math.cos(out - inn));
-    if (!turn && Math.abs(bend) > 0.45) turn = { in: gone, side: bend > 0 ? 'Left' : 'Right', on: nextE.kind === 'ramp' && e.kind === 'interstate' ? 'Exit 56' : nextE.label, bend };
-    e = nextE; d = nd; s = nd > 0 ? 0 : nextE.len;
+    gone += run; const q = onward(e, d, d > 0 ? e.b : e.a, via); if (!q) break;
+    turn ||= turnOf(e, q, gone); ({ e, d, s } = q);
     if (aim && (turn || gone > 900)) break;
   }
   return { left, dir, aim: aim || { x: place.ix, z: place.iz }, turn, back, road: n.e.label };
+}
+// The whole way there, for the sign and the maps: every turn, and every stretch of road with the meters where it begins and ends.
+export function path(t, place) {
+  const { n, via, dir, left, direct, back, steady } = start(t, place), turns = [], legs = []; let e = n.e, d = dir, s = n.off, gone = 0;
+  for (let hop = 0; hop < 200; hop++) {
+    const last = direct || (hop && e === place.e && Math.abs(gone + Math.abs(place.off - s) - left) < 40), stop = last ? place.off : d > 0 ? e.len : 0;
+    legs.push({ e, d, from: s, to: stop }); if (last) break;
+    gone += Math.abs(stop - s); const q = onward(e, d, d > 0 ? e.b : e.a, via); if (!q) break;
+    const turn = turnOf(e, q, gone); if (turn) turns.push(turn); ({ e, d, s } = q);
+  }
+  return { left, back, steady, road: n.e.label, turns, legs };
 }
 function along(e, s) { s = Math.max(0, Math.min(e.len, s)); let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < s) i++; const a = e.pts[i - 1], b = e.pts[i], k = (s - a.s) / (b.s - a.s || 1); return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }; }
 const heading = (e, s, d, side) => { const p = along(e, s), q = along(e, s + d * side * 14); return side > 0 ? Math.atan2(q.x - p.x, q.z - p.z) : Math.atan2(p.x - q.x, p.z - q.z); };
