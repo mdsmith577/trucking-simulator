@@ -40,6 +40,7 @@ import { trailerArt, bandArt } from './stickers.js';
 import { AREAS, Desk } from './desk.js';
 import { COLORS, PARTS, SLOTS, cleanLook, cleanParts, lookKey, partsIn, secondOf, tintOf } from './parts.js';
 import { Garage } from './garage.js';
+import { feel, fingers, gaze, keys, press, thumb } from './touch.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -278,7 +279,7 @@ function drawGuide(t) {
 }
 
 /* ---------- controls ---------- */
-const input = { steer: 0, gas: 0, brake: 0 }, keys = {}, thumb = { on: false, value: 0 }, press = { gas: false, brake: false, horn: false }, fingers = new Map(); // fingers on the screen, oldest first, and what each one is doing
+const input = { steer: 0, gas: 0, brake: 0 };
 // Cruise control: the speed it holds in m/s, 0 when off. Steering stays with the driver. Braking, a bump, reverse, limping and any screen turn it off.
 let cruise = 0;
 const cruiseReady = () => t.gear > 0 && t.v > 6.7 && !t.limp; // about 15 mph
@@ -288,85 +289,8 @@ function setCruise() {
   cruise = Math.min(t.v, S.topSpeed(t) - 0.1, Gears.topOf(t) - 0.1); blip(520, 0.04, 0.04); if (!G.seen.cruise) { G.seen.cruise = 1; toast('Cruise is holding your speed. You still steer. Brake to turn it off.', 4500); } drawCruise();
 }
 function drawCruise() { const b = $('cruise'), n = Math.round(cruise * 2.237), say = cruise ? `${n}` : ''; b.hidden = !cruise && !cruiseReady(); if (b.dataset.at === say) return; b.dataset.at = say; b.classList.toggle('on', !!cruise); $('cSet').textContent = say; b.setAttribute('aria-label', cruise ? `Cruise is holding ${n} miles an hour. Tap to turn it off.` : 'Hold this speed with cruise control'); }
-// Dragging the open part of the screen looks around. It eases back when let go.
-const gaze = { on: false, id: null, x: 0, y: 0, yaw: 0, tilt: 0, fromYaw: 0, fromTilt: 0 };
 const mayLook = () => playing && camMode !== 'top';
-{
-  const pad = $('pad'), view = $('view'), PEDALS = ['gas', 'brake', 'horn'];
-  const THROW = 72, grab = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch { /* already lifted */ } };
-  const pedal = (id, v) => { if (press[id] !== v) { press[id] = v; $(id).classList.toggle('on', v); } };
-  // Past full turn the center follows the thumb, so sliding back responds right away.
-  const turn = (f, x) => { f.x = S.clamp(f.x, x - THROW, x + THROW); f.value = (x - f.x) / THROW; };
-  const lookFrom = (id, x, y) => Object.assign(gaze, { on: true, id, x, y, fromYaw: gaze.yaw, fromTilt: gaze.tilt });
-  const lookTo = (x, y) => { const far = Math.min(innerWidth, 900), wide = camMode === 'cab' ? 2.3 : Math.PI; gaze.yaw = S.clamp(gaze.fromYaw + (x - gaze.x) / far * 5, -wide, wide); gaze.tilt = S.clamp(gaze.fromTilt + (y - gaze.y) / innerHeight * 1.2, -0.45, 0.45); };
-
-  // Touch. Every touch event lists all fingers on the screen, and everything held is worked out again from that list.
-  // So no control depends on hearing about its own finger: a lost end lets go, and a finger that was missed or dropped is picked up on its next move.
-  const nearPedal = (x, y) => { // a thumb that lands just beside a pedal, or between it and the edge of the screen, still counts
-    let best = null, gap = 18; const low = $('brake').getBoundingClientRect(), corner = x > low.left && y > low.top;
-    for (const id of PEDALS) { const q = $(id).getBoundingClientRect(), d = Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom)); if (d < gap || (corner && !best)) { best = id; gap = d; } }
-    return best;
-  };
-  let drove = false; // whether this touch began while driving: Leave opens a menu, and iOS would then click what is under the finger
-  let tapped = null; // a top button, CB message or lesson button under a fresh finger. It is pressed at the end of read, because it can leave the driving screen
-  const job = (q, fresh) => {
-    const el = q.target.nodeType === 1 ? q.target : q.target.parentElement;
-    if (el?.closest('#gear')) { if (fresh) shift(); return 'none'; }
-    { const b = el?.closest('#shifter')?.getBoundingClientRect(); if (b) { if (fresh) lever(q.clientY < b.y + b.height / 2 ? 1 : -1); return 'none'; } }
-    if (el?.closest('#beam')) { if (fresh) flip(); return 'none'; }
-    if (el?.closest('#blinks')) { if (fresh) blinkBy(el.closest('button')?.id); return 'none'; }
-    if (el?.closest('#boost')) { if (fresh) fire(); return 'none'; }
-    if (el?.closest('#cruise')) { if (fresh) setCruise(); return 'none'; }
-    if (el?.closest('#acts')) { if (fresh) act(el.closest('button')?.dataset.do); return 'none'; }
-    const top = el?.closest('#tools > *, #cbs button, #facts, #coach button, #mic button'); if (top) { if (fresh) tapped = top; return 'none'; }
-    if (el?.closest('#tools, #cbs') || !(el === view || el?.closest('#hud'))) return 'none';
-    const own = el.closest('.pedal'); if (own) return own.id;
-    if (pad.contains(el)) return 'wheel';
-    return nearPedal(q.clientX, q.clientY) || (el === view && mayLook() ? 'look' : 'none');
-  };
-  const read = e => {
-    const all = [...e.touches]; for (const id of fingers.keys()) if (!all.some(q => q.identifier === id)) fingers.delete(id);
-    if (!playing) return;
-    for (const q of all) {
-      let f = fingers.get(q.identifier);
-      if (!f) { f = { job: job(q, e.type === 'touchstart'), x: q.clientX, value: 0 }; fingers.set(q.identifier, f); if (f.job === 'look') lookFrom(q.identifier, q.clientX, q.clientY); }
-      if (f.job === 'wheel') turn(f, q.clientX); else if (f.job === 'look' && gaze.id === q.identifier) lookTo(q.clientX, q.clientY);
-    }
-    const held = [...fingers.values()], wheel = held.findLast(f => f.job === 'wheel'); // the newest thumb steers. If it lifts, one still down takes over.
-    thumb.on = !!wheel; thumb.value = wheel ? wheel.value : 0; for (const id of PEDALS) pedal(id, held.some(f => f.job === id));
-    if (gaze.on && !fingers.has(gaze.id)) { gaze.on = false; gaze.id = null; }
-    if (tapped) { const el = tapped; tapped = null; el.click(); }
-  };
-  for (const n of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) document.addEventListener(n, e => { drove = playing; read(e); if (playing && n !== 'touchmove') wakeSound(); }, { capture: true, passive: true });
-  document.addEventListener('touchmove', e => { if (playing && e.cancelable) e.preventDefault(); }, { passive: false }); // no page scroll or zoom while driving
-
-  // Mouse, for playing on a computer
-  const mouse = (el, down, move, up) => {
-    let on = null; el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; on = e.pointerId; down(e); grab(el, e); wakeSound(); });
-    el.addEventListener('pointermove', e => { if (on === e.pointerId) move(e); });
-    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { if (on === e.pointerId) { on = null; up(e); } });
-  };
-  const hand = { x: 0, value: 0 };
-  mouse(pad, e => { hand.x = e.clientX; hand.value = 0; thumb.on = true; thumb.value = 0; }, e => { turn(hand, e.clientX); if (thumb.on) thumb.value = hand.value; }, () => { thumb.on = false; thumb.value = 0; });
-  for (const id of PEDALS) mouse($(id), () => pedal(id, true), () => {}, () => pedal(id, false));
-  mouse(view, e => { if (mayLook()) lookFrom('mouse', e.clientX, e.clientY); }, e => { if (gaze.on) lookTo(e.clientX, e.clientY); }, () => { gaze.on = false; gaze.id = null; });
-  // Stops the iOS magnifier and text selection on a long press, and the late click iOS would add after a button was already pressed by read.
-  for (const el of [$('view'), $('hud')]) el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-  for (const id of ['coach', 'mic']) $(id).addEventListener('touchstart', e => { if (drove && e.cancelable) e.preventDefault(); }, { passive: false }); // over a menu it works like any other button
-  addEventListener('blur', letGo);
-  $('gear').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') shift(); });
-  for (const [id, way] of [['shUp', 1], ['shDown', -1]]) { $(id).addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') lever(way); }); $(id).addEventListener('click', e => { if (e.detail === 0) lever(way); }); }
-  $('blinks').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') blinkBy(e.target.closest('button')?.id); }); $('blinks').addEventListener('click', e => { if (e.detail === 0) blinkBy(e.target.closest('button')?.id); });
-  $('beam').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') flip(); }); $('beam').addEventListener('click', e => { if (e.detail === 0) flip(); });
-  $('boost').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') fire(); }); $('boost').addEventListener('click', e => { if (e.detail === 0) fire(); });
-  $('cruise').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') setCruise(); }); $('cruise').addEventListener('click', e => { if (e.detail === 0) setCruise(); });
-  $('acts').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') act(e.target.closest('button')?.dataset.do); });
-  $('acts').addEventListener('click', e => { if (e.detail === 0) act(e.target.closest('button')?.dataset.do); });
-  $('gear').addEventListener('click', e => { if (e.detail === 0) shift(); });
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (/^(Arrow|Space)/.test(e.code) && playing) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (!playing) return; if (e.code === 'KeyR') shift(); if (e.code === 'Period' && G.manual) lever(1); if (e.code === 'Comma' && G.manual) lever(-1); if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyI') showFacts(); if (e.code === 'KeyL') flip(); if (e.code === 'KeyX') setCruise(); if (e.code === 'KeyB') fire(); if (e.code === 'KeyQ') blinkBy('blinkL'); if (e.code === 'KeyE') blinkBy('blinkR'); if (e.code === 'KeyZ') blinkBy('hazard'); if (e.code === 'Escape') openPause(); });
-  addEventListener('keyup', e => { keys[e.code] = false; });
-  for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
-}
+feel({ get playing() { return playing; }, get cam() { return camMode; }, get manual() { return G.manual; }, mayLook, letGo, shift, lever, flip, blinkBy, fire, act, showFacts, openPause, setCruise, wakeSound: () => wakeSound(), nextCam: () => nextCam() }); // touch.js reads the fingers, the mouse and the keyboard
 function letGo() { cruise = 0; burnOut(); Object.assign(press, { gas: false, brake: false, horn: false }); for (const id in press) $(id).classList.remove('on'); thumb.on = false; thumb.value = 0; gaze.on = false; gaze.id = null; fingers.clear(); for (const k in keys) keys[k] = false; }
 function shift() { if (Math.abs(t.v) > 2.5) return toast('Slow down to change direction'); t.gear *= -1; camMode = t.gear < 0 ? 'top' : 'chase'; if (t.solo) { if (t.gear < 0 && !G.seen.hitch && S.nearHitch(t, lot())) { G.seen.hitch = 1; toast(G.assist === 'easy' ? 'Hold Gas. The cab lines itself up. Slide the wheel to help it.' : 'Put the yellow marks on the green lane', 4500); } } else if (t.gear < 0 && !G.seen.back) { G.seen.back = 1; toast(G.assist === 'easy' ? 'Slide toward where you want the back of the trailer to go' : 'The trailer swings opposite to the way you steer', 4500); } showGear(); }
 const showGear = () => { $('gD').classList.toggle('on', t.gear > 0); $('gR').classList.toggle('on', t.gear < 0); drawShifter(); };
