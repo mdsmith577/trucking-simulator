@@ -41,6 +41,7 @@ import { AREAS, Desk } from './desk.js';
 import { COLORS, PARTS, SLOTS, cleanLook, cleanParts, lookKey, partsIn, secondOf, tintOf } from './parts.js';
 import { Garage } from './garage.js';
 import { Fade, ahead, country } from './fade.js';
+import { pauseScreen } from './pause.js';
 import { feel, fingers, gaze, keys, press, thumb } from './touch.js';
 
 const $ = id => document.getElementById(id);
@@ -569,35 +570,9 @@ function bump(r, now) {
   else if (now - lastBump > 1500 && r.speed > 0.25) toast(WALLS[r.hit] || 'Touching something. Change direction.', 3000);
   lastBump = now;
 }
-const NOTES = { easy: 'Slide toward where the trailer should go. The cab steers itself to get it there.', lines: 'You steer the front wheels. Yellow marks show where the trailer is heading.', pro: 'You steer the front wheels with no marks.' };
-function openPause() {
-  $('pTime').textContent = `${dateText(G.time)}, ${timeText(G.time)}`; $('pSky').hidden = !worldOn('weather'); $('pSky').textContent = Wx.forecast(seed(), G.time); $('pStats').textContent = `${G.company}: ${money(G.money)} in the bank, ${G.runs} delivered. You have driven ${driven(G.odo)}. Fuel ${pc(Cost.fuel(G))}, truck ${pc(Cost.shape(G))}.${bonusText()}`;
-  { const b = $('napGo'), left = Cost.rested(G), stopped = Math.abs(t.v) < 0.3 && !waitFor; b.disabled = !stopped || left > 26; b.textContent = !stopped ? 'Stop the truck to take a nap' : left > 26 ? 'Wide awake. No nap needed' : 'Take a 10 second nap'; }
-  { const s = nearPump(); $('pumpGo').hidden = !!S.inStop(t.x, t.z); $('pumpGo').textContent = `Nearest truck stop: ${s.name}, ${(S.route(t, s).left / 1609 * 4).toFixed(1)} mi`; }
-  { const n = S.route(t, S.BASE).left; $('hqGo').textContent = S.inBase(t.x, t.z) ? Math.abs(t.v) < 0.3 ? 'Go inside the headquarters' : 'Stop the truck to go inside' : `Headquarters, ${(n / 1609 * 4).toFixed(1)} mi${chiliNote()}`; $('hqGo').disabled = S.inBase(t.x, t.z) && Math.abs(t.v) >= 0.3; }
-  $('boxRow').hidden = !!drill?.lesson.manual; for (const b of $('box').children) b.setAttribute('aria-pressed', (b.dataset.v === 'manual') === !!G.manual); $('boxNote').textContent = G.manual ? 'Let go of Gas, tap an arrow, then Gas again. Shift up when the arrow turns green. How to play has a lesson.' : 'The truck picks its own gears.';
-  for (const b of $('assist').children) b.setAttribute('aria-pressed', b.dataset.v === G.assist);
-  $('assistNote').textContent = NOTES[G.assist]; $('sound').textContent = `Sound ${G.sound ? 'on' : 'off'}`; $('spoken').textContent = Talk.can() ? `Spoken directions ${G.spoken ? 'on' : 'off'}` : 'No voice on this phone for directions'; $('spoken').disabled = !Talk.can(); $('silly').textContent = `Silly sounds ${G.silly ? 'on' : 'off'}`; $('odd').textContent = `Weird stuff ${G.odd ? 'on' : 'off'}`; $('voice').textContent = `Voice messages ${G.voice ? 'on' : 'off'}`; $('cargo').textContent = `Loads you can see ${G.cargo ? 'on' : 'off'}`; $('dome').textContent = `Cab light ${G.dome ? 'on' : 'off'}`; $('quiet').textContent = `Quiet screen ${G.quiet ? 'on' : 'off'}`; $('weirdOpen').textContent = `Weird stuff: ${Object.keys(owned()).length} of ${UNLOCKS.length} unlocked`; $('saver').textContent = `Battery saver ${G.saver ? 'on' : 'off'}`;
-  drawLight(); drawVolume(); drawVersion(); checkVersion(); $('exit').textContent = drill ? 'Leave practice' : 'Save and exit'; if (drill) { $('pTime').textContent = `Practice: ${drill.lesson.name}`; $('pStats').textContent = 'Nothing here touches your real game.'; keepSettings(); }
-  drawWorld(); $('goalsOpen').textContent = goalLine() || 'Goals'; $('lotOpen').hidden = !waiting().length; $('lotOpen').textContent = `Parked trailers (${waiting().length})`;
-  $('team').hidden = !G.code && !server; $('team').textContent = G.code ? 'Company and crew' : 'Play with a teammate';
-  save(); show('pause');
-}
-// The light on this phone. The look changes right away behind the card, and the clock does not.
-function drawLight() { const q = lightOf(G.light); $('light').replaceChildren(...LIGHTS.map(({ id, name }) => { const b = el('button', '', name); b.type = 'button'; b.dataset.v = id; b.setAttribute('aria-pressed', id === q.id); b.onclick = () => { G.light = id; if (drill && !lightOf(id).rain) drill.light = id; openPause(); }; return b; })); $('lightNote').textContent = `${q.say || `It stays ${q.name.toLowerCase()} until you change it.`} ${q.note || 'Only on your phone, and only the look.'}`; }
-// How loud the engine is. A tap plays a short rev at the new level.
-function drawVolume() { $('volume').replaceChildren(...Snd.VOLUMES.map(([name], i) => { const b = el('button', '', name); b.type = 'button'; b.dataset.v = i; b.setAttribute('aria-pressed', i === G.rumble); b.onclick = () => { G.rumble = i; Snd.setPower(i); wakeSound(); if (G.sound) demo = { at: 0 }; openPause(); }; return b; })); $('volNote').textContent = G.sound ? 'Tap one to hear it. Normal is how the engine was tuned.' : 'Sound is off, so you will not hear it yet.'; }
-$('box').onclick = e => { const v = e.target.dataset.v; if (v) { G.manual = v === 'manual'; t.cog = 0; minding(); showGear(); openPause(); } };
-$('assist').onclick = e => { const v = e.target.dataset.v; if (v) { G.assist = v; openPause(); } };
-$('sound').onclick = () => { G.sound = !G.sound; wakeSound(); openPause(); };
-$('voice').onclick = () => { G.voice = !G.voice; if (!G.voice) Snd.hush(); openPause(); };
-$('cargo').onclick = () => { G.cargo = !G.cargo; openPause(); };
-$('dome').onclick = () => { G.dome = !G.dome; openPause(); };
-$('quiet').onclick = () => { G.quiet = !G.quiet; openPause(); };
-$('spoken').onclick = () => { setSpoken(!G.spoken); openPause(); if (G.spoken) voice.say(Talk.HELLO); };
-$('silly').onclick = () => { G.silly = !G.silly; openPause(); };
-$('odd').onclick = () => { G.odd = !G.odd; sendWeird(); openPause(); };
-$('saver').onclick = () => { G.saver = !G.saver; resize(); openPause(); };
+// The pause screen is in pause.js. Everything here is read when it is needed, because most of it is replaced or made later.
+const pauseOpen = pauseScreen({ get G() { return G; }, get t() { return t; }, get drill() { return drill; }, get waitFor() { return waitFor; }, get server() { return server; }, worldOn: id => worldOn(id), seed: () => seed(), money, driven, pc: v => pc(v), bonusText, nearPump: () => nearPump(), chiliNote, setSpoken, sendWeird: () => sendWeird(), resize, owned: () => owned(), drawVersion, checkVersion, keepSettings: () => keepSettings(), goalLine, waiting: () => waiting(), save: () => save(), show, minding, showGear: () => showGear(), setWorld, tryWeather, say: words => voice.say(words), rev() { demo = { at: 0 }; } });
+function openPause() { pauseOpen(); }
 $('resume').onclick = () => { wakeSound(); show(null); };
 $('menu').onclick = openPause; $('cam').onclick = nextCam; $('info').onclick = showFacts; $('facts').onclick = hideFacts;
 $('tow').onclick = () => {
@@ -1059,7 +1034,6 @@ $('weirdOpen').onclick = openWeird; $('wdBack').onclick = () => openPause(); $('
 const worldOn = id => G.world?.[id] === true, unasked = () => WORLD.find(q => typeof G.world?.[q.id] !== 'boolean') || (typeof G.spoken !== 'boolean' && Talk.can() ? Talk.ASK : undefined), worldList = () => WORLD.map(q => q.id).filter(worldOn);
 function setWorld(id, on) { G.world = { ...G.world, [id]: on }; save(); if (G.code) link.send({ t: 'world', on: worldList() }); }
 function askWorld() { const q = unasked(); $('askName').textContent = q.ask; $('askOn').textContent = q.on; $('askOff').textContent = q.off; $('askNo').firstElementChild.textContent = q.no || 'No, keep it relaxed'; for (const [id, on] of [['askYes', true], ['askNo', false]]) $(id).onclick = () => { wakeSound(); if (q === Talk.ASK) { setSpoken(on); if (on) voice.say(Talk.HELLO); } else setWorld(q.id, on); show(null); if (later && $('ask').hidden) { const m = later; later = null; toast(...m); } }; show('ask'); }
-function drawWorld() { $('worldList').replaceChildren(...WORLD.map(q => { const b = el('button', 'weird'), text = el('span', ''), on = worldOn(q.id); b.type = 'button'; b.dataset.world = q.id; b.setAttribute('aria-pressed', on); text.append(el('b', '', q.name), el('i', '', on ? q.on : q.off)); b.append(text, el('em', '', on ? 'On' : 'Off')); b.onclick = () => { setWorld(q.id, !on); drawWorld(); $('pSky').hidden = !worldOn('weather'); $('pSky').textContent = Wx.forecast(seed(), G.time); }; return b; }), ...(window.TAMARACK_PREVIEW ? [tryWeather()] : [])); }
 function tryWeather() { // only in the private preview: picks the weather until the page is reloaded
   const row = el('div', 'chips'); row.append(...['rain', 'snow', 'fog', 'clear'].map(id => { const b = el('button', '', `Try: ${id}`); b.dataset.wx = id; b.onclick = () => { tryWx = { ...Wx.CLEAR, kind: id, ...(id === 'clear' ? {} : { [id]: 1 }) }; airAt = -1; setWorld('weather', true); show(null); }; return b; })); return row;
 }
