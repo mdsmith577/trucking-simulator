@@ -7,11 +7,11 @@
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawn, execFileSync } from 'child_process'; import { fileURLToPath } from 'url';
 
 // Rules: no phone and no server. PLAIN ones have nothing but rules, the others need RULES=1.
-const PLAIN = ['routes', 'streets', 'hitch', 'hard'];
+const PLAIN = ['tint', 'routes', 'streets', 'hitch', 'hard'];
 const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 'hq', 'toss', 'garage', 'shift', 'street', 'voice', 'cargo', 'guide', 'speech', 'facts', 'light', 'rain', 'fade'];
 // Phones: QUIET ones have the one-time questions answered first (quiet.mjs), ASKED ones look at the questions themselves. The longest go first.
 const ASKED = ['help', 'clips', 'voice', 'traffic', 'weather', 'street', 'speech'];
-const QUIET = ['toss', 'garage', 'two-phones', 'controls', 'cruise', 'sounds', 'views', 'games', 'trailers', 'free', 'nearest', 'guide', 'cargo', 'clock', 'jobs', 'corn', 'money', 'naps', 'goals', 'weird', 'hq', 'shift', 'facts', 'light', 'rain', 'fade'];
+const QUIET = ['toss', 'garage', 'two-phones', 'controls', 'cruise', 'sounds', 'views', 'games', 'trailers', 'free', 'nearest', 'guide', 'cargo', 'clock', 'jobs', 'corn', 'money', 'naps', 'goals', 'weird', 'hq', 'shift', 'facts', 'light', 'rain', 'fade', 'menus'];
 // Not run here: helpers, and the upgrade tests, which need two versions (steps at the top of each file).
 const OTHER = ['run', 'helpers', 'quiet', 'lastlook', 'screenshots', 'upgrade', 'slot-upgrade', 'save-upgrade'];
 // Checks that fail on the live version too. They are always reported, never hidden, but do not stop a push. Take a line out once it is fixed.
