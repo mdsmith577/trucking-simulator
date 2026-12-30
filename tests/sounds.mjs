@@ -26,7 +26,7 @@ ok('the diesel is ready and running', await until(A, () => rig.Snd.heard.diesel 
     return { idle: loud(0.5, 1.8), pull: loud(14, 19), lift: loud(21, 23.5), top: d.reduce((a, q) => Math.max(a, Math.abs(q)), 0), shifts: gears.filter((g, i) => i && g > gears[i - 1]).length, max: Math.max(...at), min: Math.min(...at) }; });
   ok('it idles, pulls louder and stays quiet with the foot off', r.idle > 0.008 && r.pull > r.idle * 1.5 && r.lift < r.pull * 0.6 && r.top < 0.98 && Number.isFinite(r.pull), JSON.stringify(r)); ok('it shifts up and never over-revs', r.shifts >= 3 && r.max < 2230 && r.min >= 690, r.shifts); }
 // sound shop
-await B.tap('#menu'); await B.screenshot({ path: '/tmp/s1.png' }); await B.click('#shopOpen'); await B.screenshot({ path: '/tmp/s2.png' });
+await B.tap('#menu'); await B.click('#prefsOpen'); await B.screenshot({ path: '/tmp/s1.png' }); await B.click('#shopOpen'); await B.screenshot({ path: '/tmp/s2.png' });
 await B.click('#horns [data-id=cow]'); ok('horn plays when picked', await until(B, () => rig.sample.src && rig.Snd.running())); ok('other phone gets the horn', await until(A, () => [...rig.mates.values()][0].sound.kind === 'cow'));
 await B.click('#engines [data-id=mower]'); ok('engine revs when picked', await until(B, () => rig.Snd.heard.engine?.kind === 'mower' && rig.Snd.heard.engine.vol > 0.1)); await B.screenshot({ path: '/tmp/s3.png' });
 ok('engine goes quiet after the sample', await until(B, () => rig.Snd.heard.engine.vol < 0.01, 0, 8000));
