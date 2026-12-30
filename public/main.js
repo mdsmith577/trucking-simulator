@@ -9,6 +9,7 @@ import * as Voice from './voice.js';
 import { Skids } from './skids.js';
 import { makeCab } from './cab.js';
 import * as Saves from './saves.js';
+import { check, drawFresh, drawHome, homeScreen, openFresh, openManage } from './home.js';
 import { Sky } from './sky.js';
 import { LIGHTS, START, dateText, lightAt, lightOf, lightsOn, timeText } from './clock.js';
 import * as Cost from './costs.js';
@@ -1259,57 +1260,11 @@ function play(n) { // open a saved game. Only now does it connect and show as on
 }
 function goHome() { drill = null; document.body.classList.remove('practice'); $('coach').hidden = true; slot = 0; link.close(); load(Saves.last()); drawHome(); show('home'); check(); }
 function exit() { if (drill) return leavePractice(); report(true); save(); goHome(); }
-const status = {}; // what the server last said about each shared game
-async function check() { // asks about the shared games without going online in them
-  if (slot || drill || document.hidden) return;
-  Net.ping().then(ok => { server = ok; heardVersion(ok); if (!$('fresh').hidden) drawFresh(); });
-  for (const n of Saves.SLOTS) { const g = Saves.game(n); if (!g?.code) { delete status[n]; continue; } Net.lookUp(g.code).then(q => { status[n] = { ...q, code: g.code }; }).catch(() => { delete status[n]; }).then(() => { if (!slot && !$('home').hidden) drawHome(); }); }
-}
-setInterval(() => { if (!slot && !$('home').hidden) check(); }, 20000);
 const el = (tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
-function about(n, g) { // the lines on a game's card
-  const q = status[n]?.code === g.code ? status[n] : null, on = q ? q.drivers.filter(d => d.id !== g.me && q.online?.includes(d.id)).map(d => d.name) : [];
-  const m = q && !g.pending ? q : g, load = g.job ? `Hauling ${named(g.job.cargo)} to ${siteOf(g.job.to).name}` : g.truck?.solo ? `Driving just the cab, last at ${siteOf(g.at).name}` : `Parked at ${siteOf(g.at).name}`;
-  const gone = q && !q.drivers.some(d => d.id === g.me);
-  return { sum: `${money(m.money ?? g.money)}, ${m.runs ?? g.runs} delivered`, load, on: on.length ? `${on.join(' and ')} ${on.length > 1 ? 'are' : 'is'} driving now` : '', warn: gone ? 'Your driver is no longer in this company' : g.pending ? `${money(g.pending.total)} is waiting. Open with signal to send it.` : '' };
-}
-function drawHome() {
-  const last = Saves.last(), top = $('slots').scrollTop;
-  $('hGo').hidden = !last; $('hGo').onclick = () => play(last); if (last) $('hName').textContent = Saves.game(last).company;
-  $('slots').replaceChildren(...Saves.SLOTS.map(n => {
-    const g = Saves.game(n), row = el('div', 'slot'), go = el('button', 'go'); row.dataset.slot = n; row.append(go);
-    if (!g) { row.classList.add('empty'); go.append(el('b', '', 'Empty slot'), el('span', '', 'Start or join a game')); go.onclick = openFresh; return row; }
-    const a = about(n, g), more = el('button', 'more'); row.style.setProperty('--paint', g.paint);
-    const name = el('b', '', g.company); go.append(name, el('i', '', g.code ? 'Shared' : 'Solo'), el('span', '', a.sum), el('span', '', a.load)); if (a.on) go.append(el('span', 'live', a.on)); if (a.warn) go.append(el('span', 'warn', a.warn));
-    go.onclick = () => play(n); more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>'; more.setAttribute('aria-label', `Options for ${g.company}`); more.onclick = () => openManage(n); row.append(more); return row;
-  }));
-  $('slots').scrollTop = top; drawVersion();
-  $('hNote').hidden = !invited; if (invited) $('hNote').textContent = `You have an invite, but all three slots are full. Use the dots to free one and you can join.`;
-}
-function openFresh() { drawFresh(); show('fresh'); check(); }
-function drawFresh() { for (const id of ['nShared', 'nJoin']) $(id).disabled = server === false; $('nNote').textContent = server === false ? 'Shared games need a signal to start.' : 'You can open a solo game to a teammate later.'; }
+homeScreen({ get slot() { return slot; }, get G() { return G; }, get drill() { return drill; }, get invited() { return invited; }, get server() { return server; }, set server(v) { server = v; }, get busy() { return busy; }, set busy(v) { busy = v; }, money, pretty, heardVersion, drawVersion, show, play, goHome, invite: g => invite(g), arrive: c => arrive(c), plain: e => plain(e), drawCrew: () => drawCrew(), leave() { slot = 0; link.close(); } }); // home.js has what it shows
 const blank = () => load(0, { driver: Saves.game(Saves.last())?.driver || '', at: window.TAMARACK_PREVIEW || 'home' }); // a private preview can start in a new town
 $('nSolo').onclick = () => { blank(); openSetup('solo'); }; $('nShared').onclick = () => { blank(); openSetup('new'); }; $('nJoin').onclick = () => openJoin('');
 $('nBack').onclick = goHome; $('exit').onclick = exit; $('bExit').onclick = exit;
-
-/* free a slot, quit a company or delete a solo game */
-function openManage(n, step = '') {
-  const q = n === slot ? G : Saves.game(n), unsent = q.pending ? ` ${money(q.pending.total)} from your last delivery has not been sent yet and would be lost. Open the game with signal first to send it.` : '';
-  $('mName').textContent = q.company; $('mSub').textContent = q.code ? 'Shared game' : 'Solo game'; $('mErr').textContent = '';
-  $('mCodeBox').hidden = !q.code || step === 'quit'; $('mCode').textContent = pretty(q.code); $('mSend').onclick = () => invite(q);
-  const say = $('mSay'), acts = $('mActs'), act = (cls, text, go) => { const b = el('button', cls, text); b.onclick = go; return b; };
-  if (!step && q.code) { say.textContent = 'Free the slot and your driver, stats and load stay with the company. Quit for good and your driver is removed.'; acts.replaceChildren(act('plain', 'Free this slot', () => openManage(n, 'free')), act('plain danger', 'Quit for good', () => openManage(n, 'quit'))); }
-  else if (!step) { say.textContent = 'This game is kept only on this phone.'; acts.replaceChildren(act('plain danger', 'Delete this game', () => openManage(n, 'delete'))); }
-  else if (step === 'free') { say.textContent = `Write down the code above. To come back, join with it and tap "I am ${q.driver}".${unsent}`; acts.replaceChildren(act('main', 'Free this slot', () => empty(n))); }
-  else if (step === 'delete') { say.textContent = `This deletes ${q.company} with ${money(q.money)} and ${q.runs} ${q.runs === 1 ? 'delivery' : 'deliveries'}. It cannot be undone.`; acts.replaceChildren(act('main stop', 'Delete for good', () => empty(n))); }
-  else { say.textContent = `This removes ${q.driver} and your stats from ${q.company}. The company keeps its money. It cannot be undone, even with the code.${unsent}`; acts.replaceChildren(act('main stop', 'Quit for good', async e => {
-    if (busy) return; busy = true; e.target.disabled = true; $('mErr').textContent = 'Connecting...';
-    try { await Net.quit(q.code, q.me); busy = false; empty(n); } catch (err) { busy = false; e.target.disabled = false; $('mErr').textContent = plain(err); }
-  })); }
-  $('mBack').onclick = () => { if (busy) return; if (step) openManage(n); else if (slot) { drawCrew(); show('crew'); } else goHome(); };
-  show('manage');
-}
-function empty(n) { slot = 0; link.close(); Saves.clear(n); delete status[n]; goHome(); if (invited) arrive(invited); }
 
 /* invites: a link with the company code after the # */
 let invited = '';
