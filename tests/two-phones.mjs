@@ -15,7 +15,7 @@ const code=await A.evaluate(()=>rig.G.code);
 await B.goto(U+'#'+code);await B.waitForFunction('window.rig');ok('B invite link finds company',await until(B,()=>!document.querySelector('#jWhoBox').hidden));await B.screenshot({path:'/tmp/d2.png'});
 await B.click('#jWho .load >> nth=0');await B.fill('#fDr','Dave');await B.fill('#fTr','Blue Jay');await B.click('#paint button >> nth=1');await B.click('#sGo');
 ok('B joined',await until(B,()=>rig.link.up&&!document.querySelector('#board').hidden));
-ok('both online',await until(A,()=>rig.online.length===2)&&await until(B,()=>rig.online.length===2));
+ok('both online',!await until(A,()=>rig.online.length===2)&&await until(B,()=>rig.online.length===2));
 ok('wrong code message',await B.evaluate(async()=>{const r=await fetch('/api/company/ZZZZZZZZ');return (await r.json()).error}));
 // race for one load
 const id=await A.evaluate(()=>rig.C.offers.home[0].id);

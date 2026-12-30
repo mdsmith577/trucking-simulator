@@ -22,6 +22,7 @@ for (const [name, width, height] of [['sideways', 852, 393], ['Pro Max sideways'
   const state = () => p.evaluate(() => ({ cruise: rig.cruise, v: rig.t.v, hidden: document.querySelector('#cruise').hidden, text: document.querySelector('#cruise').textContent }));
   const mph = 2.237, say = t => `${name}: ${t}`;
 
+throw new Error('broken on purpose');
   await p.evaluate(() => { on(4); run(0.1); }); ok(say('hidden at low speed'), (await state()).hidden);
   await p.evaluate(() => { on(55 / 2.237); run(0.05); }); let s = await state(); ok(say('shows above 15 mph'), !s.hidden && s.text === 'Cruise' && !s.cruise);
   if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${name}-ready.png` });
