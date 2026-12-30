@@ -43,7 +43,7 @@ for (const [name, was] of Object.entries(old)) {
   if (cur.job) ok('load and truck where they were', await p.evaluate(c => rig.G.job.id === c.job.id && rig.playing && Math.hypot(rig.t.x - c.truck.x, rig.t.z - c.truck.z) < 1, cur));
   if (cur.code) ok('connects as the same driver', await until(p, () => rig.link.up) && await p.evaluate(c => rig.G.me === c.me && rig.G.code === c.code, cur));
   if (cur.pending) ok('unsent pay arrives', await until(p, () => !rig.G.pending) && await p.evaluate(c => rig.C.money >= c.money, cur), `$${cur.pending.total}`);
-  if (cur.code && solo) { await p.evaluate(() => rig.exit()); await p.click('.slot[data-slot="2"] .go'); ok('set-aside game plays, not connected', await until(p, () => rig.slot === 2) && await p.evaluate(g => rig.G.money === g.money && rig.G.job?.id === g.job?.id && !rig.link.ws, solo)); }
+  if (cur.code && solo) { await p.evaluate(() => rig.exit()); await list(p); await p.click('.slot[data-slot="2"] .go'); ok('set-aside game plays, not connected', await until(p, () => rig.slot === 2) && await p.evaluate(g => rig.G.money === g.money && rig.G.job?.id === g.job?.id && !rig.link.ws, solo)); }
   const before = await p.evaluate(() => { rig.G.odo += 50; rig.exit(); return ['1', '2', '3'].map(n => localStorage['tamarack-haul-1-slot-' + n] || ''); }); await p.reload(); await p.waitForFunction('window.rig'); ok('not moved in a second time', JSON.stringify(before) === await p.evaluate(() => JSON.stringify(['1', '2', '3'].map(n => localStorage['tamarack-haul-1-slot-' + n] || ''))));
   await p.context().close();
 }

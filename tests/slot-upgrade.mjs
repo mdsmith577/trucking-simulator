@@ -2,7 +2,7 @@
 // run the live version with 'npx wrangler dev --port 8787 --persist-to /tmp/up' and this with 'before', then the new version with the same folder and this with 'after'.
 import { chromium } from 'playwright';
 import fs from 'fs';
-import { fresh, setup, go } from './helpers.mjs';
+import { fresh, setup, go, list } from './helpers.mjs';
 const U = 'http://localhost:8787/', F = '/tmp/slot-upgrade.json'; let bad = 0, asked = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--no-proxy-server'] });
 const until = async (p, f, arg, ms = 20000) => { try { await p.waitForFunction(f, arg, { timeout: ms, polling: 60 }); return true; } catch { return false; } };
@@ -15,7 +15,7 @@ if (before) {
   await fresh(p, 'nSolo'); await setup(p, 'At The Dock', 'Mike', 'Big Red'); await take(); await dock(); out.push(await G()); await leave(); ok('three games saved', out[0].job && out[1].job && !out[2].job);
   fs.writeFileSync(F, JSON.stringify({ out, state: await c.storageState() }));
 } else for (const [i, o] of was.out.entries()) {
-  await p.click(`.slot[data-slot="${i + 1}"] .go`); await until(p, n => rig.slot === n, i + 1); if (o.code) await until(p, () => rig.link.up); await p.waitForTimeout(700); if (await p.evaluate(() => !document.querySelector('#ask').hidden)) { asked++; await p.click('#askNo'); await p.waitForTimeout(300); } const g = await G();
+  await list(p); await p.click(`.slot[data-slot="${i + 1}"] .go`); await until(p, n => rig.slot === n, i + 1); if (o.code) await until(p, () => rig.link.up); await p.waitForTimeout(700); if (await p.evaluate(() => !document.querySelector('#ask').hidden)) { asked++; await p.click('#askNo'); await p.waitForTimeout(300); } const g = await G();
   ok(`${o.company}: money, deliveries and miles`, g.money === o.money && g.runs === o.runs && g.perfect === o.perfect && g.odo >= o.odo, `$${g.money}, ${g.runs}`); ok('trailer still on', await p.evaluate(() => !rig.t.solo && !rig.lot().length));
   ok('truck, paint, names, fuel and repairs', ['paint', 'truckName', 'driver', 'company', 'dry', 'breaks', 'horn', 'engine'].every(k => g[k] === o[k]) && g.type === 'tamarack' && !g.ride && await p.evaluate(() => rig.mine.body.type === 'tamarack' && rig.ours().length === 1), JSON.stringify([g.paint, g.truckName, g.type, g.dry, o.dry]));
   if (o.hq) ok('everything bought for the headquarters is kept', JSON.stringify(g.hq) === JSON.stringify(o.hq) && g.tally.corn === 4 && !g.toss, JSON.stringify(g.hq));

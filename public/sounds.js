@@ -41,6 +41,8 @@ function voice(sec, pitch, shape, loud, { rough = 0, breath = 0, seed = 7 } = {}
     return y * loud(t);
   });
 }
+// A bird: whistles that slide, each [when, how long, from hertz, to hertz].
+const chirp = (sec, notes) => { let p = 0; return clip(sec, t => { const n = notes.find(([at, long]) => t >= at && t < at + long); if (!n) { p = 0; return 0; } const u = (t - n[0]) / n[1]; p += (n[2] + (n[3] - n[2]) * u) / R; return Math.sin(TAU * p) * Math.sin(Math.PI * u) ** 1.2; }); };
 // A held horn: a short attack, then exactly one second of whole-number notes, which loops without a click.
 const ATTACK = 0.25;
 const held = (notes, cut, swell = 0.05) => { const ph = notes.map(() => 0), k = 1 - Math.exp(-TAU * cut / R); let a = 0, b = 0; return clip(ATTACK + 1, t => { let v = 0; notes.forEach((f, i) => { ph[i] = (ph[i] + f / R) % 1; v += saw(ph[i], f / R); }); a += (v - a) * k; b += (a - b) * k; return b * Math.min(1, t / swell); }); };
@@ -81,6 +83,9 @@ const DRAW = {
   grain: () => { const r = dice(17); let a = 0, b = 0; return clip(1.3, t => { const n = r() * 2 - 1; a += (n - a) * 0.5; b += (a - b) * 0.12; return (a - b + (r() < 0.006 ? n * 2 : 0)) * hump(t, 0, 1.28, 0.3); }); }, // corn pouring
   rain: () => { const r = dice(23), n = 3 * R, b = new Float32Array(n + R); let a = 0, c = 0, d = 0; for (let i = 0; i < b.length; i++) { const x = r() * 2 - 1; a += (x - a) * 0.42; c += (a - c) * 0.05; if (r() < 0.0011) d = 0.9 + r(); d *= 0.982; b[i] = (a - c) * 0.6 + d * (r() * 2 - 1) * 0.45; } const o = b.slice(0, n); for (let i = 0; i < R; i++) { const k = i / R; o[i] = b[i] * Math.sqrt(k) + b[n + i] * Math.sqrt(1 - k); } return level(o, 0.12); }, // a loop: the end flows into the start
   roof: () => { const r = dice(29), n = 4 * R, b = new Float32Array(n); let a = 0; for (let i = 0; i < n * 2; i++) { a += ((r() * 2 - 1) - a) * 0.03; b[i % n] += a * 0.5 * (i < n ? i / n : 2 - i / n); } for (let k = 0; k < 520; k++) { const at = r() * n | 0, f = 260 + 900 * r() ** 1.6, v = 0.05 + 0.5 * r() ** 4, long = 0.008 + 0.014 * r(); for (let i = 0; i < long * 6 * R; i++) { const t = i / R; b[(at + i) % n] += Math.sin(TAU * f * t) * v * Math.min(1, t * 900) * Math.exp(-t / long); } } return level(b, 0.1); }, // soft drops on the roof of the cab, a loop
+  breeze: () => { const r = dice(37), n = 6 * R, b = new Float32Array(n + R); let a = 0, c = 0; for (let i = 0; i < b.length; i++) { a += ((r() * 2 - 1) - a) * 0.05; c += (a - c) * 0.012; b[i] = (a - c) * (0.6 + 0.4 * Math.sin(TAU * i / n) * Math.sin(TAU * 2 * i / n + 1)); } const o = b.slice(0, n); for (let i = 0; i < R; i++) { const k = i / R; o[i] = b[i] * Math.sqrt(k) + b[n + i] * Math.sqrt(1 - k); } return level(o, 0.1); }, // a light wind over a field, a loop
+  crickets: () => { const n = 5 * R, b = new Float32Array(n), r = dice(41); for (const [f, gap, at, v] of [[4150, 0.625, 0.05, 1], [4420, 5 / 7, 0.31, 0.6], [3900, 5 / 6, 0.52, 0.45]]) for (let t = at; t < 5; t += gap) { const g = v * (0.8 + 0.2 * r()); for (let k = 0; k < 3; k++) { const from = (t + k * 0.052) * R | 0; for (let i = 0; i < 0.034 * R; i++) { const u = i / R / 0.034; b[(from + i) % n] += Math.sin(TAU * f * i / R) * Math.sin(Math.PI * u) ** 2 * g; } } } return level(b, 0.1); }, // three of them, a loop
+  tweet: () => chirp(0.62, [[0, 0.1, 3300, 4100], [0.17, 0.09, 4000, 3300], [0.33, 0.24, 3700, 2700]]), warble: () => chirp(0.9, [0, 1, 2, 3, 4, 5].map(i => [i * 0.12, 0.09, i % 2 ? 3000 : 3500, i % 2 ? 3500 : 2900])), peep: () => chirp(0.75, [[0, 0.3, 2900, 2850], [0.38, 0.32, 2450, 2400]]), // three birds
   swish: () => { const r = dice(33); let a = 0, c = 0; return clip(0.5, t => { a += ((r() * 2 - 1) - a) * (0.1 + 0.16 * hump(t, 0, 0.5, 0.25)); c += (a - c) * 0.04; return (a - c) * hump(t, 0, 0.48, 0.2) ** 2; }); }, // a wiper going over once
   thunder: () => { const r = dice(37), rolls = Array.from({ length: 9 }, (_, i) => [0.5 + i * 0.62 + r() * 0.5, 0.35 + r() * 0.65, 0.45 + r() * 0.5]); let a = 0, c = 0, d = 0; return clip(8, t => { a += ((r() * 2 - 1) - a) * 0.09; c += (a - c) * 0.09; d += (c - d) * 0.012; let v = 0; for (const [at, much, wide] of rolls) v += much * Math.exp(-(((t - at) / wide) ** 2)); return (c - d) * v * Math.exp(-t * 0.28) * hump(t, 0, 7.9, 0.7); }); }, // far away, so it only rolls and never cracks
   tick: () => { const r = dice(3); return clip(0.05, t => ((r() * 2 - 1) * 0.5 * Math.exp(-t * 900) + Math.sin(TAU * 2350 * t) * Math.exp(-t * 240) + 0.6 * Math.sin(TAU * 940 * t) * Math.exp(-t * 150))); }, // blinkers: the relay closing and opening
@@ -193,6 +198,19 @@ export function rain(much, inside = false) {
   wet.tone.frequency.setTargetAtTime(inside ? 1100 : 5200, ac.currentTime, 0.1); wet.gain.gain.setTargetAtTime(now * (inside ? 0.18 : 0.2) * dip * under, ac.currentTime, 0.3);
 }
 
+// The fields behind the home screen: a light wind, crickets and now and then a bird, each 0 to 1 (outdoors in arrival.js), or null for silence. Kept quiet on purpose. Lets go of its parts like the rain.
+const field = { breeze: {}, crickets: {} }, SOFT = { breeze: 0.18, crickets: 0.1, bird: 0.09 }, BIRDS = ['tweet', 'warble', 'peep']; let birdAt = 0;
+export function meadow(q) {
+  if (!ac) return; const on = q && running(), much = { breeze: on ? q.wind : 0, crickets: on ? q.crickets : 0 };
+  for (const [id, p] of Object.entries(field)) {
+    const now = much[id]; if (!p.src) { if (now <= 0.02) continue; p.src = ac.createBufferSource(); p.src.buffer = clipOf(id); p.src.loop = true; p.gain = ac.createGain(); p.gain.gain.value = 0; p.src.connect(p.gain).connect(out); p.src.start(); }
+    if (now <= 0.02) { p.gain.gain.setTargetAtTime(0, ac.currentTime, 0.3); p.src.stop(ac.currentTime + 2); p.src = null; continue; }
+    p.gain.gain.setTargetAtTime(now * SOFT[id], ac.currentTime, 0.8);
+  }
+  if (!on || q.birds < 0.3) { birdAt = 0; return; } if (!birdAt) birdAt = ac.currentTime + 1.2; // the first one sings soon after the first tap
+  if (ac.currentTime > birdAt) { birdAt = ac.currentTime + 2.5 + Math.random() * 6; shot(BIRDS[Math.random() * BIRDS.length | 0], SOFT.bird * q.birds * (0.5 + Math.random() * 0.5), Math.random() * 60); }
+}
+
 const hum = { kind: '' };
 // Fades out and lets go of the engine that is running. Stopped parts cost no battery.
 function silence() {
@@ -217,4 +235,4 @@ export function engine(kind, rpm, gas, on, v = 0, dt = 0, cog = 0) {
 }
 export const tach = () => running() && hum.diesel ? hum.diesel.revs : null; // so the needle on the dashboard matches what is heard
 if (typeof document !== 'undefined') prepare(); // on a phone, not in the tests that read this file alone
-export const heard = { get diesel() { return hum.diesel; }, get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get made() { return made.size; }, get rain() { return !!wet.src; }, get roof() { return !!roof.src; } };
+export const heard = { get diesel() { return hum.diesel; }, get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get made() { return made.size; }, get rain() { return !!wet.src; }, get roof() { return !!roof.src; }, get breeze() { return !!field.breeze.src; }, get crickets() { return !!field.crickets.src; }, get birds() { return birdAt > 0; } };

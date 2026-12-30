@@ -2,6 +2,8 @@
 import * as Net from './net.js';
 import * as Saves from './saves.js';
 import { named, siteOf } from './loads.js';
+import { hello } from './arrival.js';
+import { contrast } from './tint.js';
 const $ = id => document.getElementById(id), el = (tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
 let m = null; // what main.js gave. slot, G, drill and the like are replaced over there, so always read them from m
 export const homeScreen = given => { m = given; };
@@ -21,7 +23,10 @@ function about(n, g) { // the lines on a game's card
 }
 export function drawHome() {
   const last = Saves.last(), top = $('slots').scrollTop;
-  $('hGo').hidden = !last; $('hGo').onclick = () => m.play(last); if (last) $('hName').textContent = Saves.game(last).company;
+  const games = Saves.SLOTS.map(n => [n, Saves.game(n)]).filter(([, g]) => g).map(([n, g]) => ({ n, g, ...about(n, g) })), where = q => q.n === last ? '' : ` in ${q.g.company}`;
+  $('hGo').querySelector('span').textContent = last ? 'Continue' : 'Start or join a game'; $('hGo').onclick = () => last ? m.play(last) : openFresh(); $('hName').textContent = last ? Saves.game(last).company : '';
+  $('hHello').textContent = last ? hello(new Date().getHours(), Saves.game(last).driver) : 'Welcome'; $('hAll').hidden = !open; $('home').classList.toggle('open', open); $('hHello').hidden = open; $('hMore').setAttribute('aria-expanded', open); $('hMore').textContent = open ? 'Back' : last ? 'Games and more' : 'More';
+  $('hLive').replaceChildren(...(open ? [] : [...games.filter(q => q.on).map(q => el('p', 'live', q.on + where(q))), ...games.filter(q => q.warn).map(q => el('p', 'warn', q.warn + where(q)))])); // what should not wait behind the button
   $('slots').replaceChildren(...Saves.SLOTS.map(n => {
     const g = Saves.game(n), row = el('div', 'slot'), go = el('button', 'go'); row.dataset.slot = n; row.append(go);
     if (!g) { row.classList.add('empty'); go.append(el('b', '', 'Empty slot'), el('span', '', 'Start or join a game')); go.onclick = openFresh; return row; }
@@ -31,6 +36,15 @@ export function drawHome() {
   }));
   $('slots').scrollTop = top; m.drawVersion();
   $('hNote').hidden = !m.invited; if (m.invited) $('hNote').textContent = `You have an invite, but all three slots are full. Use the dots to free one and you can join.`;
+}
+let open = false, ink = ''; // open: the games, the lessons and the version show
+export const foldHome = () => { open = !!m.invited; $('home').classList.add('arriving'); }; // on arriving: just the title and Continue, unless an invite waits for a free slot
+export const stayHome = () => $('home').classList.remove('arriving');
+$('hMore').onclick = () => { open = !open; drawHome(); };
+// The title stands right on the sky, so its words are light or dark, whichever is easier to read there. u: the colors of the sky now
+export function paintHome(u) {
+  const [top, mid] = ['top', 'mid'].map(k => { const h = u[k].value.getHex(); return [h >> 16, h >> 8 & 255, h & 255]; }), sky = top.map((v, i) => v * 0.65 + mid[i] * 0.35), least = c => contrast(c, sky), next = least([255, 255, 255]) * (ink === 'light' ? 1.25 : 1) > least([29, 40, 58]) ? 'light' : 'dark';
+  if (next !== ink) { ink = next; $('home').dataset.ink = ink; }
 }
 export function openFresh() { drawFresh(); m.show('fresh'); check(); }
 export function drawFresh() { for (const id of ['nShared', 'nJoin']) $(id).disabled = m.server === false; $('nNote').textContent = m.server === false ? 'Shared games need a signal to start.' : 'You can open a solo game to a teammate later.'; }
@@ -49,7 +63,7 @@ export function openManage(n, step = '') {
     if (m.busy) return; m.busy = true; e.target.disabled = true; $('mErr').textContent = 'Connecting...';
     try { await Net.quit(q.code, q.me); m.busy = false; empty(n); } catch (err) { m.busy = false; e.target.disabled = false; $('mErr').textContent = m.plain(err); }
   })); }
-  $('mBack').onclick = () => { if (m.busy) return; if (step) openManage(n); else if (m.slot) { m.drawCrew(); m.show('crew'); } else m.goHome(); };
+  $('mBack').onclick = () => { if (m.busy) return; if (step) openManage(n); else if (m.slot) { m.drawCrew(); m.show('crew'); } else m.goHome(true); };
   m.show('manage');
 }
-function empty(n) { m.leave(); Saves.clear(n); delete status[n]; m.goHome(); if (m.invited) m.arrive(m.invited); }
+function empty(n) { m.leave(); Saves.clear(n); delete status[n]; m.goHome(true); if (m.invited) m.arrive(m.invited); }

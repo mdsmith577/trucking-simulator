@@ -36,6 +36,9 @@ for (const [name, q] of Object.entries(SHOTS)) {
     if (q.cam === 'free') { const c = Math.cos(t.h), s = Math.sin(t.h), f = a => [t.x + a[0] * c + a[2] * s, a[1], t.z - a[0] * s + a[2] * c]; rig.shot(f(q.eye), f(q.at)); }
   }, q); await p.waitForTimeout(300); await keep(p, name); await p.context().close();
 }
+if (want('arrival')) { // the home screen at sunset
+  const p = await open(640, 360); await p.click('#bExit'); await p.evaluate(() => { rig.G.light = 'sunset'; rig.arrival.start(18.6, true); }); await p.waitForTimeout(3000); await keep(p, 'arrival'); await p.context().close();
+}
 if (want('hq')) { // inside, with everything bought
   const p = await open(640, 360); await p.click('#loads .load >> nth=0'); await p.waitForTimeout(500); await p.evaluate(() => { const S = rig.S, q = S.toWorld(S.BASE, -13, S.PARK[0].z), now = Date.now(); rig.G.time = 1440 * 2 + 600; Object.assign(rig.t, { x: q.x, z: q.z, v: 0 }); rig.G.hq = { got: { coffee: now, trophies: now, tv: now, kitchen: now }, tv: 2, pot: { at: rig.G.time - 100, left: 4 } }; rig.goInside(); for (const [i, b] of rig.Goal.BADGES.entries()) if (i % 3) rig.G.badges[b.id] = now; }); await p.addStyleTag({ content: '#hq,#hqTags span,#toast{visibility:hidden!important}' }); await p.waitForTimeout(1500); await keep(p, 'hq'); await p.context().close();
 }
