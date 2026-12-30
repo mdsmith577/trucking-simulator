@@ -2,7 +2,7 @@
 import {chromium} from 'playwright';
 import { fresh, go } from './helpers.mjs';
 const U='http://localhost:8787/';
-const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--no-proxy-server','--autoplay-policy=no-user-gesture-required']});
+const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--no-proxy-server','--autoplay-policy=no-user-gesture-required']});
 const phone=async n=>{const c=await b.newContext({viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:.6,serviceWorkers:'block'});const p=await c.newPage();p.on('pageerror',e=>console.log(n,'PAGEERR',e.message,e.stack?.split('\n')[1]));p.on('console',m=>m.type()==='error'&&console.log(n,m.text().slice(0,160)));return p};
 let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,x)};const w=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(p,f,arg,ms=15000)=>{try{await p.waitForFunction(f,arg,{timeout:ms,polling:100});return true}catch{return false}};

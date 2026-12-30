@@ -37,6 +37,9 @@ async function server(log) {
   await stop(p); throw new Error('the server did not start:\n' + fs.readFileSync(log, 'utf8').slice(-1500));
 }
 
+// What a crashed test was doing: its last good check, the error, and where in the test it happened.
+const lastWords = text => { const l = text.trim().split('\n'), good = l.findLast(x => /^ok /.test(x)); return [good && `after "${good.slice(4).trim()}"`, l.find(x => /Error:|exceeded/.test(x)), l.find(x => /waiting for locator/.test(x)), l.findLast(x => /tests\/(?!run|helpers)[a-z-]+\.mjs:\d+/.test(x)), ...l.slice(-3)].filter(Boolean).map(x => x.trim().slice(0, 300)).join('\n'); };
+
 // One try. What the test printed decides, because some of them end with code 0 after a failure.
 async function once(kind, name, n) {
   const log = path.join(LOGS, `${kind}-${name}${n > 1 ? '-again' : ''}.log`), t = Date.now(); let srv, code;
@@ -45,7 +48,7 @@ async function once(kind, name, n) {
   code = await Promise.race([p.done, wait(15 * 60000).then(() => 'stopped after 15 minutes')]); await stop(p); await srv?.stop();
   const text = fs.readFileSync(log, 'utf8'), fails = text.split('\n').filter(l => /^FAIL/.test(l)).map(l => l.slice(4).trim()), ok = text.split('\n').filter(l => /^ok /.test(l)).length;
   const ended = name === 'streets' ? code === 0 && ok > 0 : name === 'routes' ? /^fails \d+$/m.test(text) : /^(ALL PASSED|\d+ FAILED)$/m.test(text), said = name === 'streets' ? fails.length : name === 'routes' ? !/^fails 0$/m.test(text) : !/^ALL PASSED$/m.test(text);
-  const why = !ended ? `crashed or stopped early (${code})\n${text.trim().split('\n').slice(-12).join('\n')}` : fails.length || said ? 'failed: ' + (fails.join(' | ') || 'see the log') : code !== 0 ? `ended with code ${code}` : '';
+  const why = !ended ? `crashed or stopped early (${code})\n${lastWords(text)}` : fails.length || said ? 'failed: ' + (fails.join(' | ') || 'see the log') : code !== 0 ? `ended with code ${code}` : '';
   console.log(`${GH ? '::group::' : '--- '}${kind} ${name}, try ${n}: ${why ? 'NOT passed' : 'passed'}, ${ok} ok, ${fails.length} failed`); console.log(text); if (GH) console.log('::endgroup::');
   return { passed: !why, ended, fails, ok, why, sec: Math.round((Date.now() - t) / 1000) };
 }

@@ -1,6 +1,6 @@
 // Food and naps: the rules, how much better the truck pulls and stops, then one phone and two sharing a company.
 // Start 'npx wrangler dev --port 8787' first. Needs playwright and Chrome. RULES=1 runs only the part without phones. SHOTS=folder saves pictures.
-import { fresh, setup, go } from './helpers.mjs';
+import { fresh, setup, go, seeTeam } from './helpers.mjs';
 const S = await import('../public/sim.js'), M = await import('../public/costs.js'), dt = 1 / 60, MILE = 1609 / 4;
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, about = (a, b, by = 1) => Math.abs(a - b) <= by;
 /* rules */
@@ -33,7 +33,7 @@ ok('rested: 20% with food, back in the same view', await until(A, () => Math.abs
 const kept = await A.evaluate(() => [rig.G.fed, rig.G.rested].join()); await A.evaluate(() => rig.exit()); await A.reload(); await go(A); ok('both survive a restart', await until(A, k => rig.playing && [rig.G.fed, rig.G.rested].join() === k, kept));
 await until(A, () => !document.querySelector('#gFed').hidden && !document.querySelector('#gRest').hidden); await w(300); await A.evaluate(() => { rig.G.odo += 28 * 1609 / 4; }); ok('worn off, and says so', await until(A, () => rig.t.perk === 1 && document.querySelector('#gFed').hidden && /worn off/.test(document.querySelector('#toast').textContent)));
 /* two phones */
-await A.evaluate(() => { rig.G.rested = Math.round(rig.G.odo + 4000); }); await A.evaluate(() => rig.openPause()); await A.click('#team'); await A.click('#sGo'); await until(A, () => rig.link.up); ok('a nap comes along when a solo game is shared', await A.evaluate(() => rig.C.drivers[0].rested === rig.G.rested && rig.Cost.rested(rig.G) > 9));
+await A.evaluate(() => { rig.G.rested = Math.round(rig.G.odo + 4000); }); await seeTeam(A); await A.click('#team'); await A.click('#sGo'); await until(A, () => rig.link.up); ok('a nap comes along when a solo game is shared', await A.evaluate(() => rig.C.drivers[0].rested === rig.G.rested && rig.Cost.rested(rig.G) > 9));
 const code = await A.evaluate(() => rig.G.code), B = await phone('B', 956, 440); await B.goto(U + '#' + code); await w(500); await until(B, () => window.rig && !document.querySelector('#jWhoBox').hidden); await B.click('#jWho .load >> nth=0'); await B.click('#paint button >> nth=1'); await setup(B, '', 'Dave', 'Blue Jay'); await until(B, () => rig.link.up && rig.online.length === 2);
 await load(A); await load(B); await put(A, 'elm'); await put(B, 'elm', -40); const bank = await A.evaluate(() => rig.G.money); await tapAct(A, 'pump'); await until(A, () => !document.querySelector('#stop').hidden); await A.click('[data-buy=snack]');
 ok('a snack through the server', await until(A, m => !rig.paying && rig.G.money === m - 60 && rig.Cost.fed(rig.G) > 8.9, bank)); ok('from the shared bank, in the log', await until(B, m => rig.G.money === m - 60 && rig.C.log.some(l => l.what === 'had a snack' && l.amount === -60), bank)); ok('only the one who ate is fed', await B.evaluate(() => rig.Cost.fed(rig.G) === 0)); await A.click('#stBack');
