@@ -25,7 +25,7 @@ export function feel(game) {
   let tapped = null; // a top button, CB message or lesson button under a fresh finger. It is pressed at the end of read, because it can leave the driving screen
   const job = (q, fresh) => {
     const el = q.target.nodeType === 1 ? q.target : q.target.parentElement;
-    if (el?.closest('#gear')) { if (fresh) game.shift(); return 'none'; }
+    if (el?.closest('#gear')) { if (fresh && !game.quiet) game.shift(); return 'none'; } // faded: the first tap only shows it, so a stray thumb never lands in reverse
     { const b = el?.closest('#shifter')?.getBoundingClientRect(); if (b) { if (fresh) game.lever(q.clientY < b.y + b.height / 2 ? 1 : -1); return 'none'; } }
     if (el?.closest('#beam')) { if (fresh) game.flip(); return 'none'; }
     if (el?.closest('#blinks')) { if (fresh) game.blinkBy(el.closest('button')?.id); return 'none'; }
@@ -38,12 +38,17 @@ export function feel(game) {
     if (pad.contains(el)) return 'wheel';
     return nearPedal(q.clientX, q.clientY) || (el === view && game.mayLook() ? 'look' : 'none');
   };
+  // The quiet screen (fade.js). A tap on the road or on any button brings the faded ones back. The wheel, Gas, Brake and the two shift arrows never do, and neither does a drag to look around.
+  const wakes = (target, job) => {
+    const el = target.nodeType === 1 ? target : target.parentElement; if (job === 'horn') return 'button'; if (!(el === view || el?.closest('#hud')) || job === 'wheel' || job === 'gas' || job === 'brake' || el.closest('#shifter')) return '';
+    return el.closest('button, #map, #facts') ? 'button' : 'road';
+  };
   const read = e => {
-    const all = [...e.touches]; for (const id of fingers.keys()) if (!all.some(q => q.identifier === id)) fingers.delete(id);
+    const all = [...e.touches]; for (const [id, f] of fingers) if (!all.some(q => q.identifier === id)) { fingers.delete(id); if (f.tap && game.playing && e.type === 'touchend' && e.timeStamp - f.from < 400) game.wake(); }
     if (!game.playing) return;
     for (const q of all) {
-      let f = fingers.get(q.identifier);
-      if (!f) { f = { job: job(q, e.type === 'touchstart'), x: q.clientX, value: 0 }; fingers.set(q.identifier, f); if (f.job === 'look') lookFrom(q.identifier, q.clientX, q.clientY); }
+      let f = fingers.get(q.identifier); if (f?.tap && Math.hypot(q.clientX - f.at[0], q.clientY - f.at[1]) > 12) f.tap = false;
+      if (!f) { const fresh = e.type === 'touchstart'; f = { job: job(q, fresh), x: q.clientX, value: 0, tap: false, at: [q.clientX, q.clientY], from: e.timeStamp }; fingers.set(q.identifier, f); if (fresh) { const what = wakes(q.target, f.job); if (what === 'button') game.wake(); else f.tap = what === 'road'; } if (f.job === 'look') lookFrom(q.identifier, q.clientX, q.clientY); }
       if (f.job === 'wheel') turn(f, q.clientX); else if (f.job === 'look' && gaze.id === q.identifier) lookTo(q.clientX, q.clientY);
     }
     const held = [...fingers.values()], wheel = held.findLast(f => f.job === 'wheel'); // the newest thumb steers. If it lifts, one still down takes over.
@@ -68,7 +73,8 @@ export function feel(game) {
   for (const el of [$('view'), $('hud')]) el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   for (const id of ['coach', 'mic']) $(id).addEventListener('touchstart', e => { if (drove && e.cancelable) e.preventDefault(); }, { passive: false }); // over a menu it works like any other button
   addEventListener('blur', game.letGo);
-  $('gear').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') game.shift(); });
+  { let from = null; addEventListener('pointerdown', e => { from = e.pointerType !== 'touch' && game.playing && !pad.contains(e.target) ? [e.clientX, e.clientY, wakes(e.target, e.target.closest?.('.pedal')?.id)] : null; }, true); addEventListener('pointerup', e => { if (from?.[2] && Math.hypot(e.clientX - from[0], e.clientY - from[1]) <= 12) game.wake(); from = null; }, true); }
+  $('gear').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && !game.quiet) game.shift(); });
   for (const [id, way] of [['shUp', 1], ['shDown', -1]]) { $(id).addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') game.lever(way); }); $(id).addEventListener('click', e => { if (e.detail === 0) game.lever(way); }); }
   $('blinks').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') game.blinkBy(e.target.closest('button')?.id); }); $('blinks').addEventListener('click', e => { if (e.detail === 0) game.blinkBy(e.target.closest('button')?.id); });
   $('beam').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') game.flip(); }); $('beam').addEventListener('click', e => { if (e.detail === 0) game.flip(); });
