@@ -56,9 +56,12 @@ jobs:
       - run: git fetch --depth 1 origin +main:refs/remotes/origin/main
       - run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
       - name: Browser and renderer
+        timeout-minutes: 12
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD= npx playwright install chromium
+          # A download here once hung for a quarter of an hour, so each try gets a time limit and there are three.
+          try() { for i in 1 2 3; do timeout -k 5 150 "$@" && return 0; echo "try $i did not work"; sleep 5; done; return 1; }
+          try sudo sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mesa-vulkan-drivers libvulkan1'
+          try env PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD= npx playwright install chromium
           export REAL=$(find ~/.cache/ms-playwright -type f -name chrome | head -1) CHROME=$PWD/tools/chrome.sh
           echo "REAL=$REAL" >> "$GITHUB_ENV"; echo "CHROME=$CHROME" >> "$GITHUB_ENV"
           node tools/renderer.mjs

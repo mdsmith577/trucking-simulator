@@ -344,6 +344,7 @@ How it works, and what to look out for:
 - A solo game shows Play with a teammate only after the server has answered once. A fast test gets there first, so use `seeTeam` from `helpers.mjs` before tapping it. Eight tests had this gap and passed before only by luck with timing (`garage`, `money`, `naps`, `clock`, `goals`, `hq`, `toss`, `weird`). To look for such gaps, hold back `/api/ping` for 4 seconds with playwright's `route` in a copy of the test.
 - Cloudflare also tries to build every branch and shows a red "Workers Builds" there. That is expected and harmless: the live game stayed on version 35 through all of it. Why the branch build fails is not known, its log is only in the owner's Cloudflare account. On `main` that check must be green.
 - Claude cannot download logs or open the Actions settings. The notes that `tools/results.sh` prints are what can be read. The owner can see every full log on github.com under Actions.
+- GitHub's own machines can hang on a download (once in about 180 jobs, December 30, 2026). That step has a time limit and three tries. If a job still hangs, push again: that stops the old run and starts a new one.
 - The upgrade tests (`upgrade.mjs`, `slot-upgrade.mjs`, `save-upgrade.mjs`) need two versions and are still run by hand, see Easy to break.
 - GitHub down? `node tests/run.mjs rules`, then `node tests/run.mjs phones` with nothing else going, about 50 minutes.
 
