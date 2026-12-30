@@ -55,14 +55,15 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: kit, path: kit.tar, retention-days: 1, compression-level: 1 }
   phone:
-    name: Phone ${{ matrix.test }}
+    name: Phone ${{ matrix.test }} ${{ matrix.n }}
     needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        test: ${{ fromJSON(needs.prepare.outputs.phones) }}
+        test: [garage, traffic]
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -77,10 +78,12 @@ jobs:
           export REAL=$(find $PWD/kit/browsers -type f -name chrome | head -1) CHROME=$PWD/tools/chrome.sh
           echo "REAL=$REAL" >> "$GITHUB_ENV"; echo "CHROME=$CHROME" >> "$GITHUB_ENV"
           node tools/renderer.mjs
+      - run: |
+          echo "::notice title=CPU::$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
       - run: node tests/run.mjs phone ${{ matrix.test }}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: 'logs-phone-${{ matrix.test }}', path: logs, retention-days: 7 }
+        with: { name: 'logs-phone-${{ matrix.test }}-${{ matrix.n }}', path: logs, retention-days: 7 }
   all:
     name: All tests
     needs: [rules, prepare, phone]
