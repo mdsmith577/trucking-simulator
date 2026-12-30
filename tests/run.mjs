@@ -38,7 +38,7 @@ async function server(log) {
 }
 
 // What a crashed test was doing: its last good check, the error, and where in the test it happened.
-const lastWords = text => { const l = text.trim().split('\n'), good = l.findLast(x => /^ok /.test(x)); return [good && `after "${good.slice(4).trim()}"`, l.find(x => /Error:|exceeded/.test(x)), l.find(x => /waiting for locator/.test(x)), l.findLast(x => /tests\/(?!run|helpers)[a-z-]+\.mjs:\d+/.test(x)), ...l.slice(-3)].filter(Boolean).map(x => x.trim().slice(0, 300)).join('\n'); };
+const lastWords = text => { const l = text.trim().split('\n'), good = l.findLast(x => /^ok /.test(x)); return [good && `after "${good.slice(4).trim()}"`, l.find(x => /Error:|exceeded|^\w+\.\w+: /.test(x)), l.find(x => /waiting for locator/.test(x)), l.findLast(x => /tests\/(?!run|helpers)[a-z-]+\.mjs:\d+/.test(x)), ...l.slice(-3)].filter(Boolean).map(x => x.trim().slice(0, 300)).join('\n'); };
 
 // One try. What the test printed decides, because some of them end with code 0 after a failure.
 async function once(kind, name, n) {

@@ -1,6 +1,6 @@
 // Badges, the leaderboard, the daily race and the weekly goal: the rules, then one phone and two sharing a company.
 // Start 'npx wrangler dev --port 8787' first. Needs playwright, Chrome and Node 22. RULES=1 runs only the part without phones. SHOTS=folder saves pictures.
-import { fresh, setup, go } from './helpers.mjs';
+import { fresh, setup, go, seeTeam } from './helpers.mjs';
 const Q = await import('../public/goals.js'), L = await import('../public/loads.js'), S = await import('../public/sim.js');
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, at = s => Date.parse(s), H = 36e5;
 /* real days and weeks */
@@ -37,7 +37,7 @@ const n0 = await A.evaluate(() => [rig.G.runs, rig.G.earned, rig.G.perfect]); aw
 const kept = await A.evaluate(() => JSON.stringify([rig.G.earned, rig.G.badges, rig.G.mark.done, rig.G.goals])); await A.evaluate(() => rig.exit()); await A.reload(); await go(A); ok('goals survive a restart', await until(A, k => rig.slot && JSON.stringify([rig.G.earned, rig.G.badges, rig.G.mark.done, rig.G.goals]) === k, kept));
 await A.evaluate(() => { document.querySelector('#menu').onclick(); }); ok('button on the pause screen', /race/.test(await text(A, '#goalsOpen'))); await A.click('#goalsOpen'); await shot(A, 'solo'); await A.click('#glBack'); ok('and back to pause', await A.isVisible('#pause'));
 // the same game, shared
-await A.click('#team'); await A.click('#sGo'); ok('sharing keeps the goals and pays nothing twice', await until(A, k => { const q = JSON.parse(k), d = rig.C?.drivers[0]; return rig.link.up && d.earned === q[0] && d.mark.done === 1 && Object.keys(q[1]).every(x => d.badges[x]) && rig.C.goals.first === d.id; }, kept));
+await seeTeam(A); await A.click('#team'); await A.click('#sGo'); ok('sharing keeps the goals and pays nothing twice', await until(A, k => { const q = JSON.parse(k), d = rig.C?.drivers[0]; return rig.link.up && d.earned === q[0] && d.mark.done === 1 && Object.keys(q[1]).every(x => d.badges[x]) && rig.C.goals.first === d.id; }, kept));
 const code = await A.evaluate(() => rig.G.code), B = await phone('B', 852, 393); await B.goto(U + '#' + code); await until(B, () => window.rig && !document.querySelector('#jWhoBox').hidden); await B.click('#jWho .load >> nth=0'); await B.click('#paint button >> nth=1'); await setup(B, '', 'Dave', 'Blue Jay'); await until(B, () => rig.link.up && rig.online.length === 2);
 // Dave finishes the race with a bare link, so any day's race works: it takes the loads that fit and delivers them
 await B.evaluate(() => { rig.link.stopped = true; rig.link.hang(); }); const live = id => new Promise(yes => { const ws = new WebSocket(`${U.replace('http', 'ws')}api/company/${code}/live?driver=${id}`), q = { ws, got: [], say: m => ws.send(JSON.stringify(m)), get c() { return this.got.findLast(m => m.c)?.c; } }; ws.onmessage = e => { const m = JSON.parse(e.data); q.got.push(m); if (m.t === 'hello') yes(q); }; });

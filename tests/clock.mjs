@@ -1,6 +1,6 @@
 // The clock, day and night, and headlights, on two simulated phones. Start 'npx wrangler dev --port 8787' first. Needs playwright and Chrome.
 import { chromium } from 'playwright';
-import { fresh, setup, go } from './helpers.mjs';
+import { fresh, setup, go, seeTeam } from './helpers.mjs';
 import * as K from '../public/clock.js';
 const U = process.env.GAME || 'http://localhost:8787/';
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, w = ms => new Promise(r => setTimeout(r, ms));
@@ -25,7 +25,7 @@ await A.evaluate(() => rig.exit()); const kept = await A.evaluate(() => rig.Save
 ok('an old save starts at 8', await A.evaluate(() => { const K = 'tamarack-haul-1-slot-1', g = JSON.parse(localStorage[K]); delete g.time; localStorage[K] = JSON.stringify(g); rig.play(1); const t = rig.G.time; g.time = 1700; rig.exit(); localStorage[K] = JSON.stringify(g); return Math.abs(t - 480) < 1; }));
 
 // sharing it keeps the time, and both phones share one clock
-await go(A); if (!await A.evaluate(() => rig.playing)) await take(A); await A.click('#menu'); await A.click('#team'); await A.click('#sGo'); await until(A, () => rig.link.up); ok('sharing keeps the time', await time(A) >= 1700 && await time(A) < 1710, (await time(A)).toFixed(1));
+await go(A); if (!await A.evaluate(() => rig.playing)) await take(A); await A.click('#menu'); await seeTeam(A); await A.click('#team'); await A.click('#sGo'); await until(A, () => rig.link.up); ok('sharing keeps the time', await time(A) >= 1700 && await time(A) < 1710, (await time(A)).toFixed(1));
 await B.goto(U + '#' + await A.evaluate(() => rig.G.code)); await until(B, () => window.rig && !document.querySelector('#jWhoBox').hidden); await B.click('#jWho .load >> nth=0'); await B.fill('#fDr', 'Dave'); await B.fill('#fTr', 'Blue Jay'); await B.click('#sGo'); await until(B, () => rig.link.up); await until(A, () => rig.online.length === 2);
 const same = async n => { const [x, y] = await Promise.all([time(A), time(B)]); ok(n, Math.abs(x - y) < 1.2, `${x.toFixed(1)} ${y.toFixed(1)}`); };
 await w(500); await same('a new driver gets the same time'); ok('stopped while both are on the board', Math.abs(await passed(B, 1500)) < 0.01);
