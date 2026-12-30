@@ -1,6 +1,6 @@
 // Proves saves made by the one-game version (commit 62043bc) move into the three slots with nothing lost. Same steps as upgrade.mjs:
 // run the old version with 'npx wrangler dev --port 8787 --persist-to /tmp/up' and this with 'before', then the new version with the same folder and this with 'after'.
-import { chromium } from 'playwright';
+import { chromium } from 'playwright'; import { list } from './helpers.mjs';
 import fs from 'fs';
 const U = 'http://localhost:8787/', F = '/tmp/save-upgrade.json', K = 'tamarack-haul-1';
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
