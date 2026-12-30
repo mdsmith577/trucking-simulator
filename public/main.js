@@ -1781,8 +1781,8 @@ const arrival = new Arrival(), veil = $('veil'), calm = () => matchMedia('(prefe
 const tone = () => '#' + sky.u.low.value.getHexString(); // the haze near the ground, so a fade never flashes, by day or at night
 let gliding = false;
 function glide(go) { // into a game: the picture melts into the haze, the game opens behind it, and it clears again
-  if (gliding) return; wakeSound(); if (calm()) return go(); gliding = true; veil.style.background = tone(); veil.style.zIndex = 9; veil.style.transition = 'opacity .35s ease-in'; veil.style.opacity = 1;
-  setTimeout(() => { try { go(); } finally { setTimeout(() => { veil.style.transition = 'opacity .7s ease-out'; veil.style.opacity = 0; gliding = false; }, 60); } }, 370);
+  if (gliding) return; wakeSound(); if (calm()) return go(); gliding = true; veil.style.pointerEvents = 'auto'; /* nothing else can be tapped meanwhile */ veil.style.background = tone(); veil.style.zIndex = 9; veil.style.transition = 'opacity .35s ease-in'; veil.style.opacity = 1;
+  setTimeout(() => { try { go(); } finally { setTimeout(() => { veil.style.transition = 'opacity .7s ease-out'; veil.style.opacity = 0; veil.style.pointerEvents = ''; gliding = false; }, 60); } }, 370);
 }
 for (const e of ['touchend', 'click']) document.addEventListener(e, () => { if (atHome()) wakeSound(); }, true); // the first tap lets an iPhone play the birds
 // The truck behind the home and setup screens. In a game it is where it stands, with the camera swaying in front of the cab, away from the building behind a docked trailer.
