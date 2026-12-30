@@ -30,39 +30,51 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: logs-rules, path: logs, retention-days: 7 }
-  list:
-    name: List the phone tests
+  prepare:
+    name: Prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     outputs:
       phones: ${{ steps.list.outputs.phones }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
       - id: list
         run: node tests/run.mjs list && echo "phones=$(node tests/run.mjs list)" >> "$GITHUB_OUTPUT"
+      - name: Download once for all the phone tests
+        run: |
+          # Downloads can hang, so each gets a time limit and three tries. sudo goes first, or the limit cannot stop what runs as root.
+          try() { for i in 1 2 3; do "$@" && return 0; echo "try $i did not work"; sleep 5; done; return 1; }
+          mkdir -p kit/debs/partial
+          try timeout -k 5 150 npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
+          try env -u PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD PLAYWRIGHT_BROWSERS_PATH=$PWD/kit/browsers timeout -k 5 150 npx playwright install --no-shell chromium
+          try sudo timeout -k 5 100 apt-get -o Acquire::Retries=3 update -qq
+          try sudo timeout -k 5 150 apt-get -o Acquire::Retries=3 -o Dir::Cache::archives=$PWD/kit/debs install -y -qq --download-only mesa-vulkan-drivers libvulkan1
+          sudo rm -rf kit/debs/partial kit/debs/lock; ls kit/debs; mv node_modules kit/; tar -cf kit.tar kit; ls -la kit.tar
+      - uses: actions/upload-artifact@v7
+        with: { name: kit, path: kit.tar, retention-days: 1, compression-level: 1 }
   phone:
     name: Phone ${{ matrix.test }}
-    needs: list
+    needs: prepare
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        test: ${{ fromJSON(needs.list.outputs.phones) }}
+        test: ${{ fromJSON(needs.prepare.outputs.phones) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: git fetch --depth 1 origin +main:refs/remotes/origin/main
-      - run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
+      - uses: actions/download-artifact@v8
+        with: { name: kit }
       - name: Browser and renderer
-        timeout-minutes: 12
         run: |
-          # A download here once hung for a quarter of an hour, so each try gets a time limit and there are three.
-          try() { for i in 1 2 3; do timeout -k 5 150 "$@" && return 0; echo "try $i did not work"; sleep 5; done; return 1; }
-          try sudo sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mesa-vulkan-drivers libvulkan1'
-          try env PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD= npx playwright install chromium
-          export REAL=$(find ~/.cache/ms-playwright -type f -name chrome | head -1) CHROME=$PWD/tools/chrome.sh
+          tar -xf kit.tar && mv kit/node_modules . && rm kit.tar
+          ls kit/debs/*.deb >/dev/null 2>&1 && sudo dpkg -i kit/debs/*.deb >/dev/null
+          export REAL=$(find $PWD/kit/browsers -type f -name chrome | head -1) CHROME=$PWD/tools/chrome.sh
           echo "REAL=$REAL" >> "$GITHUB_ENV"; echo "CHROME=$CHROME" >> "$GITHUB_ENV"
           node tools/renderer.mjs
       - run: node tests/run.mjs phone ${{ matrix.test }}
@@ -71,11 +83,11 @@ jobs:
         with: { name: 'logs-phone-${{ matrix.test }}', path: logs, retention-days: 7 }
   all:
     name: All tests
-    needs: [rules, list, phone]
+    needs: [rules, prepare, phone]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - run: |
-          echo "rules: ${{ needs.rules.result }}, list: ${{ needs.list.result }}, phones: ${{ needs.phone.result }}"
-          test "${{ needs.rules.result }} ${{ needs.list.result }} ${{ needs.phone.result }}" = "success success success"
+          echo "rules: ${{ needs.rules.result }}, prepare: ${{ needs.prepare.result }}, phones: ${{ needs.phone.result }}"
+          test "${{ needs.rules.result }} ${{ needs.prepare.result }} ${{ needs.phone.result }}" = "success success success"

@@ -13,7 +13,7 @@ const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 
 const ASKED = ['help', 'clips', 'voice', 'traffic', 'weather', 'street', 'speech'];
 const QUIET = ['toss', 'garage', 'two-phones', 'controls', 'cruise', 'sounds', 'views', 'games', 'trailers', 'free', 'nearest', 'guide', 'cargo', 'clock', 'jobs', 'corn', 'money', 'naps', 'goals', 'weird', 'hq', 'shift', 'facts', 'light', 'rain'];
 // Not run here: helpers, and the upgrade tests, which need two versions (steps at the top of each file).
-const OTHER = ['run', 'helpers', 'quiet', 'screenshots', 'upgrade', 'slot-upgrade', 'save-upgrade'];
+const OTHER = ['run', 'helpers', 'quiet', 'lastlook', 'screenshots', 'upgrade', 'slot-upgrade', 'save-upgrade'];
 // Checks that fail on the live version too. They are always reported, never hidden, but do not stop a push. Take a line out once it is fixed.
 const KNOWN = { 'phone clips': ['not two at once'] };
 
@@ -38,13 +38,13 @@ async function server(log) {
 }
 
 // What a crashed test was doing: its last good check, the error, and where in the test it happened.
-const lastWords = text => { const l = text.trim().split('\n'), good = l.findLast(x => /^ok /.test(x)); return [good && `after "${good.slice(4).trim()}"`, l.find(x => /Error:|exceeded|^\w+\.\w+: /.test(x)), l.find(x => /waiting for locator/.test(x)), l.findLast(x => /tests\/(?!run|helpers)[a-z-]+\.mjs:\d+/.test(x)), ...l.slice(-3)].filter(Boolean).map(x => x.trim().slice(0, 300)).join('\n'); };
+const lastWords = text => { const l = text.trim().split('\n'), good = l.findLast(x => /^ok /.test(x)); return [good && `after "${good.slice(4).trim()}"`, l.find(x => /Error:|exceeded|^\w+\.\w+: /.test(x)), l.find(x => /waiting for locator/.test(x)), l.findLast(x => /tests\/(?!run|helpers)[a-z-]+\.mjs:\d+/.test(x)), ...(l.some(x => /^LAST LOOK/.test(x)) ? l.filter(x => /^LAST LOOK/.test(x)) : l.slice(-3))].filter(Boolean).map(x => x.trim().slice(0, 420)).join('\n'); };
 
 // One try. What the test printed decides, because some of them end with code 0 after a failure.
 async function once(kind, name, n) {
   const log = path.join(LOGS, `${kind}-${name}${n > 1 ? '-again' : ''}.log`), t = Date.now(); let srv, code;
   if (kind === 'phone') try { srv = await server(log.replace(/\.log$/, '.server.txt')); } catch (e) { return { passed: false, fails: [], ok: 0, why: e.message, sec: 0 }; }
-  const args = [...(kind === 'phone' && QUIET.includes(name) ? ['--import', './tests/quiet.mjs'] : []), `tests/${name}.mjs`], p = start(process.execPath, args, log, kind === 'rules' && RULES.includes(name) ? { RULES: '1' } : {});
+  const args = [...(kind === 'phone' ? ['--import', './tests/lastlook.mjs'] : []), ...(kind === 'phone' && QUIET.includes(name) ? ['--import', './tests/quiet.mjs'] : []), `tests/${name}.mjs`], p = start(process.execPath, args, log, kind === 'rules' && RULES.includes(name) ? { RULES: '1' } : {});
   code = await Promise.race([p.done, wait(15 * 60000).then(() => 'stopped after 15 minutes')]); await stop(p); await srv?.stop();
   const text = fs.readFileSync(log, 'utf8'), fails = text.split('\n').filter(l => /^FAIL/.test(l)).map(l => l.slice(4).trim()), ok = text.split('\n').filter(l => /^ok /.test(l)).length;
   const ended = name === 'streets' ? code === 0 && ok > 0 : name === 'routes' ? /^fails \d+$/m.test(text) : /^(ALL PASSED|\d+ FAILED)$/m.test(text), said = name === 'streets' ? fails.length : name === 'routes' ? !/^fails 0$/m.test(text) : !/^ALL PASSED$/m.test(text);
