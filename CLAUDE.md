@@ -320,7 +320,7 @@ Watch out for:
 - The private preview has no company, so it has no CB. Try voice messages and the soundboard in the lesson or on two phones.
 
 ## Before every push
-**What changed (December 30, 2026) and why.** The tests used to run one at a time on Claude's machine, about 46 minutes a version, which cost the owner too much time and too much of his Claude usage. Now GitHub runs them side by side, each phone test on a machine and a server of its own. Every test and every check is kept.
+**What changed (December 30, 2026) and why.** The tests used to run one at a time on Claude's machine, about 46 minutes a version, which cost the owner too much time and too much of his Claude usage. Now GitHub runs them side by side, each phone test on a machine and a server of its own. Every test and every check is kept. Live on `main` since December 30, 2026. The owner said yes to all of it, the two corrected traffic checks too, and wants every feature built this way from now on.
 
 1. Work on a branch named `test/` and the feature, never on `main`. While building, run just the tests you need here: `node tests/run.mjs rules` (1.5 minutes), or `node tests/run.mjs phone help` for one phone test. That starts and stops its own server, and needs playwright (`npm i --no-save playwright`, or `node_modules` in the folder above).
 2. Commit, then `git push -u origin test/NAME`. That starts every test and changes nothing in the live game.
