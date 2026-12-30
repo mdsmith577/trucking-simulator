@@ -1,0 +1,72 @@
+# Runs every test on GitHub's machines when a branch named test/... is pushed. Nothing here puts anything live.
+# Each phone test gets a machine and a game server of its own, so they cannot slow each other down. The lists are in tests/run.mjs.
+name: Tests
+on:
+  push:
+    branches: ['test/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  LOGS: ${{ github.workspace }}/logs
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+  WRANGLER_SEND_METRICS: 'false'
+jobs:
+  rules:
+    name: Rules and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: git fetch --depth 1 origin +main:refs/remotes/origin/main
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund
+      - run: npx wrangler deploy --dry-run
+      - run: node tests/run.mjs rules
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: logs-rules, path: logs, retention-days: 7 }
+  list:
+    name: List the phone tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      phones: ${{ steps.list.outputs.phones }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        run: node tests/run.mjs list && echo "phones=$(node tests/run.mjs list)" >> "$GITHUB_OUTPUT"
+  phone:
+    name: Phone ${{ matrix.test }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        test: ${{ fromJSON(needs.list.outputs.phones) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: git fetch --depth 1 origin +main:refs/remotes/origin/main
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.63.0
+      - run: google-chrome --version
+      - run: node tests/run.mjs phone ${{ matrix.test }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'logs-phone-${{ matrix.test }}', path: logs, retention-days: 7 }
+  all:
+    name: All tests
+    needs: [rules, list, phone]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "rules: ${{ needs.rules.result }}, list: ${{ needs.list.result }}, phones: ${{ needs.phone.result }}"
+          test "${{ needs.rules.result }} ${{ needs.list.result }} ${{ needs.phone.result }}" = "success success success"
