@@ -76,13 +76,13 @@ export class Props {
   knock(q, t) { const s = Math.sign(t.v), dx = Math.sin(t.h) * s, dz = Math.cos(t.h) * s, side = (q.x - t.x) * Math.cos(t.h) - (q.z - t.z) * Math.sin(t.h), x = dx + Math.cos(t.h) * Math.sign(side) * 0.45, z = dz - Math.sin(t.h) * Math.sign(side) * 0.45, l = Math.hypot(x, z); q.fall = { t: 0, x: x / l, z: z / l, far: Math.min(2.2, Math.abs(t.v) * 0.16) }; this.clang(Math.hypot(q.x - this.at.x, q.z - this.at.z)); }
   // Puts every shape where it stands or lies.
   fill(now) {
-    this.stale = false; const n = {}, o = this.o; let lamps = 0, lit = 0, cloths = 0;
+    this.stale = false; this.lamps = []; /* the ones standing, for wet.js */ const n = {}, o = this.o; let lamps = 0, lit = 0, cloths = 0;
     for (const q of this.near) {
       const f = q.fall, m = this.meshes[q.kind], i = n[q.kind] = (n[q.kind] ?? -1) + 1; if (i >= MOST) { n[q.kind]--; continue; }
       o.quaternion.setFromAxisAngle(UP, q.h); o.position.set(q.x, 0, q.z); o.scale.setScalar(1);
       if (f) { const up = f.up ? 1 - Math.min(1, (now - f.up) / 0.8) : 1, k = Math.min(1, f.t / 0.55), down = k * k * (1 + Math.sin(Math.max(0, f.t - 0.55) * 16) * 0.04 * Math.exp(-Math.max(0, f.t - 0.55) * 5)) * up, slide = (1 - Math.exp(-f.t * 4)) * f.far * up; o.quaternion.premultiply(this.q.setFromAxisAngle(this.v.set(f.z, 0, -f.x), down * 1.5)); o.position.x += f.x * slide; o.position.z += f.z * slide; o.position.y = 0.12 * down; }
       if (q.group) { q.group.position.copy(o.position); q.group.quaternion.setFromAxisAngle(UP, 0); if (f) q.group.quaternion.copy(o.quaternion); }
-      o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (q.kind === 'banner') this.cloth.setMatrixAt(cloths++, o.matrix); if ((q.kind === 'banner' || q.kind === 'flag') && lamps < MOST) { if (!f) this.pools.setMatrixAt(lit++, o.matrix); this.globes.setMatrixAt(lamps++, o.matrix); }
+      o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (q.kind === 'banner') this.cloth.setMatrixAt(cloths++, o.matrix); if ((q.kind === 'banner' || q.kind === 'flag') && lamps < MOST) { if (!f) { this.pools.setMatrixAt(lit++, o.matrix); this.lamps.push(q); } this.globes.setMatrixAt(lamps++, o.matrix); }
     }
     for (const [k, m] of Object.entries(this.meshes)) { m.count = (n[k] ?? -1) + 1; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
     for (const [m, c] of [[this.cloth, cloths], [this.globes, lamps], [this.pools, lit]]) { m.count = c; m.visible = c > 0; m.instanceMatrix.needsUpdate = true; }

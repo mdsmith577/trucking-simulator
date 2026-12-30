@@ -3,6 +3,7 @@ import * as T from './three.module.min.js';
 import { EDGES, NODES, OVERPASS, TOWN, deck } from './roads.js';
 import { LIGHTS, LINE, POLES } from './traffic.js';
 import { frost } from './storm.js';
+import { PAVED } from './wet.js';
 import { CURB, street } from './street.js';
 import { BASINS, BED, COURT, DRIVES, HOMES, POOLS, TURN } from './ridge.js';
 
@@ -235,8 +236,8 @@ export function buildWorld(scene, S, text) {
     for (const q of Q.curbs) ribbon(lines, q, 0.11, stone);
     for (const q of Q.zebras) { const f = at(lines, { x: q.x, z: q.z, h: q.along }), n = Math.floor((q.half - 0.4) / 0.6); for (let i = -n; i <= n; i += 1) if ((i + n) % 2 === 0) f.flat(i * 0.6, 0, 0.6, 2.4, white, 0.14); } }
 
-  const meshes = [fields, lawns, water, pads, road, lines, solid, windows].flatMap(l => l.finish());
+  const panes = [], meshes = [fields, lawns, water, pads, road, lines, solid, windows].flatMap(l => { const o = l.finish(); if (l === windows) panes.push(...o); return o; }); Object.assign(road.material, PAVED); Object.assign(pads.material, PAVED); // lights are reflected on these when it rains at night
   let cx = 1e9, cz = 1e9, was = 0; // squares hidden by the haze are switched off. far: how far you can see, less in bad weather
   const near = (x, z, far = 760) => { if (Math.hypot(x - cx, z - cz) < 40 && Math.abs(far - was) < 20) return; cx = x; cz = z; was = far; for (const m of meshes) m.visible = Math.hypot(m.userData.x - x, m.userData.z - z) < far + 240; };
-  near.windows = windows.material; near.posts = posts; return near;
+  near.windows = windows.material; near.panes = panes; near.posts = posts; return near;
 }

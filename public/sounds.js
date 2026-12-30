@@ -80,6 +80,9 @@ const DRAW = {
   hiss: () => { const r = dice(9); let a = 0; return clip(0.95, t => { const n = r() * 2 - 1; a += (n - a) * 0.35; return (n - a) * Math.min(1, t * 60) * Math.exp(-t * 4.2) * clamp((0.95 - t) * 12, 0, 1); }); },
   grain: () => { const r = dice(17); let a = 0, b = 0; return clip(1.3, t => { const n = r() * 2 - 1; a += (n - a) * 0.5; b += (a - b) * 0.12; return (a - b + (r() < 0.006 ? n * 2 : 0)) * hump(t, 0, 1.28, 0.3); }); }, // corn pouring
   rain: () => { const r = dice(23), n = 3 * R, b = new Float32Array(n + R); let a = 0, c = 0, d = 0; for (let i = 0; i < b.length; i++) { const x = r() * 2 - 1; a += (x - a) * 0.42; c += (a - c) * 0.05; if (r() < 0.0011) d = 0.9 + r(); d *= 0.982; b[i] = (a - c) * 0.6 + d * (r() * 2 - 1) * 0.45; } const o = b.slice(0, n); for (let i = 0; i < R; i++) { const k = i / R; o[i] = b[i] * Math.sqrt(k) + b[n + i] * Math.sqrt(1 - k); } return level(o, 0.12); }, // a loop: the end flows into the start
+  roof: () => { const r = dice(29), n = 4 * R, b = new Float32Array(n); let a = 0; for (let i = 0; i < n * 2; i++) { a += ((r() * 2 - 1) - a) * 0.03; b[i % n] += a * 0.5 * (i < n ? i / n : 2 - i / n); } for (let k = 0; k < 520; k++) { const at = r() * n | 0, f = 260 + 900 * r() ** 1.6, v = 0.05 + 0.5 * r() ** 4, long = 0.008 + 0.014 * r(); for (let i = 0; i < long * 6 * R; i++) { const t = i / R; b[(at + i) % n] += Math.sin(TAU * f * t) * v * Math.min(1, t * 900) * Math.exp(-t / long); } } return level(b, 0.1); }, // soft drops on the roof of the cab, a loop
+  swish: () => { const r = dice(33); let a = 0, c = 0; return clip(0.5, t => { a += ((r() * 2 - 1) - a) * (0.1 + 0.16 * hump(t, 0, 0.5, 0.25)); c += (a - c) * 0.04; return (a - c) * hump(t, 0, 0.48, 0.2) ** 2; }); }, // a wiper going over once
+  thunder: () => { const r = dice(37), rolls = Array.from({ length: 9 }, (_, i) => [0.5 + i * 0.62 + r() * 0.5, 0.35 + r() * 0.65, 0.45 + r() * 0.5]); let a = 0, c = 0, d = 0; return clip(8, t => { a += ((r() * 2 - 1) - a) * 0.09; c += (a - c) * 0.09; d += (c - d) * 0.012; let v = 0; for (const [at, much, wide] of rolls) v += much * Math.exp(-(((t - at) / wide) ** 2)); return (c - d) * v * Math.exp(-t * 0.28) * hump(t, 0, 7.9, 0.7); }); }, // far away, so it only rolls and never cracks
   tick: () => { const r = dice(3); return clip(0.05, t => ((r() * 2 - 1) * 0.5 * Math.exp(-t * 900) + Math.sin(TAU * 2350 * t) * Math.exp(-t * 240) + 0.6 * Math.sin(TAU * 940 * t) * Math.exp(-t * 150))); }, // blinkers: the relay closing and opening
   tock: () => { const r = dice(4); return clip(0.05, t => ((r() * 2 - 1) * 0.4 * Math.exp(-t * 900) + Math.sin(TAU * 1650 * t) * Math.exp(-t * 220) + 0.7 * Math.sin(TAU * 690 * t) * Math.exp(-t * 130))); },
   lever: () => { const r = dice(6); return clip(0.12, t => ((r() * 2 - 1) * 0.35 * Math.exp(-t * 260) + Math.sin(TAU * 210 * t) * Math.exp(-t * 60) + 0.5 * Math.sin(TAU * 620 * t) * Math.exp(-t * 110))); }, // a gear going in
@@ -177,10 +180,17 @@ export function hush() { if (air) air.end(false); }
 
 // Rain on the truck, 0 to 1. inside: heard from the cab, where it is duller. Lets go of its parts once it has been quiet for a moment.
 const wet = { src: null };
+const roof = { src: null }; // drops on the roof, only heard in the cab
+function onRoof(now) {
+  if (!roof.src) { if (now <= 0.02) return; roof.src = ac.createBufferSource(); roof.src.buffer = clipOf('roof'); roof.src.loop = true; roof.gain = ac.createGain(); roof.gain.gain.value = 0; roof.src.connect(roof.gain).connect(out); roof.src.start(); }
+  if (now <= 0.02) { roof.gain.gain.setTargetAtTime(0, ac.currentTime, 0.15); roof.src.stop(ac.currentTime + 1); roof.src = null; return; }
+  roof.gain.gain.setTargetAtTime(now * 0.26 * dip * under, ac.currentTime, 0.3);
+}
+export const hushed = () => dip * under; // how far quiet sounds go down while someone talks
 export function rain(much, inside = false) {
-  const now = running() ? much : 0; if (!wet.src) { if (now <= 0.02) return; wet.src = ac.createBufferSource(); wet.src.buffer = clipOf('rain'); wet.src.loop = true; wet.tone = ac.createBiquadFilter(); wet.tone.type = 'lowpass'; wet.gain = ac.createGain(); wet.gain.gain.value = 0; wet.src.connect(wet.tone).connect(wet.gain).connect(out); wet.src.start(); }
+  const now = running() ? much : 0; if (ac) onRoof(inside ? now : 0); if (!wet.src) { if (now <= 0.02) return; wet.src = ac.createBufferSource(); wet.src.buffer = clipOf('rain'); wet.src.loop = true; wet.tone = ac.createBiquadFilter(); wet.tone.type = 'lowpass'; wet.gain = ac.createGain(); wet.gain.gain.value = 0; wet.src.connect(wet.tone).connect(wet.gain).connect(out); wet.src.start(); }
   if (now <= 0.02) { wet.gain.gain.setTargetAtTime(0, ac.currentTime, 0.15); wet.src.stop(ac.currentTime + 1); wet.src = null; return; }
-  wet.tone.frequency.setTargetAtTime(inside ? 1500 : 5200, ac.currentTime, 0.1); wet.gain.gain.setTargetAtTime(now * (inside ? 0.3 : 0.2) * dip * under, ac.currentTime, 0.3);
+  wet.tone.frequency.setTargetAtTime(inside ? 1100 : 5200, ac.currentTime, 0.1); wet.gain.gain.setTargetAtTime(now * (inside ? 0.18 : 0.2) * dip * under, ac.currentTime, 0.3);
 }
 
 const hum = { kind: '' };
@@ -207,4 +217,4 @@ export function engine(kind, rpm, gas, on, v = 0, dt = 0, cog = 0) {
 }
 export const tach = () => running() && hum.diesel ? hum.diesel.revs : null; // so the needle on the dashboard matches what is heard
 if (typeof document !== 'undefined') prepare(); // on a phone, not in the tests that read this file alone
-export const heard = { get diesel() { return hum.diesel; }, get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get made() { return made.size; }, get rain() { return !!wet.src; } };
+export const heard = { get diesel() { return hum.diesel; }, get engine() { return hum.gain ? { kind: hum.kind, vol: hum.gain.gain.value } : null; }, get made() { return made.size; }, get rain() { return !!wet.src; }, get roof() { return !!roof.src; } };

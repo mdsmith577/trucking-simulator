@@ -2,6 +2,7 @@
 import * as T from './three.module.min.js';
 import { typeOf } from './trucks.js';
 import { spotsOf } from './rigs.js';
+import { SWING, WIPERS, lamplit, windshield } from './wet.js';
 export const EYE = [0.5, 2.98, 3.3];
 const DIALS = { mph: { x: 128, max: 100, step: 20 }, rpm: { x: 492, max: 25, step: 5 } }, SMALL = { fuel: { y: 44, name: 'fuel', ends: ['E', 'F'] }, truck: { y: 126, name: 'truck', ends: ['0', '100'] } }, W = 620, H = 236, SWEEP = 2.2, BW = 0.62 * 620 / 512, BH = BW * H / W; // needles swing this far each side of straight up
 // Each truck type sits somewhere else and has its own colors and its own things on the dash. post: a bar down the middle of the windshield. window: one behind the seats. Everything else is the same, so the gauges are always in the same place.
@@ -101,16 +102,22 @@ export function makeCab(parent, paint, { mat, box, labelTexture }, type, look) {
   tube(0.05, 0.05, 0.035, 14, M.dark, -0.34, 2.5, 4.36); tube(0.045, 0.034, 0.13, 14, M.white, -0.34, 2.56, 4.36); tube(0.0455, 0.041, 0.05, 14, M.trim, -0.34, 2.565, 4.36); tube(0.048, 0.048, 0.014, 14, M.dark, -0.34, 2.63, 4.36);
 
   /* wipers outside the windshield, and the two arrows that blink on the dashboard */
-  const wipers = [0.72, -0.28].map(x => { const o = new T.Group(); o.position.set(x, 2.46, 4.8); o.rotation.x = -0.18; b(0.022, 0.8, 0.02, M.dark, 0, 0.4, 0, o); b(0.035, 0.6, 0.012, M.dark, 0, 0.5, -0.015, o); g.add(o); return o; }); let wipe = 0;
+  const wipers = WIPERS.map(x => { const o = new T.Group(); o.position.set(x, 2.46, 4.8); o.rotation.x = -0.18; b(0.022, 0.8, 0.02, M.dark, 0, 0.4, 0, o); b(0.035, 0.6, 0.012, M.dark, 0, 0.5, -0.015, o); g.add(o); return o; }); let wipe = 0, sweeps = 0;
   const arrow = labelTexture(64, 64, x => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(4, 32); x.lineTo(34, 6); x.lineTo(34, 22); x.lineTo(60, 22); x.lineTo(60, 42); x.lineTo(34, 42); x.lineTo(34, 58); x.closePath(); x.fill(); });
   const arrows = [252, 368].map((x, i) => { const o = glass(arrow, 30 * px, 30 * px, (x - W / 2) * px, (H / 2 - 22) * px, 0.004); if (i) o.rotation.z = Math.PI; o.material.transparent = true; o.material.color.set(0x1d3326); return o.material.color; });
+
+  /* the light in the ceiling, and drops on the windshield. See wet.js */
+  const U = paint.cabin ||= { dome: { value: new T.Vector3() }, warm: { value: 0 } }, drops = { value: 0 }, wiped = { value: 0 }, wet = windshield(drops, wiped); g.add(wet); // the paint outlives this cab, so what it follows is kept with it
+  const bulb = new T.MeshBasicMaterial({ color: 0x8f8b80 }); b(0.3, 0.03, 0.14, bulb, 0, 3.46, 4.12); const off = new T.Color(0x8f8b80), lit = new T.Color(0xffe0a8), faces = panel.children.filter(o => o.material?.map).slice(0, 2).map(o => o.material.color);
+  { const done = new Set(); g.traverse(o => { const m = o.material; if (m?.isMeshLambertMaterial && !done.has(m)) { done.add(m); if (m !== paint || !paint.lamplit) lamplit(m, U); } }); if (!paint.lamplit) { paint.lamplit = true; paint.needsUpdate = true; } }
 
   /* motion: the toys hang on springs and feel the truck speed up, brake and turn */
   const spring = () => ({ a: 0, v: 0 }), sway = { nod: spring(), tilt: spring(), dx: spring(), dz: spring() }; let was = null;
   const pull = (s, force, stiff, damp, dt) => { s.v += (force - stiff * s.a - damp * s.v) * dt; s.a = Math.max(-0.9, Math.min(0.9, s.a + s.v * dt)); };
-  return { group: g, eye: [EYE[0], EYE[1] + up, EYE[2] + on], remove() { parent.remove(g); g.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== paint) { o.material.map?.dispose(); o.material.dispose(); } }); }, mirror: M.sky, wheel, needles, head, dice, wipers, arrows, get miles() { return shown; },
-    move(p, rpm, miles, dt, fuel = 100, shape = 100, { rain = 0, left = false, right = false } = {}) { // p is where the truck is drawn. fuel and shape: percent. rain: how fast the wipers go, 0 to stop them. left, right: a blinker is lit
-      if (rain > 0 || wipe > 0) { wipe += dt * (0.45 + rain * 0.45); if (wipe >= 1) wipe = rain > 0 ? wipe % 1 : 0; } for (const o of wipers) o.rotation.z = -1.42 + (1 - Math.cos(wipe * Math.PI * 2)) * 0.82; // a sweep is always finished
+  return { group: g, eye: [EYE[0], EYE[1] + up, EYE[2] + on], remove() { parent.remove(g); g.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== paint) { o.material.map?.dispose(); o.material.dispose(); } }); }, mirror: M.sky, wheel, needles, head, dice, wipers, arrows, wet, get glow() { return U.warm.value; }, get sweeps() { return sweeps; }, get miles() { return shown; },
+    move(p, rpm, miles, dt, fuel = 100, shape = 100, { rain = 0, left = false, right = false, glow = 0, beads = 0 } = {}) { // p is where the truck is drawn. fuel and shape: percent. rain: how fast the wipers go, 0 to stop them. left, right: a blinker is lit. glow: the cab light, 0 to 1. beads: drops on the windshield on a rainy night, 0 to 1
+      if (rain > 0 || wipe > 0) { const half = Math.floor(wipe * 2); wipe += dt * (0.45 + rain * (0.45 - beads * 0.2)); if (Math.floor(wipe * 2) !== half) sweeps++; if (wipe >= 1) wipe = rain > 0 ? wipe % 1 : 0; } for (const o of wipers) o.rotation.z = SWING[0] + (1 - Math.cos(wipe * Math.PI * 2)) * SWING[1] / 2; // a sweep is always finished
+      wet.visible = beads > 0.02; drops.value = beads; wiped.value = wipe; if (U.warm.value || glow) { U.warm.value = glow; g.localToWorld(U.dome.value.set(-0.05, 3.3, 3.75)); bulb.color.copy(off).lerp(lit, glow); for (const c of faces) c.setRGB(1 - 0.25 * glow, (1 - 0.32 * glow) * (1 - 0.25 * glow), (1 - 0.66 * glow) * (1 - 0.25 * glow)); }
       arrows[0].set(left ? 0x3dff7c : 0x1d3326); arrows[1].set(right ? 0x3dff7c : 0x1d3326);
       wheel.rotation.z = p.steer * 4; odometer(miles);
       const turn = (n, v) => { const to = SWEEP - Math.max(0, Math.min(1, v)) * SWEEP * 2; n.rotation.z = n.on ? n.rotation.z + (to - n.rotation.z) * (1 - Math.exp(-dt * 12)) : to; n.on = true; };

@@ -75,9 +75,15 @@ export class Cars {
     this.beam.opacity = night * 0.32; this.pools.count = pools; if (pools) this.pools.instanceMatrix.needsUpdate = true;
     this.lights(m, night);
   }
+  // Their lights and the stoplights on a wet road at night, see wet.js. Runs after draw.
+  reflect(wet) {
+    const e = wet.eye, blink = this.time % 0.8 < 0.45;
+    for (const q of this.all.values()) { const p = q.at; if (!p || q.fade < 0.5 || Math.hypot(p.x - e.x, p.z - e.z) > 160 || this.S.deck(p.x, p.z, p.h) > 0.5) continue; const s = Math.sin(p.h), c = Math.cos(p.h), f = q.flags; for (const [x, d] of LAMPS) { const amber = f & 2 || (x > 0 ? f & 4 : f & 8), z = d * 2.25; if (amber && !blink) continue; wet.lamp(p.x + c * x + s * z, 0.9, p.z - s * x + c * z, d > 0 ? 0.45 : 0.35, d > 0 ? 2 : 1.5, amber ? [0.8, 0.45, 0.08] : d > 0 ? [0.7, 0.67, 0.55] : f & 1 ? [1, 0.16, 0.1] : [0.5, 0.07, 0.04], e, [s * d, c * d]); } }
+    for (const q of this.heads) if (q.row !== undefined) wet.lamp(q.x, q.y + (1 - q.row) * 0.85, q.z, 0.5, 4, [[0.95, 0.16, 0.1], [0.9, 0.62, 0.1], [0.12, 0.85, 0.4]][q.row], e, [Math.sin(q.p.h), Math.cos(q.p.h)]);
+  }
   lights(m, night) { // only touched when one changes
     const now = LIGHTS.map(l => signal(l, 0, m).on * 3 + signal(l, 1, m).on), key = now.join(), glow = 0.22 + night * 0.4; if (this.haze.opacity !== glow) this.haze.opacity = glow; if (key === this.key) return; this.key = key;
-    this.heads.forEach((q, i) => { const s = q.p.side ? now[q.p.l.i] % 3 : Math.floor(now[q.p.l.i] / 3), row = s, hue = [0xff2d1f, 0xffc21a, 0x2bff7a];
+    this.heads.forEach((q, i) => { const s = q.p.side ? now[q.p.l.i] % 3 : Math.floor(now[q.p.l.i] / 3), row = q.row = s, hue = [0xff2d1f, 0xffc21a, 0x2bff7a];
       for (let j = 0; j < 3; j++) this.bulbs.setColorAt(i * 3 + j, this.c.set(j === row ? hue[j] : [0x3a1210, 0x3a2f0c, 0x0f3320][j]));
       this.o.position.set(q.x + Math.sin(q.p.h) * 0.5, q.y + (1 - row) * 0.85, q.z + Math.cos(q.p.h) * 0.5); this.o.rotation.set(0, q.p.h, 0); this.o.scale.setScalar(1); this.o.updateMatrix(); this.glows.setMatrixAt(i, this.o.matrix); this.glows.setColorAt(i, this.c.set(hue[row])); });
     this.bulbs.instanceColor.needsUpdate = this.glows.instanceColor.needsUpdate = this.glows.instanceMatrix.needsUpdate = true;

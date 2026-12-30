@@ -12,6 +12,7 @@ const SHOTS = {
   corn: { corn: true, cam: 'free', eye: [17, 8, 24], at: [0, 3, -4] },
   hitch: { hitch: true, cam: 'free', eye: [11, 5, 6], at: [0, 1.5, -6] },
   night: { at0: [-3.5, -60, 0], time: 21.5, cam: 'free', eye: [8, 4, 20], at: [0, 1.5, 0] },
+  rain: { at0: [3.5, 138, Math.PI], time: 22, parked: true, wx: { kind: 'rain', rain: 1 }, cam: 'cab' },
   sunset: { at0: [1500, -3.5, -Math.PI / 2], time: 18.7, cam: 'free', eye: [9, 3, -21], at: [-5, 4.4, 12] },
   snow: { at0: [-3.5, 330, 0], wx: { kind: 'snow', snow: 1 }, cam: 'chase' },
   traffic: { at0: [3.5, 34, Math.PI], time: 7.6, traffic: true, cam: 'free', eye: [9, 8, -17], at: [-3, 0, 34] },
@@ -31,7 +32,7 @@ for (const [name, q] of Object.entries(SHOTS)) {
     if (q.hitch) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.trailers = [{ id: 'k', ...S.toWorld(s, 26.5, 46), h, job: null, legs: {}, paint: '#1f5fa8' }]; Object.assign(t, { ...S.toWorld(s, 26.5, 38), h, th: h, solo: true, gear: -1 }); }
     if (q.haul) G.job = { id: 'h', to: 'home', bay: 1, kind: 'reload', cargo: q.haul, weight: 20, health: 100, used: 0, pay: 1 };
     if (q.pump) { const s = S.PUMPS[1], h = S.wrap(s.h + Math.PI / 2); Object.assign(t, { ...S.toWorld(s, -1, S.PUMP_LANES[0]), h, th: h }); }
-    rig.setTarget(); rig.cam = q.cam === 'free' ? 'chase' : q.cam; await wait(q.traffic ? 14000 : 1500); window.rigHold = true; await wait(400);
+    rig.setTarget(); rig.cam = q.cam === 'free' ? 'chase' : q.cam; await wait(q.traffic ? 14000 : q.parked ? 5000 : 1500); window.rigHold = true; await wait(400);
     if (q.cam === 'free') { const c = Math.cos(t.h), s = Math.sin(t.h), f = a => [t.x + a[0] * c + a[2] * s, a[1], t.z - a[0] * s + a[2] * c]; rig.shot(f(q.eye), f(q.at)); }
   }, q); await p.waitForTimeout(300); await keep(p, name); await p.context().close();
 }

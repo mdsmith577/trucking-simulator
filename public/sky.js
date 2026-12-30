@@ -21,6 +21,7 @@ const KEYS = [[0, ...NIGHT], [4.7, ...NIGHT], [5.9, ...DAWN, 0x9db8ee, 0, ...PIN
 // Weather: top of the sky, the haze near the ground, how far you see, where the haze starts, how much sun is lost.
 const GRAY = { rain: [0x75838c, 0x98a5ad, 480, 50, 0.88], snow: [0xaab4bc, 0xccd4da, 340, 30, 0.85], fog: [0xc3cccf, 0xccd3d5, 150, 2, 0.8] }, bright = c => c.r * 0.3 + c.g * 0.6 + c.b * 0.1, FULL = bright(new T.Color(NOON[1]));
 for (const v of Object.values(GRAY)) { v[0] = new T.Color(v[0]); v[1] = new T.Color(v[1]); }
+const RAINY = [0x0b1228, 0x141f3a, 0x24324f].map(c => new T.Color(c)); // rain at night is a deep blue: top, middle, near the ground
 const MOON = new T.Vector3(-0.55, 0.5, -0.62).normalize();
 
 export class Sky {
@@ -30,10 +31,10 @@ export class Sky {
     this.hemi = new T.HemisphereLight(0xffffff, 0xffffff, 1); this.sun = new T.DirectionalLight(0xffffff, 1); this.toward = new T.Vector3(0, 1, 0);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 10, far: 160 }); this.sun.shadow.bias = -0.0015;
     scene.add(this.hemi, this.sun, this.sun.target);
-    const col = () => ({ value: new T.Color() }), u = this.u = { top: col(), mid: col(), low: col(), ball: col(), ridge: col(), cloud: col(), to: { value: this.sunAt = new T.Vector3(0, 1, 0) }, moon: { value: MOON }, halo: { value: 0 }, show: { value: 1 }, luna: { value: 0 }, clear: { value: 1 } };
+    const col = () => ({ value: new T.Color() }), u = this.u = { top: col(), mid: col(), low: col(), ball: col(), ridge: col(), cloud: col(), to: { value: this.sunAt = new T.Vector3(0, 1, 0) }, moon: { value: MOON }, halo: { value: 0 }, show: { value: 1 }, luna: { value: 0 }, clear: { value: 1 }, bolt: { value: 0 }, toward: { value: new T.Vector3(0, 0.2, 1) } };
     this.dome = new T.Mesh(new T.SphereGeometry(1400, 24, 16), new T.ShaderMaterial({ uniforms: u, side: T.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 v; void main() { v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
-      fragmentShader: `uniform vec3 top, mid, low, ball, ridge, cloud, to, moon; uniform float halo, show, luna, clear; varying vec3 v;
+      fragmentShader: `uniform vec3 top, mid, low, ball, ridge, cloud, to, moon, toward; uniform float halo, show, luna, clear, bolt; varying vec3 v;
         float dice( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1137 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x ); }
         float soft( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( dice( i ), dice( i + vec2( 1.0, 0.0 ) ), f.x ), mix( dice( i + vec2( 0.0, 1.0 ) ), dice( i + 1.0 ), f.x ), f.y ); }
         void main() {
@@ -44,6 +45,7 @@ export class Sky {
           vec3 c = mix( mix( low, mid, smoothstep( 0.03, 0.26, y ) ), top, smoothstep( 0.14, 0.75, y ) );
           float up = smoothstep( 0.0, 0.1, y ); c += ball * halo * up * ( 0.32 * pow( near, 7.0 ) + 0.5 * pow( near, 70.0 ) );
           if ( y > 0.05 && clear > 0.0 ) { vec2 p = d.xz / ( y + 0.16 ) * vec2( 2.6, 0.75 ); float n = soft( p + 7.0 ) * 0.62 + soft( p * 2.3 ) * 0.27 + soft( p * 5.1 ) * 0.11; c = mix( c, cloud, smoothstep( 0.56, 0.82, n ) * 0.62 * clear * smoothstep( 0.07, 0.2, y ) * ( 1.0 - smoothstep( 0.5, 0.9, y ) ) ); }
+          if ( bolt > 0.0 ) { vec2 p = d.xz / ( y + 0.2 ) * 1.6; c += vec3( 0.075, 0.085, 0.13 ) * bolt * pow( max( dot( d, toward ), 0.0 ), 5.0 ) * smoothstep( 0.0, 0.12, y ) * ( 0.35 + 0.65 * smoothstep( 0.3, 0.75, soft( p + 3.0 ) * 0.7 + soft( p * 2.7 ) * 0.3 ) ); } // a storm far away lights up its clouds
           c = mix( c, max( c, mix( ball, vec3( 1.0, 0.93, 0.7 ), 0.6 ) ) + 0.12, show * smoothstep( 0.9983, 0.9987, near ) );
           c = mix( c, vec3( 0.84, 0.88, 1.0 ), luna * smoothstep( 0.9992, 0.9995, dot( d, moon ) ) );
           if ( d.y < 0.13 ) { float a = atan( d.z, d.x );
@@ -69,6 +71,7 @@ export class Sky {
     const h = hourOf(m); let i = KEYS.length - 2; while (i > 0 && KEYS[i][0] > h) i--;
     const a = KEYS[i], b = KEYS[i + 1], k = (h - a[0]) / (b[0] - a[0] || 1), mix = (o, j) => o.copy(a[j]).lerp(b[j], k), num = j => a[j] + (b[j] - a[j]) * k, day = h > 5.9 && h < 19.3;
     mix(this.u.top.value, 1); mix(this.u.low.value, 2); mix(this.u.mid.value, 8); mix(this.u.ridge.value, 9); mix(this.u.cloud.value, 10); let far = 760, start = 160, veil = 0; { const lit = Math.max(0.05, Math.min(1, bright(this.u.low.value) / FULL)); for (const [id, [top, low, see, from, shade]] of Object.entries(GRAY)) { const n = w[id]; if (!n) continue; this.u.top.value.lerp(this.c.copy(top).multiplyScalar(lit), n); this.u.low.value.lerp(this.c.copy(low).multiplyScalar(lit), n); this.u.mid.value.lerp(this.c.copy(low).lerp(top, 0.5).multiplyScalar(lit), n); far *= (see / 760) ** n; start *= (from / 160) ** n; veil = Math.max(veil, shade * n); } }
+    { const k = w.rain * Math.max(0, Math.min(1, h < 12 ? (6.9 - h) / 1.4 : (h - 18.2) / 1.4)) * 0.9; if (k > 0) ['top', 'mid', 'low'].forEach((q, i) => this.u[q].value.lerp(RAINY[i], k)); }
     this.murk = veil; this.scene.fog.near = start; this.scene.fog.far = far; this.scene.fog.color.copy(this.u.low.value); mix(this.hemi.color, 3); mix(this.hemi.groundColor, 4); this.hemi.intensity = num(5); mix(this.sun.color, 6); this.sun.intensity = num(7) * (1 - veil); this.hemi.intensity *= 1 + veil * 0.12;
     if (day) { const g = (h - 5.9) / 13.4 * Math.PI; this.toward.set(Math.cos(g) * 0.85, Math.max(0.12, Math.sin(g)), 0.42).normalize(); } else this.toward.copy(MOON);
     const g = (h - 5.9) / 13.4 * Math.PI, dusk = h < 12 ? (h - 4.7) / 1.2 : (20.6 - h) / 1.3; this.sunAt.set(Math.cos(g) * 0.85, Math.sin(g), 0.42).normalize(); // the sun you see goes all the way down behind the hills
