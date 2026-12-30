@@ -1,0 +1,10 @@
+ok   thunder every minute or two 39 in an hour
+ok   4 to 8 seconds after its glow 
+ok   the glow swells slowly and never flashes 0.028 a frame, up to 1.00
+ok   none without rain at night 
+ok   rain at night is blue, and by day still gray 
+ok   and it changes slowly 0.0025
+ok   rain on the roof is softer than rain outside 
+ok   its loop has no click 
+ok   thunder rolls and never cracks 
+ok   Rainy night stays at night 

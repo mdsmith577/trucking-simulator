@@ -1,0 +1,14 @@
+ok   rain, snow and clear spells last 1 to 3 whole days 
+ok   about half of all days are clear 0.50
+ok   fog only in the morning of a clear day, gone by noon 0.17
+ok   nothing changes suddenly 0
+ok   the same for everyone 
+ok   no seed yet: clear 
+ok   quick, even after years 1.7 ms
+ok   it says what is next Snow now. Tomorrow: snow.
+ok   trailer: stops 25% longer in rain, 60% in snow, the same in fog 1.24,1.56
+ok   cab: stops 25% longer in rain, 60% in snow, the same in fog 1.24,1.57
+ok   wider turns in snow at speed, the same when slow 
+ok   5% for at least half in bad weather 
+ok   on top of the traffic bonus 
+ok   traffic is slower in snow 19.1 14.3

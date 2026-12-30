@@ -1,0 +1,20 @@
+ok   7th > 8th loop 81s bumps 0 
+ok   8th > 7th loop 81s bumps 0 
+ok   9th > 10th loop 108s bumps 0 
+ok   Timber Ridge Dr in, around, out 27m 21s bumps 0 
+ok   Timber Ridge Dr in, around, out 56m 29s bumps 0 
+ok   Timber Ridge Rd in, around, out 26m 21s bumps 0 
+ok   E Amelia Dr in, around, out 70m 44s bumps 0 
+ok   Elliott Ln in, around, out 119m 74s bumps 0 
+ok   Ridgefield Rd in, around, out 115m 70s bumps 0 
+ok   Sherwood Glen Dr in, around, out 90m 56s bumps 0 
+ok   Nottingham Dr in, around, out 46m 26s bumps 0 
+ok   Fairway Dr in, around, out 242m 151s bumps 0 
+ok   Deerfield Rd in, around, out 235m 147s bumps 0 
+ok   Deerfield Rd in, around, out 64m 41s bumps 0 
+ok   Timberline Rd in, around, out 192m 120s bumps 0 
+ok   Timber Ridge loop, west side first 57s bumps 0 
+ok   Timber Ridge loop, east side first 58s bumps 0 
+ok   homes stand clear of roads, yards and older houses []0
+ok   a cab can pull into every driveway off the road []
+ok   a truck or trailer inside a new house is set free 110

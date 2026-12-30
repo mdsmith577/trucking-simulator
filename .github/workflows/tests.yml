@@ -27,6 +27,8 @@ jobs:
       - run: npm install --no-save --no-package-lock --no-audit --no-fund
       - run: npx wrangler deploy --dry-run
       - run: node tests/run.mjs rules
+      - if: always()
+        run: node old/compare.mjs rules
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: logs-rules, path: logs, retention-days: 7 }
@@ -78,6 +80,8 @@ jobs:
           echo "REAL=$REAL" >> "$GITHUB_ENV"; echo "CHROME=$CHROME" >> "$GITHUB_ENV"
           node tools/renderer.mjs
       - run: node tests/run.mjs phone ${{ matrix.test }}
+      - if: always()
+        run: node old/compare.mjs phone ${{ matrix.test }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'logs-phone-${{ matrix.test }}', path: logs, retention-days: 7 }

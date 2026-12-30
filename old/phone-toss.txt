@@ -1,0 +1,96 @@
+ok   a throw on line slides into the hole 
+ok   on the board 
+ok   short, wide and long are nothing 
+ok   a short one stops at the board, never on it 
+ok   a bag can push another one in [{"s":1,"x":0,"y":1.16,"w":3},{"s":0,"x":0,"y":0.839,"w":1}]
+ok   and the old list is left alone 
+ok   300 rounds: every bag ends somewhere real 
+ok   the same throw always comes out the same, shown or not 
+ok   bags do not lie inside each other 0.002
+ok   a normal flick goes in, straight up 
+ok   a wide range of speeds stays on the board 
+ok   a tap or a slam does not 
+ok   leaning right goes right, the same as left 
+ok   odd swipes stay finite 
+ok   the green part of the gauge is what lands on the board 
+ok   four bags each, taking turns 
+ok   points cancel out: 6 less 4 is 2 {"p":[6,4],"gain":2,"side":0}
+ok   the scorer starts the next round, on a clean board 
+ok   nobody scores: nothing changes 
+ok   the other side starts after scoring 
+ok   only the end of a round can win 
+ok   over 21 wins too 
+ok   a teammate win 
+ok   20 is not enough 
+ok   2 against 2: two bags each 
+ok   and both teammates win 
+ok   nothing works from outside the patio 
+ok   odd requests do nothing 
+ok   open, join, begin 
+ok   only in turn, and only once 
+ok   nobody takes over a game that is on 
+ok   someone left: the place is held for a minute 
+ok   back in time: it goes on 
+ok   a watcher cannot decide 
+ok   after a minute the moose can stand in 
+ok   and then no win is counted 
+ok   a new game can start after 
+ok   end a game against the moose at any time 
+ok   here but not throwing counts as gone after a minute 
+ok   switching sides while waiting 
+ok   leaving before it begins frees the place 
+ok   and the last one closes it 
+ok   quitting the company hands the bags to the moose 
+ok   and with nobody left it is gone 
+ok   someone who has the hang of it: easy is easy, medium is a match, hard is hard 100%, 63%, 23%
+ok   a beginner can beat the easy moose 92%
+ok   and a good player can beat the hard one 99%
+ok   $6,000, once 
+ok   kept when a solo game is shared 
+ok   wins count for this week and all time 
+ok   and come along when shared 
+ok   three is not enough for teams 
+ok   four make two teams [["d1","d3"],["d2","d4"]]
+ok   a full game of teams, the same for all four 16 throws, 24,0
+ok   both winners get a win 
+ok   for sale by the patio door 
+ok   bought 
+ok   and out to the patio 
+ok   alone, there is only the moose 
+ok   a game with no signal 
+ok   bags that lie on the board can be seen there 
+ok   a tap throws nothing, and says how 
+ok   stopping before letting go throws nothing 
+ok   a swipe throws {"by":"me","side":0,"x":0,"y":0.848,"was":[],"bags":[{"s":0,"x":0,"y":1.16,"w":3}],"round":1}
+ok   straight up lands near the middle 0, 0.848
+ok   a second swipe has to wait 
+ok   the moose throws back 
+ok   leaning right goes right 0.534
+ok   the game is kept after a restart 
+ok   and goes on 
+ok   sideways: the buttons and the score are clear of each other 
+ok   a swipe works sideways too 
+ok   and lands in the same place as upright 0.848 and 0.848
+ok   beating the moose You win, 22 to 0!
+ok   counts once 
+ok   back in the room 
+ok   on the leaderboard 
+ok   back in the truck 
+ok   sharing keeps the boards and the win 
+ok   the others hear about it 
+ok   joined, and it begins on both phones 
+ok   a full game on two phones 16 throws, [16,[24,0],[],{"side":0}]
+ok   only one of them could throw at a time 
+ok   both phones and the watcher always had the same bags and score 
+ok   each phone says who won 
+ok   one win, in the right column 
+ok   and a line in the log 
+ok   the moose plays in a shared game 
+ok   and answers 
+ok   the others can only watch 
+ok   ending it early 
+ok   someone is gone: the place is held Dave stepped away. Holding the place for 60 s.
+ok   after a minute there is a choice 
+ok   the moose stands in 
+ok   coming back later is fine 
+ok   no signal: says so, and nothing can be thrown 

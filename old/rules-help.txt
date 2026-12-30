@@ -1,0 +1,12 @@
+ok   found the buttons, screens and lists to check 104
+ok   every button, screen, switch and load type is on the features page (help.js) 
+ok   and it names nothing that is gone 
+ok   every feature says whether it has a lesson 
+ok   every picture is there 
+ok   its numbers are right 
+ok   locked weird stuff stays secret 
+ok   no em dashes 
+ok   the new files work with no signal 
+ok   the version went up with the changes 35 to 35
+ok   Normal is the old level, and Max is double 
+ok   the guard leaves normal sound alone and never clips 

@@ -1,0 +1,130 @@
+ok   found the buttons, screens and lists to check 104
+ok   every button, screen, switch and load type is on the features page (help.js) 
+ok   and it names nothing that is gone 
+ok   every feature says whether it has a lesson 
+ok   every picture is there 
+ok   its numbers are right 
+ok   locked weird stuff stays secret 
+ok   no em dashes 
+ok   the new files work with no signal 
+ok   the version went up with the changes 35 to 35
+ok   Normal is the old level, and Max is double 
+ok   the guard leaves normal sound alone and never clips 
+ok   the home screen shows the version Version 35, December 30, 2026You have the latest.
+ok   a new driver is offered the lesson 
+ok   and can say no 
+ok   the first lesson starts 
+ok   the card does not cover any driving control 
+ok   gas 
+ok   steering 
+ok   brake 
+ok   the switch for spoken directions can be seen under the card 
+ok   spoken directions 
+ok   the arrow leads to the marker 
+ok   cruise 
+ok   blinkers 
+ok   camera 
+ok   horn 
+ok   the lights can be seen under the card 
+ok   a sunset 
+ok   Rainy night can be seen under the card 
+ok   a rainy night, and the lesson ends 
+ok   practice leaves your own light alone 
+ok   reverse 
+ok   toward the bay 
+ok   a robot thumb can dock it [{"name":"Perfect dock","bonus":250},null]
+ok   practice pays nothing 
+ok   backed up to the trailer 
+ok   hitched, and the load shows 
+ok   looked at the load 
+ok   the load card 
+ok   pulled ahead 
+ok   only the button being taught shows 
+ok   unhitched 
+ok   map 
+ok   the kinds are clear of the lesson card 
+ok   nearest gas station 
+ok   board 
+ok   the first load is not hidden by the card 
+ok   a load is held 
+ok   at the pumps 
+ok   truck stop 
+ok   fuel, repairs and food 
+ok   practice pause has no real game buttons 
+ok   nap 
+ok   parked at the headquarters 
+ok   inside 
+ok   looked around 
+ok   bought the coffee maker 
+ok   a cup 
+ok   bought cornhole 
+ok   a practice game 
+ok   the card is clear of the score 
+ok   a throw, and the last lesson ends 
+ok   stopped in the yellow box 
+ok   in the garage 
+ok   turned the truck 
+ok   looked at one 
+ok   bought it with practice money 
+ok   tried on flames 
+ok   and kept them 
+ok   and out again 
+ok   put a decal on 
+ok   moved it 
+ok   changed the trailer 
+ok   saved the look 
+ok   and out 
+ok   the card is clear of the arrows 
+ok   the up arrow turned green 
+ok   2nd gear 
+ok   gear 3 
+ok   gear 4 
+ok   up to 4th 
+ok   down a gear on the brakes 
+ok   stopped, back in 1st 
+ok   reverse 
+ok   and forward again 
+ok   the radio opens 
+ok   the lesson card is clear of the list 
+ok   recording 
+ok   and of the strip 
+ok   you hear yourself 
+ok   then the soundboard 
+ok   it opens 
+ok   the lesson card is clear of it 
+ok   your clip plays 
+ok   and the lesson ends 
+ok   no lesson after the last 
+ok   the lesson card is clear of the garage at 852 by 393 
+ok   the lesson card is clear of the garage at 667 by 375 
+ok   and of the choices 
+ok   all of the pad fits 
+ok   the real game is right where it was [777,1234,{"traffic":true,"weather":false,"parked":false},{"help":1,"start":1}]
+ok   settings changed in practice are kept 
+ok   all ten are checked off 
+ok   every step of first can be skipped 
+ok   every step of dock can be skipped 
+ok   every step of hitch can be skipped 
+ok   every step of loads can be skipped 
+ok   every step of needs can be skipped 
+ok   every step of hq can be skipped 
+ok   every step of garage can be skipped 
+ok   every step of design can be skipped 
+ok   every step of shift can be skipped 
+ok   every step of cb can be skipped 
+ok   leaving goes back to the real game 
+ok   closing the game in a lesson loses nothing 
+ok   the features page lists them all 
+ok   pictures load 
+ok   Show me how opens the lesson 
+ok   and leaving goes home 
+ok   Max is double and Quiet a quarter of Normal 0.320,0.640,0.080
+ok   a tap on the pause screen plays a rev 
+ok   kept for every game 
+ok   an update shows and can be tapped 
+ok   sideways: the lesson starts for a new shared game 
+ok   sideways: the card is clear of the controls {"x":238.5625,"y":66,"width":374.875,"height":115,"top":66,"right":613.4375,"bottom":181,"left":238.5625}
+ok   and it reconnects after 
+ok   the crew screen shows the version Dave (you), online0 loads, 0 perfect, $0, 0.0 mi. Drives a Tamarack Original. Version 35, up to date
+ok   the server keeps it 
+ok   and who needs the update 

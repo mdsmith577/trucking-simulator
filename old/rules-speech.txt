@@ -1,0 +1,22 @@
+ok   every turn of 72 trips is called right before it 123 turns, 
+ok   and never twice 
+ok   each trip starts with where it goes 
+ok   some are called well ahead too 52 of 123
+ok   not too chatty 3.3 lines a trip
+ok   no trucker lines without the luck 
+ok   a trucker line never comes right before a turn 
+ok   it waits until the truck rolls 
+ok   two turns close together come in one line 
+ok   and the second is called again right before it 
+ok   a line cut off by the CB is said again 
+ok   a second turn on the same road 
+ok   a missed turn 
+ok   facing the wrong way, once 
+ok   nothing in a yard 
+ok   names are read out in full 
+ok   no short forms are left 
+ok   distances 
+ok   each trucker line gets a turn before one comes back 
+ok   about 1 in 4 
+ok   no em dashes 
+ok   the voice he picked 

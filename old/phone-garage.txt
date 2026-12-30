@@ -1,0 +1,212 @@
+ok   five to buy, from $30,000 to $60,000 
+ok   no real makes in the names 
+ok   differences stay small 
+ok   the first truck has the numbers it always had, also with no type saved 
+ok   an unknown type drives like the first 
+ok   tanks 51.0,66.7,55.6
+ok   wear 
+ok   food and naps last longer in the Big Nap 
+ok   but not after getting out of it 
+ok   nothing is bought with a short bank 
+ok   half a tank left 
+ok   bought, and driving it 
+ok   it burns its own fuel 90.00313800510136
+ok   back in the first truck, as it was left 
+ok   the other kept its tank 
+ok   a teammate can take it 
+ok   then nobody else can take or sell it 
+ok   unless that driver is gone with no load 
+ok   paint goes with the truck 
+ok   from one bought truck straight to another 
+ok   sold for half, and back in the first truck 
+ok   the first truck cannot be sold, and odd orders do nothing 
+ok   the garage holds eight 
+ok   one driver, one truck 
+ok   ids are never used twice 
+ok   a driver who quits leaves the trucks 
+ok   a solo garage is checked before the server takes it {"parts":[],"trailer":null,"art":{},"drawn":0,"designs":[],"saved":0,"fleet":[{"id":"k2","type":"long","paint":"#26292e","look":null,"name":"Pete","fuel":5,"shape":100,"by":"d1"},{"id":"k9","type":"flat","paint":"#c8322b","look":null,"name":"Flatliner","fuel":0,"shape":0,"by":null}],"bought":9}
+ok   nothing to bring 
+ok   nothing to bring 
+ok   nothing to bring 
+ok   tamarack: fits its solid part and clears the trailer 1.58 wide, 6.28 ahead, 4.60 high, 1.99 from the pin
+ok   tamarack: cheap to draw 324 triangles
+ok   tamarack: normals point out 
+ok   tamarack: front wheels under it 
+ok   stubby: fits its solid part and clears the trailer 1.55 wide, 6.27 ahead, 4.20 high, 2.32 from the pin
+ok   stubby: cheap to draw 1094 triangles
+ok   stubby: normals point out 
+ok   stubby: front wheels under it 
+ok   flat: fits its solid part and clears the trailer 1.55 wide, 6.34 ahead, 4.50 high, 1.86 from the pin
+ok   flat: cheap to draw 1056 triangles
+ok   flat: normals point out 
+ok   flat: front wheels under it 
+ok   slope: fits its solid part and clears the trailer 1.55 wide, 6.30 ahead, 4.01 high, 2.21 from the pin
+ok   slope: cheap to draw 446 triangles
+ok   slope: normals point out 
+ok   slope: front wheels under it 
+ok   sleeper: fits its solid part and clears the trailer 1.55 wide, 6.33 ahead, 4.20 high, 2.19 from the pin
+ok   sleeper: cheap to draw 502 triangles
+ok   sleeper: normals point out 
+ok   sleeper: front wheels under it 
+ok   long: fits its solid part and clears the trailer 1.55 wide, 6.28 ahead, 4.70 high, 2.03 from the pin
+ok   long: cheap to draw 1264 triangles
+ok   long: normals point out 
+ok   long: front wheels under it 
+ok   every kind has parts, from $1,000 to $5,000 
+ok   no real makes in the parts 
+ok   a look is checked 
+ok   no part with a short bank 
+ok   a part is bought and goes on, with its color 
+ok   never paid twice 
+ok   a teammate puts it on for free 
+ok   not one the company does not have, or in the wrong place 
+ok   a color can be changed, and only to a known one 
+ok   taken off again 
+ok   a new truck comes plain 
+ok   every truck keeps its own look 
+ok   and it goes with whoever drives it 
+ok   parts stay after a sale 
+ok   odd orders do nothing 
+ok   a solo garage brings its parts, checked 
+ok   one from before parts has none 
+ok   tamarack: every part fits 1.61 wide, 6.47 ahead, 4.95 high, 1.96 from the pin
+ok   tamarack: painted right and still cheap to draw 1228 triangles, 6 draws
+ok   tamarack: every part shows 
+ok   stubby: every part fits 1.55 wide, 6.47 ahead, 4.82 high, 2.32 from the pin
+ok   stubby: painted right and still cheap to draw 2090 triangles, 6 draws
+ok   stubby: every part shows 
+ok   flat: every part fits 1.55 wide, 6.58 ahead, 4.95 high, 1.86 from the pin
+ok   flat: painted right and still cheap to draw 1876 triangles, 5 draws
+ok   flat: every part shows 
+ok   slope: every part fits 1.55 wide, 6.47 ahead, 4.91 high, 1.92 from the pin
+ok   slope: painted right and still cheap to draw 1266 triangles, 6 draws
+ok   slope: every part shows 
+ok   sleeper: every part fits 1.55 wide, 6.49 ahead, 4.91 high, 1.92 from the pin
+ok   sleeper: painted right and still cheap to draw 1298 triangles, 5 draws
+ok   sleeper: every part shows 
+ok   long: every part fits 1.69 wide, 6.47 ahead, 4.95 high, 2.03 from the pin
+ok   long: painted right and still cheap to draw 2260 triangles, 6 draws
+ok   long: every part shows 
+ok   two trucks with the same look share one shape 
+ok   every wheel is made 
+ok   a decal is checked {"k":"word","v":"Hi there, big ol","p":"side","x":3,"y":-1.7,"s":0.8,"r":270,"c":"#f6f3ea","f":"bold"}
+ok   odd ones are dropped 
+ok   twelve at most 
+ok   every picture and shape is allowed and has a name 
+ok   checking twice changes nothing 
+ok   a drawing is kept as drawn 
+ok   odd drawings are refused 
+ok   the way trailers come is no design 
+ok   decals cost nothing 
+ok   and stay when a part changes 
+ok   the door name can be hidden 
+ok   one trailer design for all 
+ok   a drawing gets its own id 
+ok   twelve drawings at most 
+ok   a look is saved 
+ok   and goes on another kind of truck, paint and all 
+ok   changing the truck leaves the saved one alone 
+ok   deleted, and the truck keeps its look 
+ok   twelve designs at most, and ids are not used twice 
+ok   odd orders do nothing 
+ok   a solo game brings its designs, checked 
+ok   tamarack: docks everywhere, hitches everywhere, fuels up, and pulls up to the garage with and without a trailer 21 of 21, 27 of 27, 8 of 8, true,true,true,true
+ok   stubby: docks everywhere, hitches everywhere, fuels up, and pulls up to the garage with and without a trailer 21 of 21, 27 of 27, 8 of 8, true,true,true,true
+ok   flat: docks everywhere, hitches everywhere, fuels up, and pulls up to the garage with and without a trailer 21 of 21, 27 of 27, 8 of 8, true,true,true,true
+ok   slope: docks everywhere, hitches everywhere, fuels up, and pulls up to the garage with and without a trailer 21 of 21, 27 of 27, 8 of 8, true,true,true,true
+ok   sleeper: docks everywhere, hitches everywhere, fuels up, and pulls up to the garage with and without a trailer 21 of 21, 27 of 27, 8 of 8, true,true,true,true
+ok   long: docks everywhere, hitches everywhere, fuels up, and pulls up to the garage with and without a trailer 21 of 21, 27 of 27, 8 of 8, true,true,true,true
+ok   the Stubby gets going faster, with the same top speed 8.3 s and 9.2 s to 40
+ok   the Longhorn is 5 mph faster as just the cab 100 and 95 mph
+ok   with a trailer nobody is faster 
+ok   stopped in the box, the door opens 
+ok   and a tap pulls in, with the load still on 
+ok   time and the load wait 
+ok   it shows the truck you came in 
+ok   dragging turns it 
+ok   stubby can be seen before paying 
+ok   flat can be seen before paying 
+ok   slope can be seen before paying 
+ok   sleeper can be seen before paying 
+ok   long can be seen before paying 
+ok   and tried in another color 
+ok   and from the seat 
+ok   nothing covers anything, upright 
+ok   on a small phone 
+ok   and that one sideways 
+ok   and sideways 
+ok   bought 
+ok   the next one costs more than the bank has 
+ok   painted for free 
+ok   the Sound shop opens from here 
+ok   and comes back 
+ok   out on the road in it 
+ok   and it drives 
+ok   kept after a restart 
+ok   back in the first truck 
+ok   selling asks first 
+ok   and forgets when you look elsewhere 
+ok   the setup screen has the truck being driven 
+ok   sharing a solo game brings the trucks along [[{"id":"k1","type":"long","paint":"#1f5fa8","look":null,"name":"Longhorn","fuel":99.99,"shape":100,"by":"d1"}],{"paint":"#c8322b","look":null,"name":"Big Red","fuel":100,"shape":100}]
+ok   a teammate sees the truck and its color 
+ok   the road says who is in the garage Mike is in the garage
+ok   a truck bought live 
+ok   in the log 
+ok   both garages list both trucks 
+ok   the one a teammate drives is taken 
+ok   the other can be driven 
+ok   odd requests change nothing 
+ok   nothing is sold away from the garage 
+ok   a new name goes on the truck being driven 
+ok   left out by someone who is gone, it can be taken Mike left it out, so you can take it.
+ok   and drives 
+ok   its driver hears about it, back in their own truck A teammate took Banana while you were away. You are in your own truck.
+ok   sold, and the money is in the bank but is no delivery 
+ok   no signal: says so, and buys nothing 
+ok   but it still drives 
+ok   a third driver pulls in 
+ok   every kind can be tried on without paying 
+ok   back outside for the paint 
+ok   the turntable shows it 
+ok   parts: nothing covers anything at 375 by 667 
+ok   parts: nothing covers anything at 667 by 375 
+ok   parts: nothing covers anything at 852 by 393 
+ok   parts: nothing covers anything at 393 by 852 
+ok   bought live, and the bank pays 
+ok   a teammate sees the flames 
+ok   it drives out wearing them 
+ok   a teammate pulls in 
+ok   and wears the same part for free 
+ok   and takes it off 
+ok   odd requests change nothing 
+ok   no signal: it can be tried but not bought 
+ok   solo: bought 
+ok   and kept after a restart 
+ok   sharing brings the parts along 
+ok   the choices are there 
+ok   a decal goes on and shows live 
+ok   a drag moves it the same way, and not the truck {"k":"art","v":"skull","p":"side","x":0.1,"y":-0.62,"s":0.8,"r":0,"c":"#f6f3ea"}
+ok   two fingers make it bigger and turn it {"k":"art","v":"skull","p":"side","x":0.6,"y":-1.22,"s":1.29,"r":22,"c":"#f6f3ea"}
+ok   the buttons work too, and the server has it 
+ok   it moves to the hood 
+ok   design: nothing covers anything at 375 by 667 
+ok   design: nothing covers anything at 667 by 375 
+ok   design: nothing covers anything at 852 by 393 
+ok   design: nothing covers anything at 393 by 852 
+ok   words go on as typed 
+ok   and can be changed 
+ok   nothing to use yet 
+ok   a drawing runs out of ink before it is too long to send 
+ok   a drawing is kept and goes on 
+ok   a teammate gets the drawing 0.08,"s":1.2,"r":0,"c":"#f6f3ea"}],1,100
+ok   the trailer changes for everyone 
+ok   a look is saved for the company 
+ok   a teammate puts it on 
+ok   a drawing can be removed 
+ok   out on the road 
+ok   no signal: says so and changes nothing 
+ok   no old message in the Design tab 
+ok   solo: a saved design shows on the turntable at once 
+ok   solo: kept at once 
+ok   and after a restart 
+ok   sharing brings the designs along 

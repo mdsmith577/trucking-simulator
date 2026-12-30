@@ -1,0 +1,35 @@
+ok   72 trips on the right road never say New route 
+ok   the sign names the same turn as the directions 
+ok   the line on the map goes all the way 
+ok   driving past a turn says it once home > market 1, market > timber 1, timber > market no turn, farm > plant 1, market > farm 1, mill > market 1
+ok   feet when close, miles when far 700 ft 50 ft 0.2 mi 1.0 mi
+ok   a turn soon after the first gets a Then 
+ok   no turns left: the place itself 
+ok   facing the wrong way 
+ok   the bar fills on the way to the turn 
+ok   every arrow stays in its box and points the right way 
+ok   free driving: no sign and no line 
+ok   the next turn, in feet 700 ftPark AveTo 5th St, your spotThenPark AveNew route
+ok   with an arrow that bends 
+ok   and the one right after it 
+ok   how far in all 1.5 mi to go
+ok   the way is blue on the small map, and ahead is up {"n":3037,"up":1}
+ok   facing the other way turns the map {"n":871,"up":0}
+ok   nothing new yet 
+ok   a missed turn says New route 
+ok   for a few seconds 
+ok   the full map shows the way too 
+ok   nothing covers the sign at 852 by 393 
+ok   and the recording strip has room 
+ok   nothing covers the sign at 956 by 440 
+ok   and the recording strip has room 
+ok   nothing covers the sign at 667 by 375 
+ok   and the recording strip has room 
+ok   nothing covers the sign at 393 by 852 
+ok   and the recording strip has room 
+ok   nothing covers the sign at 440 by 956 
+ok   and the recording strip has room 
+ok   nothing covers the sign at 375 by 667 
+ok   and the recording strip has room 
+ok   a delivery is named under the turn To Main Street Market
+ok   in the yard it is about the bay Back into the green bay

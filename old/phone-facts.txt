@@ -1,0 +1,48 @@
+ok   every cargo has a line (52) 
+ok   and no line is left over 
+ok   a joke is never called a fact 
+ok   short enough to read at a glance 
+ok   no em dashes 
+ok   the parts add up to the pay, for every kind of load 
+ok   the end fits the load 
+ok   corn counts both legs until it is full 
+ok   and it is Here in the yard 
+ok   no load, no button 
+ok   clear of every control at 852 by 393 
+ok   clear of every control at 852 by 393, manual 
+ok   clear of every control at 932 by 430 
+ok   clear of every control at 932 by 430, manual 
+ok   clear of every control at 844 by 390 
+ok   clear of every control at 844 by 390, manual 
+ok   clear of every control at 393 by 852 
+ok   clear of every control at 393 by 852, manual 
+ok   clear of every control at 430 by 932 
+ok   clear of every control at 430 by 932, manual 
+ok   clear of every control at 375 by 812 
+ok   clear of every control at 375 by 812, manual 
+ok   clear of them with a notch at 852 by 393 
+ok   and the road ahead can be seen over it 0.45
+ok   a button at the bottom waits behind it 
+ok   and is back when it closes 
+ok   clear of them with a notch at 393 by 852 
+ok   and the road ahead can be seen over it 0.41
+ok   a button at the bottom waits behind it 
+ok   and is back when it closes 
+ok   a tap opens it on the move 
+ok   and says what the load is 
+ok   it keeps up while open 
+ok   the truck keeps driving 
+ok   it closes by itself 10.2 s
+ok   after about 8 seconds 
+ok   the button closes it too 
+ok   and so does a tap on the card 
+ok   the CB takes its place 
+ok   and the other way around 
+ok   pausing closes it 
+ok   I on a keyboard 
+ok   it opens with a thumb on Gas, and Gas stays down 
+ok   just the cab: gone 
+ok   the card for empty Empty trailer / $540 now / Pine Hollow Depot to Copper Ridge Mill / To go / 9.2 mi / Weight / 7 tons / Condition / 100% / $450 load, +$90 early / Back into the bay, then unhitch. / Trucker talk: Seven tons of nothing. It still wants a good parking spot.
+ok   the card for corn Corn / $4,644 now / Pine Hollow Depot to Baron Ethanol / To go / 13.9 mi / Weight / Empty / Condition / Not loaded / $3,870 load, +$774 early / Fill up at Homestead Farm Elevator first. / Fun fact: One bushel of corn makes almost 3 gallons of ethanol.
+ok   the card for blind Bottled water / $1,380 now / Pine Hollow Depot to Copper Ridge Mill / To go / 9.2 mi / Weight / 25 tons / Condition / 100% / $1,150 load, +$230 early / Stop in the yellow box, then back in. / Fun fact: Water is heavy stuff. One full pallet of bottles weighs about a ton.
+ok   the card for weird Disco balls / $1,152 now / Pine Hollow Depot to Copper Ridge Mill / To go / 9.2 mi / Weight / 38 tons / Condition / 100% / $960 load, +$192 early / Back into the bay. Keep the trailer. / Fun fact: Mirror balls were spinning in dance halls in the 1920s, 50 years before disco.

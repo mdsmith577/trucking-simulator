@@ -1,0 +1,42 @@
+ok   board mixes the load types 
+ok   hitched at the start, Unhitch offered when stopped 
+ok   no pay until the trailer is dropped 
+ok   unhitching delivers and pays $2810
+ok   the trailer stays in the bay 
+ok   next load waits on a trailer in the yard 
+ok   directions lead to it 0.8 miSweet cornPull in front of itThenNew route
+ok   cab lines itself up and Hitch appears 
+ok   hitched with the load on 
+ok   the empty trailer is taken in after you leave 
+ok   unhitch on the road keeps the load on the trailer 
+ok   Hitch is offered right away again 
+ok   drives away 
+ok   home screen says so 
+ok   all saved: cab, trailer and place 
+ok   list shows the load and where Sweet cornOn Tamarack Loop, 0.1 mi awayGoing to Pine Hollow Depot, $2,460Take me thereTow to a depot
+ok   tow moves it to a yard 
+ok   back on the road 
+ok   hitch after a tow 
+ok   an empty trailer is light 
+ok   drive off in just the cab 
+ok   any depot opens its board 
+ok   and its trailer waits there 
+ok   upright: buttons do not cover each other 
+ok   sideways too 
+ok   two trucks never share a bay 
+ok   B drops and is paid once 
+ok   A leaves a loaded trailer on the road 
+ok   B sees it, and A without it 
+ok   list says who started it 
+ok   B hitches it, with the damage it had 
+ok   A sees it leave 
+ok   restarting B keeps the load 
+ok   credit is split by miles, bank paid once 3341,2506,835,1,1,1
+ok   A is told 
+ok   B sees the split Load pay$2,810Early+$562Perfect dock bonus+$250Damage-$281Company bank$6,315Credit to Mike$2,506
+ok   one trailer goes to one driver false,true
+ok   no signal: unhitching waits, nothing lost 
+ok   no signal: a drop still delivers 
+ok   paid once when signal returns, cab still alone 
+ok   the trailer reached the server 
+ok   nonsense is ignored 

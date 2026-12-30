@@ -1,0 +1,68 @@
+ok   sideways: hidden at low speed 
+ok   sideways: shows above 15 mph 
+ok   sideways: one tap sets the speed {"cruise":24.541830405239256,"v":24.541830405239256,"hidden":false,"text":"Cruise55"}
+ok   sideways: covers no other control 
+ok   sideways: holds the speed 54.90 to 54.90 mph
+ok   sideways: steering keeps it on 
+ok   sideways: gas goes faster, then it settles back 59.0, back to 54.9
+ok   sideways: a second tap turns it off 
+ok   sideways: and the truck coasts 
+ok   sideways: sets again 
+ok   sideways: the brake turns it off 
+ok   sideways: a bump turns it off 
+ok   sideways: pausing turns it off 
+ok   sideways: reverse turns it off and hides it 
+ok   sideways: extra heavy holds too 44.7: 44.7 to 44.7
+ok   sideways: empty holds too 63.7: 63.7 to 63.7
+ok   sideways: cab alone holds too 89.3: 89.3 to 89.3
+ok   Pro Max sideways: hidden at low speed 
+ok   Pro Max sideways: shows above 15 mph 
+ok   Pro Max sideways: one tap sets the speed {"cruise":24.541830405239256,"v":24.541830405239256,"hidden":false,"text":"Cruise55"}
+ok   Pro Max sideways: covers no other control 
+ok   Pro Max sideways: holds the speed 54.90 to 54.90 mph
+ok   Pro Max sideways: steering keeps it on 
+ok   Pro Max sideways: gas goes faster, then it settles back 59.0, back to 54.9
+ok   Pro Max sideways: a second tap turns it off 
+ok   Pro Max sideways: and the truck coasts 
+ok   Pro Max sideways: sets again 
+ok   Pro Max sideways: the brake turns it off 
+ok   Pro Max sideways: a bump turns it off 
+ok   Pro Max sideways: pausing turns it off 
+ok   Pro Max sideways: reverse turns it off and hides it 
+ok   Pro Max sideways: extra heavy holds too 44.7: 44.7 to 44.7
+ok   Pro Max sideways: empty holds too 63.7: 63.7 to 63.7
+ok   Pro Max sideways: cab alone holds too 89.3: 89.3 to 89.3
+ok   upright: hidden at low speed 
+ok   upright: shows above 15 mph 
+ok   upright: one tap sets the speed {"cruise":24.541830405239256,"v":24.541830405239256,"hidden":false,"text":"Cruise55"}
+ok   upright: covers no other control 
+ok   upright: holds the speed 54.90 to 54.90 mph
+ok   upright: steering keeps it on 
+ok   upright: gas goes faster, then it settles back 59.0, back to 54.9
+ok   upright: a second tap turns it off 
+ok   upright: and the truck coasts 
+ok   upright: sets again 
+ok   upright: the brake turns it off 
+ok   upright: a bump turns it off 
+ok   upright: pausing turns it off 
+ok   upright: reverse turns it off and hides it 
+ok   upright: extra heavy holds too 44.7: 44.7 to 44.7
+ok   upright: empty holds too 63.7: 63.7 to 63.7
+ok   upright: cab alone holds too 89.3: 89.3 to 89.3
+ok   small upright: hidden at low speed 
+ok   small upright: shows above 15 mph 
+ok   small upright: one tap sets the speed {"cruise":24.541830405239256,"v":24.541830405239256,"hidden":false,"text":"Cruise55"}
+ok   small upright: covers no other control 
+ok   small upright: holds the speed 54.90 to 54.90 mph
+ok   small upright: steering keeps it on 
+ok   small upright: gas goes faster, then it settles back 59.0, back to 54.9
+ok   small upright: a second tap turns it off 
+ok   small upright: and the truck coasts 
+ok   small upright: sets again 
+ok   small upright: the brake turns it off 
+ok   small upright: a bump turns it off 
+ok   small upright: pausing turns it off 
+ok   small upright: reverse turns it off and hides it 
+ok   small upright: extra heavy holds too 44.7: 44.7 to 44.7
+ok   small upright: empty holds too 63.7: 63.7 to 63.7
+ok   small upright: cab alone holds too 89.3: 89.3 to 89.3

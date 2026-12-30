@@ -1,0 +1,59 @@
+ok   starts full and fixed 
+ok   set only once 
+ok   half a tank after 30 miles 
+ok   a fill from empty is $2,400 
+ok   part of a tank 
+ok   never over full 
+ok   runs dry, never below zero 
+ok   buys what the bank holds 
+ok   nothing with an empty bank 
+ok   no rescue while it still runs 
+ok   no rescue without the money 
+ok   broken by crashes 
+ok   rescue: a quarter tank and a basic fix 
+ok   a hard crash costs more than a tap 
+ok   no rent before 8 the next morning 
+ok   rent at 8 
+ok   once a day 
+ok   never below zero 
+ok   the first look at an old game is free 
+ok   costs are about a third of pay 33%
+ok   limps at about 20 mph, with a trailer or without 20,20
+ok   Loose Lug Truck Stop: in and out, both lanes, both ways 24 of 24
+ok   directions lead here 
+ok   Elm City Fuel: in and out, both lanes, both ways 24 of 24
+ok   directions lead here 
+ok   River Rat Fuel: in and out, both lanes, both ways 24 of 24
+ok   directions lead here 
+ok   Moose Juice Fuel: in and out, both lanes, both ways 24 of 24
+ok   directions lead here 
+ok   new game: full tank 
+ok   low fuel warning 
+ok   pause shows the nearest truck stop 
+ok   and leads there Directions to Moose Juice Fuel
+ok   arrives 
+ok   button at the pumps 
+ok   no unhitching in the lane 
+ok   adds a quarter for $600 
+ok   fills up 3000
+ok   spends no more than the bank holds 
+ok   back to driving 
+ok   fuel and wear survive a restart 
+ok   out of fuel limps 
+ok   rescue button 
+ok   too broke for one: told to limp 
+ok   rescued for $1,200 
+ok   rent in the morning, never below zero 
+ok   only once 
+ok   a solo truck keeps its fuel when shared 25.001035840066294
+ok   a new driver has a full tank of their own 
+ok   bought through the server 
+ok   the other phone sees the bank and the log 
+ok   and keeps its own tank 
+ok   odd requests cost nothing 
+ok   a wreck limps 
+ok   rescued through the server 
+ok   no signal: says so, buttons wait 
+ok   no rent while nobody drives 
+ok   rent is taken once, and stops at zero [{"t":"rent","due":1000,"cost":700}]
+ok   wear is kept by the server 

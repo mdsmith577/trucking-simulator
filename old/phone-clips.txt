@@ -1,0 +1,60 @@
+ok   a new board is empty 
+ok   saved 
+ok   once, with a name that fits {"id":"k1","name":"Nice  one that i","secs":1}
+ok   only its driver is told 
+ok   everyone who is on hears it, the sender too 
+ok   one at a time 
+ok   a teammate can fetch it, and keep it 
+ok   nobody else can 
+ok   a teammate cannot change or use it 
+ok   renamed 
+ok   nothing waits for someone who was away 
+ok   12 at most 
+ok   a teammate has their own 12 
+ok   refused: too big, too small, not sound, not a driver 
+ok   deleted, with its sound 
+ok   still there after coming back 
+ok   a driver who quits takes their clips along 
+ok   an empty board says what to do 
+ok   no editing while moving 
+ok   stopped, it opens 
+ok   recording 
+ok   the button says Done 
+ok   then it asks for a name 
+ok   a name is needed 
+ok   it can be heard first 
+ok   no signal keeps it on the screen 
+ok   saved 
+ok   and nobody heard it 
+ok   a tap while driving plays it for both 
+ok   with a name 
+FAIL not two at once 
+ok   and again 
+ok   downloaded only once 1
+ok   voice messages off means no clips 
+ok   and none to send 
+ok   it is not played later 
+ok   a message is remembered on both phones 
+ok   the one just heard is saved 
+ok   on their own board only 
+ok   and the one just sent 
+ok   renamed 
+ok   heard on this phone only 
+ok   Delete asks once more 
+ok   and deletes 
+ok   leaving drops a recording 
+ok   12 buttons fit at 393 by 852 
+ok   and leave the wheel and pedals free 
+ok   12 buttons fit at 375 by 667 
+ok   and leave the wheel and pedals free 
+ok   12 buttons fit at 440 by 956 
+ok   and leave the wheel and pedals free 
+ok   12 buttons fit at 852 by 393 
+ok   and leave the wheel and pedals free 
+ok   12 buttons fit at 667 by 375 
+ok   and leave the wheel and pedals free 
+ok   12 buttons fit at 956 by 440 
+ok   and leave the wheel and pedals free 
+ok   Back shows the quick messages 
+ok   a full board cannot take more 
+ok   the board is there after reopening 

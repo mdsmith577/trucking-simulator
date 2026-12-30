@@ -1,0 +1,55 @@
+ok   opens on All, as before 
+ok   all four gas stations, nearest first [["Elm City Fuel","2.2 mi","US 6"],["Loose Lug Truck Stop","3.3 mi","I-80 Exit 56"],["Moose Juice Fuel","7.2 mi","Tamarack Loop"],["River Rat Fuel","11.5 mi","Hennepin"]]
+ok   the first is the one the pause screen picks 
+ok   by road from 200 places 
+ok   nothing overlaps upright 
+ok   every row can be tapped 
+ok   a tap shows it on the map 
+ok   back to the list 
+ok   a hidden depot is not picked as one 
+ok   seven depots 
+ok   a shown depot is 
+ok   the last row works 
+ok   corn places [["Homestead Farm Elevator","1.8 mi","Fills corn trailers"],["Baron Ethanol","11.7 mi","Buys the corn"]]
+ok   headquarters 
+ok   says so when there are none 
+ok   no teammates in a solo game 
+ok   All again 
+ok   Go here leads there Loose Lug Truck Stop
+ok   opens on All again 
+ok   parked trailers, without empties in a yard [["Empty trailer","0.6 mi","On Church St"],["Pine lumber","3.2 mi","On US 6"]]
+ok   Go and hitch it 
+ok   the next pickup is marked 
+ok   and stays with another kind picked 
+ok   375 by 667, pump: clear 
+ok   375 by 667, depot: clear 
+ok   375 by 667, hq: clear 
+ok   375 by 667: the place is in view 
+ok   393 by 852, pump: clear 
+ok   393 by 852, depot: clear 
+ok   393 by 852, hq: clear 
+ok   393 by 852: the place is in view 
+ok   440 by 956, pump: clear 
+ok   440 by 956, depot: clear 
+ok   440 by 956, hq: clear 
+ok   440 by 956: the place is in view 
+ok   667 by 375, pump: clear 
+ok   667 by 375, depot: clear 
+ok   667 by 375, hq: clear 
+ok   667 by 375: the place is in view 
+ok   667 by 375: buttons are 50 down 
+ok   852 by 393, pump: clear 
+ok   852 by 393, depot: clear 
+ok   852 by 393, hq: clear 
+ok   852 by 393: the place is in view 
+ok   852 by 393: buttons are 50 down 
+ok   956 by 440, pump: clear 
+ok   956 by 440, depot: clear 
+ok   956 by 440, hq: clear 
+ok   956 by 440: the place is in view 
+ok   956 by 440: buttons are 50 down 
+ok   no jump at the edge of the map 
+ok   a teammate is on the list [["Dave","0.5 mi","On US 6"]]
+ok   and it follows them 
+ok   directions to them 
+ok   gone when they leave 

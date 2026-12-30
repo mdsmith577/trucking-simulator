@@ -1,0 +1,38 @@
+ok   thunder every minute or two 38 in an hour
+ok   4 to 8 seconds after its glow 
+ok   the glow swells slowly and never flashes 0.028 a frame, up to 1.00
+ok   none without rain at night 
+ok   rain at night is blue, and by day still gray 
+ok   and it changes slowly 0.0025
+ok   rain on the roof is softer than rain outside 
+ok   its loop has no click 
+ok   thunder rolls and never cracks 
+ok   Rainy night stays at night 
+ok   a clear day has none of it 
+ok   Rainy night, with weather off: lamps, windows and rain show {"wet":1,"streaks":28,"halos":21,"glass":true,"drops":true,"hold":1,"bite":1,"badge":true,"rough":0,"wx":0}
+ok   and the road is as dry as before 
+ok   rain is heard 
+ok   on the roof in the cab 
+ok   the cab is warm, with drops and wipers 
+ok   the switch turns the cab light off 
+ok   and on again 
+ok   warm in the long 
+ok   warm in the slope 
+ok   warm in the flat 
+ok   warm in the stubby 
+ok   warm in the sleeper 
+ok   warm in the tamarack 
+ok   the clouds glow 
+ok   and it passes 
+ok   a dry night: warm cab, dry road 
+ok   no cab light by day 
+ok   rain by day has no reflections 
+ok   real rain at night has them, and is slick 
+ok   real snow wins over the mood 
+ok   so does fog 
+ok   a teammate stays dry and in daylight 
+ok   and their lights shine on your road 
+ok   Sound off silences the rain 
+ok   both are kept 
+ok   the home screen has the rain too 
+ok   and the game 

@@ -1,0 +1,52 @@
+ok   iPhone 16: half slide is half turn {"on":true,"v":0.5}
+ok   iPhone 16: eases off right away after sliding too far {"on":true,"v":0.5}
+ok   iPhone 16: lifting centers the wheel {"on":false,"v":0}
+ok   iPhone 16: (setup) wheel is left turned {"on":true,"v":1}
+ok   iPhone 16: any next touch frees a stuck wheel {"on":false,"v":0}
+ok   iPhone 16: a new thumb takes over a stuck wheel {"on":true,"v":-0.5}
+ok   iPhone 16: steer and gas together 0.5
+ok   iPhone 16: lifting the steering thumb keeps the gas on true,false
+ok   iPhone 16: gas lets go 
+ok   iPhone 16: gas first, then steer, with both thumbs drifting true,0.5
+ok   iPhone 16: dropped fingers that are still down are picked up again true,0.5
+ok   iPhone 16: a stray second touch on the steering side does not lose the first -0.5,true,0.5
+ok   iPhone 16: a thumb just off a pedal still presses it true,true,true,true,true
+ok   iPhone 16: controls stay clear of the swipe-up strip 42,42,42,42
+ok   iPhone 16: long press blocked everywhere {"blocked":[]}
+ok   iPhone 16: gear shifts once per tap 
+ok   iPhone 16: pause button works 
+ok   iPhone 16: Pause is clear of the top edge 90
+ok   iPhone 16: pauses sideways with the gas held 
+ok   iPhone 16: stays paused sideways 
+ok   iPhone 16: pauses upright with the gas held 
+ok   iPhone 16: stays paused upright 
+ok   iPhone 16: one tap changes the camera once top
+ok   iPhone 16: steady 59.5 Hz, biggest jump of the truck on screen 0.00 px over 123 m
+ok   iPhone 16: steady 120 Hz, biggest jump of the truck on screen 0.01 px over 60 m
+ok   iPhone 16: drops 60 Hz, biggest jump of the truck on screen 0.00 px over 122 m
+ok   iPhone 16 Pro Max: half slide is half turn {"on":true,"v":0.5}
+ok   iPhone 16 Pro Max: eases off right away after sliding too far {"on":true,"v":0.5}
+ok   iPhone 16 Pro Max: lifting centers the wheel {"on":false,"v":0}
+ok   iPhone 16 Pro Max: (setup) wheel is left turned {"on":true,"v":1}
+ok   iPhone 16 Pro Max: any next touch frees a stuck wheel {"on":false,"v":0}
+ok   iPhone 16 Pro Max: a new thumb takes over a stuck wheel {"on":true,"v":-0.5}
+ok   iPhone 16 Pro Max: steer and gas together 0.5
+ok   iPhone 16 Pro Max: lifting the steering thumb keeps the gas on true,false
+ok   iPhone 16 Pro Max: gas lets go 
+ok   iPhone 16 Pro Max: gas first, then steer, with both thumbs drifting true,0.5
+ok   iPhone 16 Pro Max: dropped fingers that are still down are picked up again true,0.5
+ok   iPhone 16 Pro Max: a stray second touch on the steering side does not lose the first -0.5,true,0.5
+ok   iPhone 16 Pro Max: a thumb just off a pedal still presses it true,true,true,true,true
+ok   iPhone 16 Pro Max: controls stay clear of the swipe-up strip 42,42,42,42
+ok   iPhone 16 Pro Max: long press blocked everywhere {"blocked":[]}
+ok   iPhone 16 Pro Max: gear shifts once per tap 
+ok   iPhone 16 Pro Max: pause button works 
+ok   iPhone 16 Pro Max: Pause is clear of the top edge 90
+ok   iPhone 16 Pro Max: pauses sideways with the gas held 
+ok   iPhone 16 Pro Max: stays paused sideways 
+ok   iPhone 16 Pro Max: pauses upright with the gas held 
+ok   iPhone 16 Pro Max: stays paused upright 
+ok   iPhone 16 Pro Max: one tap changes the camera once top
+ok   iPhone 16 Pro Max: steady 59.5 Hz, biggest jump of the truck on screen 0.00 px over 123 m
+ok   iPhone 16 Pro Max: steady 120 Hz, biggest jump of the truck on screen 0.01 px over 60 m
+ok   iPhone 16 Pro Max: drops 60 Hz, biggest jump of the truck on screen 0.00 px over 122 m

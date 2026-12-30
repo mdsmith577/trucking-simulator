@@ -1,0 +1,30 @@
+ok   farm from the one side 3 of 3
+ok   farm from the other side 3 of 3
+ok   plant from the one side 3 of 3
+ok   plant from the other side 3 of 3
+ok   corn pays by the whole trip $3270, 5300 m
+ok   first the elevator, then the plant 
+ok   farm board has only corn 
+ok   plant board has only corn 
+ok   a grain trailer is hitched, empty and light 
+ok   directions to the elevator 1.5 miUS 6To Homestead Farm Elevator, to fill upThenNew route
+ok   told how far to roll Roll ahead 51 ft
+ok   told when too far 
+ok   filling 
+ok   rolling away pauses it 
+ok   a half full trailer survives a restart 
+ok   fills facing the other way too 
+ok   full and heavy, on to the plant 
+ok   dumping 
+ok   pays when empty 
+ok   the plant has more corn to haul 
+ok   a grain trailer can be parked and hitched again 
+ok   a normal load swaps back to the box trailer 
+ok   teammate sees a grain trailer 
+ok   server hears it is full 
+ok   parked full of corn 
+ok   Dave hitches it, still full 
+ok   dumped and paid once, credit split 
+ok   fills with no signal 
+ok   and is paid when it returns 6300
+ok   corn at the elevator can be held 

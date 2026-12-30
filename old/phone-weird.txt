@@ -1,0 +1,40 @@
+ok   twelve, three of each kind 
+ok   about 1 in 8 a delivery 0.127
+ok   race wins help, up to 1 in 4 
+ok   weekly goals give one each 
+ok   nothing without a delivery 
+ok   never the same one twice, and all can be won 
+ok   with none left it stays owed 
+ok   only real, unlocked ones can be on 
+ok   the rocket goes well past the normal top speed 65,98
+ok   and does nothing with the brake on or in reverse 
+ok   moon gravity brakes are weaker 
+ok   odd physics is off at every dock and pump 
+ok   pause: the switch and the list 
+ok   all locked at first, names kept secret 
+ok   a weekly prize is handed out with a pop-up Weekly prize: Giant moose!
+ok   a lucky delivery unlocks one, with a pop-up You unlocked Googly eyes!
+ok   each one turns on 
+ok   and off 
+ok   no boost at the depot 
+ok   boost button on the road 
+ok   covers no other control 
+ok   boosts past 70 mph 
+ok   then waits 
+ok   no boost while waiting 
+ok   hops on the moon 
+ok   bubbles and confetti 
+ok   the horn yodels 
+ok   moose, UFO and cows are out 
+ok   no broken shapes 0
+ok   one switch turns it all off 
+ok   the switch is for every game 
+ok   choices survive a restart 
+ok   sharing keeps the unlocks and what is on 
+ok   the other phone sees his truck dressed up 
+ok   and his cows 
+ok   and his flames 
+ok   off on this phone: his truck looks normal 
+ok   and he still has his 
+ok   odd requests are cleaned up 
+ok   still in the company after a restart 

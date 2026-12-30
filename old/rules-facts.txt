@@ -1,0 +1,9 @@
+ok   every cargo has a line (52) 
+ok   and no line is left over 
+ok   a joke is never called a fact 
+ok   short enough to read at a glance 
+ok   no em dashes 
+ok   the parts add up to the pay, for every kind of load 
+ok   the end fits the load 
+ok   corn counts both legs until it is full 
+ok   and it is Here in the yard 

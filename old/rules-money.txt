@@ -1,0 +1,29 @@
+ok   starts full and fixed 
+ok   set only once 
+ok   half a tank after 30 miles 
+ok   a fill from empty is $2,400 
+ok   part of a tank 
+ok   never over full 
+ok   runs dry, never below zero 
+ok   buys what the bank holds 
+ok   nothing with an empty bank 
+ok   no rescue while it still runs 
+ok   no rescue without the money 
+ok   broken by crashes 
+ok   rescue: a quarter tank and a basic fix 
+ok   a hard crash costs more than a tap 
+ok   no rent before 8 the next morning 
+ok   rent at 8 
+ok   once a day 
+ok   never below zero 
+ok   the first look at an old game is free 
+ok   costs are about a third of pay 33%
+ok   limps at about 20 mph, with a trailer or without 20,20
+ok   Loose Lug Truck Stop: in and out, both lanes, both ways 24 of 24
+ok   directions lead here 
+ok   Elm City Fuel: in and out, both lanes, both ways 24 of 24
+ok   directions lead here 
+ok   River Rat Fuel: in and out, both lanes, both ways 24 of 24
+ok   directions lead here 
+ok   Moose Juice Fuel: in and out, both lanes, both ways 24 of 24
+ok   directions lead here 

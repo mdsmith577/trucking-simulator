@@ -1,0 +1,7 @@
+ok   the game clock is the default 
+ok   real time is the phone’s own 
+ok   the others stay put 
+ok   headlights only at night and at sunrise 
+ok   the evening is warm for about 5 real minutes 3:52 PM to 8:23 PM, 271 s
+ok   no color ever jumps 0.0060 at 338
+ok   rain hides the hills and the sun 

@@ -1,0 +1,32 @@
+ok   every pick has a sound 
+ok   silly sounds are off to start with 
+ok   and can be turned on 
+ok   the diesel is ready and running 
+ok   it idles, pulls louder and stays quiet with the foot off {"idle":0.01379956310171971,"pull":0.14074470194180522,"lift":0.06204877075379352,"top":0.4982870817184448,"shifts":4,"max":2056.224842991048,"min":700}
+ok   it shifts up and never over-revs 4
+ok   horn plays when picked 
+ok   other phone gets the horn 
+ok   engine revs when picked 
+ok   engine goes quiet after the sample 
+ok   choice made with no signal waits 
+ok   and is sent on reconnect 
+ok   a quick tap is heard on the other phone 
+ok   and plays to its end 
+ok   a surprise plays while backing up 
+ok   and reaches the other phone clown
+ok   the next one is different, 4 to 12 seconds later cuckoo after 5.9 s
+ok   silly sounds can be turned off 
+ok   off: no surprises on either phone 
+ok   the switch is kept for every game 
+ok   no Jake brake 
+ok   stops 
+ok   miles add up 57 m
+ok   and reach the other phone 
+ok   pop-up on the other phone 
+ok   pop-up says who, what and how Dave delivered tractor partsPerfect dock at Main Street Market+$2,626
+ok   not on the driver's own phone You earned 2 badges
+ok   pop-up goes away 
+ok   miles on the crew screen $2,626 in the bank, 1 delivered, 1 perfect dock, 0.1 mi driven
+ok   sound off stays silent 
+ok   and says so 
+ok   choices and miles survive a restart 

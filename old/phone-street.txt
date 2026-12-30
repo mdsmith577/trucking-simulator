@@ -1,0 +1,32 @@
+ok   nothing in the scenery moved 
+ok   enough of everything 194 cars, 471 things
+ok   flags and banners on both downtowns 
+ok   parked cars are off the road and clear of walls and trees 0
+ok   and clear of crossings and yards 0
+ok   no two in one place 0
+ok   small things are off the road and not in a wall 
+ok   and not under a parked car 
+ok   its own switch 
+ok   every trip can be driven 42 of 42
+ok   no parked car in the way of a turn 
+ok   hardly a lamppost either hydrant, parkE s at 86, 203 | mailbox, s hudE at 22, -544
+ok   asked once about parked cars 
+ok   then on the road 
+ok   hitting one is damage, with no fine when traffic is off {"fade":1,"hit":true,"alarm":true,"moved":2.0792700284967762,"hits":0,"money":5000,"knocks":4130}
+ok   and $300 with traffic on, once {"fade":1,"hit":true,"alarm":true,"moved":2.074489620281412,"hits":1,"money":4700,"knocks":8260}
+ok   it does not hold the truck 
+ok   it goes back to its space 
+ok   a lamppost falls over and costs nothing {"before":false,"fell":true,"free":true}
+ok   it stays down while a truck is there 
+ok   then stands up again 
+ok   switched off, the spaces are empty 
+ok   the switch is on the pause screen 
+ok   no question left 
+ok   no question left 
+ok   the company knows who has them on 
+ok   shown to one 
+ok   and not to the other 
+ok   they fade out beside a driver without them 
+ok   the server takes the fine and writes it down 0
+ok   it falls on the phone that hit it 
+ok   and on the teammate’s phone 

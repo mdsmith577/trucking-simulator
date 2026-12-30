@@ -1,0 +1,23 @@
+ok   every cargo has a look 
+ok   and none is left over 
+ok   the groups the owner approved {"flat":18,"slat":10,"van":10,"glass":9,"grain":3}
+ok   all fit the trailer, clear the overpass (5.3 m) and stay light 
+ok   unknown cargo is safe 
+ok   no load is the company box trailer {"cargo":"","on":"van","van":true,"bin":false}
+ok   Roof trusses: flat {"cargo":"Roof trusses","on":"flat","van":false,"bin":false}
+ok   Firewood: slat {"cargo":"Firewood","on":"slat","van":false,"bin":false}
+ok   Soybeans: grain {"cargo":"Soybeans","on":"grain","van":false,"bin":true}
+ok   Ice sculptures: glass {"cargo":"Ice sculptures","on":"glass","van":false,"bin":false}
+ok   Popsicles: van {"cargo":"Popsicles","on":"van","van":true,"bin":false}
+ok   Empty trailer: van {"cargo":"","on":"van","van":true,"bin":false}
+ok   the switch is on to begin with 
+ok   off shows the box trailer 
+ok   and is kept for every game 
+ok   on again 
+ok   corn is unchanged {"cargo":"","on":"van","van":false,"bin":true}
+ok   and gone after 
+ok   a parked trailer shows its load 
+ok   light to draw box 179 draws 89055 triangles. Most extra: 13876 Garden supplies triangles, 4 Frozen fish draws
+ok   a teammate sees the same load Tractor parts
+ok   the switch is only for that phone 
+ok   and on the trailer left behind 

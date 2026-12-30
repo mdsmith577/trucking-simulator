@@ -1,0 +1,51 @@
+ok   six stoplights, each with a green for both roads 
+ok   never two greens at once, always a yellow before red 
+ok   poles stand clear of roads, yards and buildings 
+ok   only going in on red counts 
+ok   rush hour on weekdays only 
+ok   busiest in town at rush hour 
+ok   fines 
+ok   charged once 
+ok   never below zero 
+ok   nonsense is ignored 
+ok   5% more with traffic on, nothing without 
+ok   cars keep off each other 0 touches in 32 minutes
+ok   cars never jump or leave the road 0 0
+ok   light work 0.041 ms a move
+ok   hit only once 
+ok   stopped at the side with flashers 0
+FAIL then drives off 2.8
+ok   no jam behind a truck across the road 4
+ok   nobody wants traffic: no cars 
+ok   every turn can be driven with cars waiting 60 of 60
+ok   room to turn: hardly a touch 0 in 60 drives
+ok   yellow is long enough 0
+ok   asked once before driving 
+ok   then on the road with traffic on 
+ok   cars come, moved by this phone 
+ok   hitting a car: a fine, damage and wear [{"id":2,"struck":true},{"m":4700,"h":1,"d":75,"k":6899}]
+ok   it says so 
+ok   running a red: $150 1
+ok   the switch is on the pause screen 
+ok   off: no cars, and the bonus is gone 
+ok   off: a red costs nothing 
+ok   remembered, and never asked again 
+ok   a second game keeps the choice 
+ok   the server knows who wants traffic 
+ok   the server sends the cars 
+ok   both phones have the same cars in the same places 126 of 126
+ok   and the same lights 5 of 6
+ok   Dad sees no cars 
+ok   Dad has the same lights 
+ok   A hits a car {"id":12,"struck":true}
+ok   the company pays $300 once, and it is in the log 
+ok   B sees that car with its flashers on 
+ok   a red costs Dad nothing 
+ok   cars fade out near Dad on the other phones 
+ok   and none is ever seen beside him 0
+ok   B earns the traffic bonus Load pay$1,980Early+$396Traffic+$99Perfect dock bonus+$250Company bank$2,725
+ok   Dad does not Load pay$1,920Early+$384Perfect dock bonus+$250Company bank$5,279
+ok   no signal: this phone moves the cars 
+ok   the fine is sent when signal is back 
+ok   and the server takes over again 
+ok   cars come back after a pause 

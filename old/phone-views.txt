@@ -1,0 +1,22 @@
+ok   chase: looks ahead at rest 
+ok   chase: drag right looks right 0.70
+ok   chase: gas works while looking 
+ok   chase: letting go of the gas keeps the look 
+ok   chase: drag left looks left -0.70
+ok   chase: springs back 
+ok   cab: looks ahead at rest 
+ok   cab: drag right looks right 0.70
+ok   cab: gas works while looking 
+ok   cab: letting go of the gas keeps the look 
+ok   cab: drag left looks left -0.70
+ok   cab: springs back 
+ok   no looking around in the overhead view 
+ok   speedometer needle moves 
+ok   dash shows miles 
+ok   camera is bolted to the cab 1.1368683772161603e-13
+ok   steering wheel turns left with the truck 
+ok   truck looks whole again from outside 
+ok   gentle stop leaves no marks 
+ok   hard stop leaves marks 64
+ok   the other phone sees them too 68
+ok   they fade away 

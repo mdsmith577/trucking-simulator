@@ -1,0 +1,23 @@
+ok   the game clock is the default 
+ok   real time is the phone’s own 
+ok   the others stay put 
+ok   headlights only at night and at sunrise 
+ok   the evening is warm for about 5 real minutes 3:52 PM to 8:23 PM, 271 s
+ok   no color ever jumps 0.0060 at 338
+ok   rain hides the hills and the sun 
+ok   starts on the game clock 
+ok   all seven fit at 320 by 568 
+ok   all seven fit at 393 by 852 
+ok   all seven fit at 852 by 393 
+ok   night, with headlights and stars 
+ok   while the game clock says morning 
+ok   the other phone stays in daylight 
+ok   and both keep the same time 
+ok   a teammate has lights in your night 
+ok   and none in their day 
+ok   sunset 
+ok   and it stays 
+ok   real time 
+ok   kept, and the home screen has it too 
+ok   still there in the game 
+ok   and back to the game clock 

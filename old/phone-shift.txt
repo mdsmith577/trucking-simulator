@@ -1,0 +1,104 @@
+ok   with a trailer: shifting well is a little slower than the automatic, no more 28.8 s and 30.1 s
+ok   with a trailer: uses 5 gears 5
+ok   just the cab: shifting well is a little slower than the automatic, no more 14.3 s and 16.2 s
+ok   just the cab: uses 7 gears 7
+ok   stuck in 1st it stops gaining at 18 mph 8.00
+ok   pulling away in gear 3 is weak but never stalls 3.3 against 10.8
+ok   pulling away in gear 5 is weak but never stalls 1.8 against 10.8
+ok   pulling away in gear 7 is weak but never stalls 1.3 against 10.8
+ok   too fast for 3rd: grinds and stays put 
+ok   slow enough: goes down 
+ok   below 1st is reverse, above reverse is 1st 
+ok   nothing above 7th 
+ok   too fast for the gear, it is held back 32.0
+ok   no green arrow in 5th with a trailer, one in 6th with just the cab 
+ok   limping still reaches 20 mph 
+ok   cruise holds in gear 3 14.00
+ok   cruise holds in gear 4 18.01
+ok   cruise holds in gear 5 25.00
+ok   cruise holds in gear 6 27.00
+ok   sideways: starts as an automatic 
+ok   sideways: the arrows replace D and R, in 1st {"cog":1,"gear":1,"v":0,"cam":"chase","says":"1","up":"","down":"","toast":"Free driving. Tap the map to pick a spot or find a load."}
+ok   sideways: green when it is time 
+ok   sideways: one tap, one gear {"cog":2,"gear":1,"v":7.593300266666667,"cam":"chase","says":"2","up":"","down":"","toast":"Shift up when the arrow turns green"}
+ok   sideways: works with the gas still held 
+ok   sideways: a tap on the number counts for the closer arrow 
+ok   sideways: grinds when too fast, and says so Too fast for 3rd. Slow down first.
+ok   sideways: orange when a lower gear fits 
+ok   sideways: cruise works 8.992951666666666
+ok   sideways: and holds the speed {"cog":4,"gear":1,"v":8.992951666666666,"cam":"chase","says":"4","up":"","down":"now","toast":"Cruise is holding your speed. You still steer. Brake to turn it off."}
+ok   sideways: the arrows and headlights button touch nothing else 
+ok   sideways: clear of the swipe-up strip 
+ok   sideways: a full stop puts it back in 1st {"cog":1,"gear":1,"v":0,"cam":"chase","says":"1","up":"","down":"","toast":"Cruise is holding your speed. You still steer. Brake to turn it off."}
+ok   sideways: a late tap does not land in reverse 
+ok   sideways: a gear picked while stopped stays 
+ok   sideways: below 1st is reverse, from overhead {"cog":1,"gear":-1,"v":0,"cam":"top","says":"R","up":"","down":"","toast":"Slide toward where you want the back of the trailer to go"}
+ok   sideways: nothing below reverse 
+ok   sideways: and up again to 1st 
+ok   sideways: the choice is kept 
+ok   sideways: and goes back to the automatic 
+ok   the road diesel turns faster in a lower gear {"2":2052,"3":1485,"5":1000}
+ok   the new sounds play 
+ok   a lesson keeps the choice 
+ok   the shifting lesson is always manual 
+ok   and leaves the choice alone 
+ok   Pro Max sideways: starts as an automatic 
+ok   Pro Max sideways: the arrows replace D and R, in 1st {"cog":1,"gear":1,"v":0,"cam":"chase","says":"1","up":"","down":"","toast":"Free driving. Tap the map to pick a spot or find a load."}
+ok   Pro Max sideways: green when it is time 
+ok   Pro Max sideways: one tap, one gear {"cog":2,"gear":1,"v":7.593300266666667,"cam":"chase","says":"2","up":"","down":"","toast":"Shift up when the arrow turns green"}
+ok   Pro Max sideways: works with the gas still held 
+ok   Pro Max sideways: a tap on the number counts for the closer arrow 
+ok   Pro Max sideways: grinds when too fast, and says so Too fast for 3rd. Slow down first.
+ok   Pro Max sideways: orange when a lower gear fits 
+ok   Pro Max sideways: cruise works 8.992951666666666
+ok   Pro Max sideways: and holds the speed {"cog":4,"gear":1,"v":8.992951666666666,"cam":"chase","says":"4","up":"","down":"now","toast":"Cruise is holding your speed. You still steer. Brake to turn it off."}
+ok   Pro Max sideways: the arrows and headlights button touch nothing else 
+ok   Pro Max sideways: clear of the swipe-up strip 
+ok   Pro Max sideways: a full stop puts it back in 1st {"cog":1,"gear":1,"v":0,"cam":"chase","says":"1","up":"","down":"","toast":"Cruise is holding your speed. You still steer. Brake to turn it off."}
+ok   Pro Max sideways: a late tap does not land in reverse 
+ok   Pro Max sideways: a gear picked while stopped stays 
+ok   Pro Max sideways: below 1st is reverse, from overhead {"cog":1,"gear":-1,"v":0,"cam":"top","says":"R","up":"","down":"","toast":"Slide toward where you want the back of the trailer to go"}
+ok   Pro Max sideways: nothing below reverse 
+ok   Pro Max sideways: and up again to 1st 
+ok   Pro Max sideways: the choice is kept 
+ok   Pro Max sideways: and goes back to the automatic 
+ok   upright: starts as an automatic 
+ok   upright: the arrows replace D and R, in 1st {"cog":1,"gear":1,"v":0,"cam":"chase","says":"1","up":"","down":"","toast":"Free driving. Tap the map to pick a spot or find a load."}
+ok   upright: green when it is time 
+ok   upright: one tap, one gear {"cog":2,"gear":1,"v":7.593300266666667,"cam":"chase","says":"2","up":"","down":"","toast":"Shift up when the arrow turns green"}
+ok   upright: works with the gas still held 
+ok   upright: a tap on the number counts for the closer arrow 
+ok   upright: grinds when too fast, and says so Too fast for 3rd. Slow down first.
+ok   upright: orange when a lower gear fits 
+ok   upright: cruise works 8.992951666666666
+ok   upright: and holds the speed {"cog":4,"gear":1,"v":8.992951666666666,"cam":"chase","says":"4","up":"","down":"now","toast":"Cruise is holding your speed. You still steer. Brake to turn it off."}
+ok   upright: the arrows and headlights button touch nothing else 
+ok   upright: clear of the swipe-up strip 
+ok   upright: a full stop puts it back in 1st {"cog":1,"gear":1,"v":0,"cam":"chase","says":"1","up":"","down":"","toast":"Cruise is holding your speed. You still steer. Brake to turn it off."}
+ok   upright: a late tap does not land in reverse 
+ok   upright: a gear picked while stopped stays 
+ok   upright: below 1st is reverse, from overhead {"cog":1,"gear":-1,"v":0,"cam":"top","says":"R","up":"","down":"","toast":"Slide toward where you want the back of the trailer to go"}
+ok   upright: nothing below reverse 
+ok   upright: and up again to 1st 
+ok   upright: the choice is kept 
+ok   upright: and goes back to the automatic 
+ok   small upright: starts as an automatic 
+ok   small upright: the arrows replace D and R, in 1st {"cog":1,"gear":1,"v":0,"cam":"chase","says":"1","up":"","down":"","toast":"Free driving. Tap the map to pick a spot or find a load."}
+ok   small upright: green when it is time 
+ok   small upright: one tap, one gear {"cog":2,"gear":1,"v":7.593300266666667,"cam":"chase","says":"2","up":"","down":"","toast":"Shift up when the arrow turns green"}
+ok   small upright: works with the gas still held 
+ok   small upright: a tap on the number counts for the closer arrow 
+ok   small upright: grinds when too fast, and says so Too fast for 3rd. Slow down first.
+ok   small upright: orange when a lower gear fits 
+ok   small upright: cruise works 8.992951666666666
+ok   small upright: and holds the speed {"cog":4,"gear":1,"v":8.992951666666666,"cam":"chase","says":"4","up":"","down":"now","toast":"Cruise is holding your speed. You still steer. Brake to turn it off."}
+ok   small upright: the arrows and headlights button touch nothing else 
+ok   small upright: clear of the swipe-up strip 
+ok   small upright: a full stop puts it back in 1st {"cog":1,"gear":1,"v":0,"cam":"chase","says":"1","up":"","down":"","toast":"Cruise is holding your speed. You still steer. Brake to turn it off."}
+ok   small upright: a late tap does not land in reverse 
+ok   small upright: a gear picked while stopped stays 
+ok   small upright: below 1st is reverse, from overhead {"cog":1,"gear":-1,"v":0,"cam":"top","says":"R","up":"","down":"","toast":"Slide toward where you want the back of the trailer to go"}
+ok   small upright: nothing below reverse 
+ok   small upright: and up again to 1st 
+ok   small upright: the choice is kept 
+ok   small upright: and goes back to the automatic 

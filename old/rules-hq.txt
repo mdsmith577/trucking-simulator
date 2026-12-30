@@ -1,0 +1,27 @@
+ok   nothing is owned at first, also with no headquarters saved 
+ok   no chili without a kitchen, no channels without a TV 
+ok   the prices 
+ok   nothing is bought twice 
+ok   odd orders do nothing 
+ok   not when the bank is short 
+ok   a pot costs $100, and there is one at a time 
+ok   it takes 6 hours 
+ok   a bowl lasts 27 miles 
+ok   too full for another right away 
+ok   a bowl lasts 27 miles 
+ok   too full for another right away 
+ok   a bowl lasts 27 miles 
+ok   too full for another right away 
+ok   a bowl lasts 27 miles 
+ok   too full for another right away 
+ok   four bowls, then it is empty and another can go on 
+ok   coffee: 9 miles, and not when rested 
+ok   a cup never cuts a nap short 
+ok   a solo headquarters is checked before the server takes it {"got":{"tv":5,"kitchen":1},"tv":0,"pot":{"at":700,"left":4}}
+ok   and junk is nothing 
+ok   directions lead there 
+ok   it is not a depot or a truck stop 
+ok   odd physics is off there 
+ok   all four parking places are clear ,,,
+ok   and four trucks fit at once 
+ok   in, stop and out again: both lanes, both ways 8 of 8

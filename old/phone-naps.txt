@@ -1,0 +1,39 @@
+ok   no bonus at first, also for old saves 
+ok   a snack: $60 for 9 miles 
+ok   a hot meal tops up to 27, never more 
+ok   too full to waste money 
+ok   room for a snack after 6 miles, not a meal 
+ok   a nap lasts 27 miles, and both add up to 20% 
+ok   both wear off 
+ok   nothing when the bank is short, or for odd orders 
+ok   every truck stop has a menu 
+ok   truck: quicker and stops shorter with each 4.63 s, 5.82 m | 4.13 s, 5.30 m | 3.75 s, 4.91 m
+ok   no bonus drives as before 
+ok   cab: quicker and stops shorter with each 2.13 s, 4.50 m | 1.93 s, 4.14 m | 1.75 s, 3.75 m
+ok   no bonus drives as before 
+ok   same top speed 64.9,64.9
+ok   no food or rest bars at first 
+ok   the button names food 
+ok   the local menu 
+ok   a hot meal is $150 
+ok   fed: 10% and a bar 
+ok   no nap while rolling 
+ok   up early: no bonus 
+ok   Zzz over the truck 
+ok   about 10 seconds 9.9
+ok   the clock and the load timer wait 
+ok   rested: 20% with food, back in the same view 
+ok   pause says how long 
+ok   both survive a restart 
+ok   worn off, and says so 
+ok   a nap comes along when a solo game is shared 
+ok   a snack through the server 
+ok   from the shared bank, in the log 
+ok   only the one who ate is fed 
+ok   the other phone sees Zzz Mike is napping, 125 ft
+ok   a quick honk close by wakes him, with no bonus Dave honked you awake. No bonus from that nap.
+ok   Zzz stops 
+ok   a horn far away does not 
+ok   and the nap counts on the server 
+ok   a nap with no signal is sent later 
+ok   odd requests change nothing 

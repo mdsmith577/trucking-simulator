@@ -1,0 +1,14 @@
+ok   no bonus at first, also for old saves 
+ok   a snack: $60 for 9 miles 
+ok   a hot meal tops up to 27, never more 
+ok   too full to waste money 
+ok   room for a snack after 6 miles, not a meal 
+ok   a nap lasts 27 miles, and both add up to 20% 
+ok   both wear off 
+ok   nothing when the bank is short, or for odd orders 
+ok   every truck stop has a menu 
+ok   truck: quicker and stops shorter with each 4.63 s, 5.82 m | 4.13 s, 5.30 m | 3.75 s, 4.91 m
+ok   no bonus drives as before 
+ok   cab: quicker and stops shorter with each 2.13 s, 4.50 m | 1.93 s, 4.14 m | 1.75 s, 3.75 m
+ok   no bonus drives as before 
+ok   same top speed 64.9,64.9

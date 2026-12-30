@@ -1,0 +1,10 @@
+ok   72 trips on the right road never say New route 
+ok   the sign names the same turn as the directions 
+ok   the line on the map goes all the way 
+ok   driving past a turn says it once home > market 1, market > timber 1, timber > market no turn, farm > plant 1, market > farm 1, mill > market 1
+ok   feet when close, miles when far 700 ft 50 ft 0.2 mi 1.0 mi
+ok   a turn soon after the first gets a Then 
+ok   no turns left: the place itself 
+ok   facing the wrong way 
+ok   the bar fills on the way to the turn 
+ok   every arrow stays in its box and points the right way 

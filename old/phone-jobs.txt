@@ -1,0 +1,30 @@
+ok   seven loads, easy first and hard last 
+ok   board fits upright 
+ok   rush timer shows Rush 4:15
+ok   told what a rush job is 
+ok   timer covers nothing sideways 
+ok   timer stops while paused 
+ok   timer survives a restart 
+ok   rush bonus is paid {"Load pay":"$2,250","Rush bonus":"+$1,130","Early":"+$450","Perfect dock bonus":"+$250","Company bank":"$4,080"}
+ok   late: told once, bonus gone 
+ok   late still pays the load {"Load pay":"$820","Rush bonus":"Missed","Perfect dock bonus":"+$250","Company bank":"$5,150"}
+ok   frozen percent shows Frozen 87%
+ok   timer covers nothing upright 
+ok   thawing costs pay {"Load pay":"$1,110","Early":"+$185","Perfect dock bonus":"+$250","Thawed":"-$67","Company bank":"$6,628"}
+ok   two trailers stand by the bay 
+ok   straight back between them delivers 
+ok   they are gone after 
+ok   unhitching in the painted spot delivers 
+ok   blind: the bay does not count without the box 
+ok   stopping in the box sets it 
+ok   the easy side gives it up 
+ok   and then the bay counts 
+ok   no damage pays extra 
+ok   the time used travels with a trailer 
+ok   and stands still while parked 
+ok   the next driver gets the same timer 
+ok   rush pay agrees on phone and server 
+ok   teammate hears it was on time Rush job on time. $3,060 of it is credited to you
+ok   both phones have the standing trailers 
+ok   server knows the time and damage 
+ok   paid the same after no signal 1328

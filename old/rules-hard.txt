@@ -1,0 +1,45 @@
+ok   early pay is 20%, then shrinks to nothing 
+ok   a late normal load still pays in full 
+ok   rush pays half again 
+ok   late loses only the rush bonus 
+ok   fragile pays extra with no damage 
+ok   frozen thaws after half the time, down to 60% 
+ok   an old load pays as before 
+ok   pay is never below the bonuses 
+ok   a held load survives a new board 
+ok   extra heavy is slower to go and to stop 0 to 40 in 16.5 s, not 9.6. Stops in 3.8 s, not 2.9. Tops out at 57 mph, not 65
+ok   home: between two trailers 6 of 6
+ok   home: painted spots 6 of 6
+ok   home: blind side from anywhere in the box 14 of 14
+ok   home bay 1: into the box from the road true
+ok   home bay 2: into the box from the road true
+ok   mill: between two trailers 6 of 6
+ok   mill: painted spots 6 of 6
+ok   mill: blind side from anywhere in the box 14 of 14
+ok   mill bay 1: into the box from the road true
+ok   mill bay 2: into the box from the road true
+ok   port: between two trailers 6 of 6
+ok   port: painted spots 6 of 6
+ok   port: blind side from anywhere in the box 14 of 14
+ok   port bay 1: into the box from the road true
+ok   port bay 2: into the box from the road true
+ok   grain: between two trailers 6 of 6
+ok   grain: painted spots 6 of 6
+ok   grain: blind side from anywhere in the box 14 of 14
+ok   grain bay 1: into the box from the road true
+ok   grain bay 2: into the box from the road true
+ok   dist: between two trailers 6 of 6
+ok   dist: painted spots 6 of 6
+ok   dist: blind side from anywhere in the box 14 of 14
+ok   dist bay 1: into the box from the road true
+ok   dist bay 2: into the box from the road true
+ok   market: between two trailers 6 of 6
+ok   market: painted spots 6 of 6
+ok   market: blind side from anywhere in the box 14 of 14
+ok   market bay 1: into the box from the road true
+ok   market bay 2: into the box from the road true
+ok   timber: between two trailers 6 of 6
+ok   timber: painted spots 6 of 6
+ok   timber: blind side from anywhere in the box 14 of 14
+ok   timber bay 1: into the box from the road true
+ok   timber bay 2: into the box from the road true

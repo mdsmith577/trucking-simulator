@@ -1,0 +1,72 @@
+ok   home > mill 847m 59s {} 
+ok   home > port 1576m 69s {} 
+ok   home > grain 3678m 215s {} R I-80 | L Exit 56 | L Main St
+ok   home > dist 3413m 202s {} R I-80 | L Exit 56 | L Main St
+ok   home > market 2846m 169s {} R US 6 | L Church St
+ok   home > timber 5123m 286s {} R US 6 | L IL 26
+ok   home > farm 1973m 119s {} R US 6
+ok   home > plant 6400m 350s {} R US 6 | L IL 26
+ok   mill > home 847m 59s {} 
+ok   mill > port 729m 50s {} 
+ok   mill > grain 4526m 264s {} R I-80 | L Exit 56 | L Main St
+ok   mill > dist 4261m 251s {} R I-80 | L Exit 56 | L Main St
+ok   mill > market 3393m 201s {} L US 6 | L Church St
+ok   mill > timber 5671m 318s {} L US 6 | L IL 26
+ok   mill > farm 2520m 151s {} L US 6
+ok   mill > plant 6947m 382s {} L US 6 | L IL 26
+ok   port > home 1576m 70s {} 
+ok   port > mill 729m 50s {} 
+ok   port > grain 3599m 207s {} L US 6 | R Main St
+ok   port > dist 3791m 227s {} L I-80 | L Exit 56 | L Main St
+ok   port > market 2664m 160s {} L US 6 | L Church St
+ok   port > timber 4941m 278s {} L US 6 | L IL 26
+ok   port > farm 1791m 110s {} L US 6
+ok   port > plant 6218m 342s {} L US 6 | L IL 26
+ok   grain > home 3678m 215s {} R I-80 East | R I-80 | L Tamarack Loop
+ok   grain > mill 4526m 264s {} R I-80 East | R I-80 | L Tamarack Loop
+ok   grain > port 3599m 206s {} L US 6 | R Tamarack Loop
+ok   grain > dist 265m 23s {} 
+ok   grain > market 1226m 83s {} L US 6 | R Church St
+ok   grain > timber 4517m 252s {} L US 6 | R IL 26
+ok   grain > farm 1807m 106s {} L US 6
+ok   grain > plant 5794m 316s {} L US 6 | R IL 26
+ok   dist > home 3413m 201s {} R I-80 East | R I-80 | L Tamarack Loop
+ok   dist > mill 4261m 250s {} R I-80 East | R I-80 | L Tamarack Loop
+ok   dist > port 3791m 225s {} R I-80 East | R I-80 | R Tamarack Loop
+ok   dist > grain 265m 23s {} 
+ok   dist > market 1491m 96s {} L US 6 | R Church St
+ok   dist > timber 4782m 265s {} L US 6 | R IL 26
+ok   dist > farm 2072m 120s {} L US 6
+ok   dist > plant 6059m 329s {} L US 6 | R IL 26
+ok   market > home 2846m 170s {} R Church St | R US 6 | L Tamarack Loop
+ok   market > mill 3393m 202s {} R Church St | R US 6 | R Tamarack Loop
+ok   market > port 2664m 161s {} R Church St | R US 6 | R Tamarack Loop
+ok   market > grain 1226m 84s {} R Church St | L US 6 | R Main St
+ok   market > dist 1491m 97s {} R Church St | L US 6 | R Main St
+ok   market > timber 3293m 187s {} L Park Ave | R IL 26
+ok   market > farm 873m 61s {} R Church St | R US 6
+ok   market > plant 4570m 251s {} L Park Ave | R IL 26
+ok   timber > home 5123m 286s {} R US 6 | L Tamarack Loop
+ok   timber > mill 5671m 318s {} R US 6 | R Tamarack Loop
+ok   timber > port 4941m 276s {} R US 6 | R Tamarack Loop
+ok   timber > grain 4517m 252s {} L US 6 | R Main St
+ok   timber > dist 4782m 265s {} L US 6 | R Main St
+ok   timber > market 3293m 186s {} L Park Ave | R Church St
+ok   timber > farm 3150m 177s {} R US 6
+ok   timber > plant 1276m 74s {} 
+ok   farm > home 1973m 117s {} R US 6 | L Tamarack Loop
+ok   farm > mill 2520m 149s {} R US 6 | R Tamarack Loop
+ok   farm > port 1791m 107s {} R US 6 | R Tamarack Loop
+ok   farm > grain 1807m 100s {} L US 6 | R Main St
+ok   farm > dist 2072m 113s {} L US 6 | R Main St
+ok   farm > market 873m 53s {} L US 6 | L Church St
+ok   farm > timber 3150m 171s {} L US 6 | L IL 26
+ok   farm > plant 4426m 235s {} L US 6 | L IL 26
+ok   plant > home 6400m 346s {} R US 6 | L Tamarack Loop
+ok   plant > mill 6947m 378s {} R US 6 | R Tamarack Loop
+ok   plant > port 6218m 336s {} R US 6 | R Tamarack Loop
+ok   plant > grain 5794m 312s {} L US 6 | R Main St
+ok   plant > dist 6059m 325s {} L US 6 | R Main St
+ok   plant > market 4570m 246s {} L Park Ave | R Church St
+ok   plant > timber 1276m 70s {} 
+ok   plant > farm 4426m 237s {} R US 6

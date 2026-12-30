@@ -1,0 +1,46 @@
+ok   first run: three empty slots, nothing to continue 
+ok   solo game delivers, never connects 
+ok   save and exit from the road 
+ok   driver name is filled in 
+ok   new game starts from zero 
+ok   invite link works 
+ok   exit takes you offline 
+ok   home shows who is driving 
+ok   looking does not show you online 
+ok   joining with a code 
+ok   only the open game is online 
+ok   solo game is just as it was 
+ok   nobody from the other games shows up 
+ok   shared game 2 connects 
+ok   game 3 stays offline for you 
+ok   quick in and out leaves nobody online 
+ok   load and miles kept 
+ok   everything fits sideways 
+ok   settings are for all games, horns are per game 
+ok   full: the invite waits 
+ok   the code is shown before you free a slot 
+ok   freeing a slot opens the invite 
+ok   driver stays with the company 
+ok   the code brings back load and miles 
+ok   an invite you already have opens that game 
+ok   quit frees the slot 
+ok   driver removed, money kept 
+ok   their truck disappears for the others 
+ok   coming back is a new driver 
+ok   switching phones 
+ok   the old phone is told 
+ok   coming back in takes over again 
+ok   sharing a solo game keeps its slot and money 
+ok   delete asks first 
+ok   solo game deleted, others kept 
+ok   an update mid-game returns to that game 
+ok   a normal restart opens the home screen 
+ok   no signal: the app opens on the home screen 
+ok   no signal: solo game plays 
+ok   no signal: shared load can be finished 
+ok   card says the pay is waiting 
+ok   no signal: shared games are greyed out, solo is not 
+ok   no signal: quitting is refused and nothing is lost 
+ok   playing another game does not send it 
+ok   opening the game sends the pay once $1234
+ok   works for the session when the phone will not store anything 

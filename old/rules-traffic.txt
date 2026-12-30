@@ -1,0 +1,22 @@
+ok   six stoplights, each with a green for both roads 
+ok   never two greens at once, always a yellow before red 
+ok   poles stand clear of roads, yards and buildings 
+ok   only going in on red counts 
+ok   rush hour on weekdays only 
+ok   busiest in town at rush hour 
+ok   fines 
+ok   charged once 
+ok   never below zero 
+ok   nonsense is ignored 
+ok   5% more with traffic on, nothing without 
+ok   cars keep off each other 0 touches in 32 minutes
+ok   cars never jump or leave the road 0 0
+ok   light work 0.048 ms a move
+ok   hit only once 
+ok   stopped at the side with flashers 0
+ok   then drives off 3.8
+ok   no jam behind a truck across the road 4
+ok   nobody wants traffic: no cars 
+ok   every turn can be driven with cars waiting 60 of 60
+ok   room to turn: hardly a touch 0 in 60 drives
+ok   yellow is long enough 0

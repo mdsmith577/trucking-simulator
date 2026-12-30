@@ -1,0 +1,26 @@
+ok   A company created 
+ok   B invite link finds company 
+ok   B joined 
+ok   both online 
+ok   wrong code message 
+ok   same load goes to one driver [null,"home-0"]
+ok   both have loads 
+ok   no shared bay [{"to":"market","bay":1},{"to":"mill","bay":1}]
+ok   A sees B where B is 36 m apart
+ok   horn fades with distance near 0.83 ~440m 0.021 far 0.0015098895894202465
+ok   horn stops 
+ok   smooth, no jumping back {"n":36,"back":0,"max":0.9623583729523116}
+ok   CB message 
+ok   bump stops truck, no cargo damage 
+ok   A delivers with no signal 
+ok   board waits 
+ok   B sees A offline 
+ok   paid after reconnect + reload +$2626
+ok   A settled 
+ok   never paid twice 
+ok   B delivers alone 
+ok   while you were away While you were away, Dave delivered 1 load for $1,234.
+ok   B restored on a new phone 
+ok   old phone told 
+ok   A still fine 
+ok   leave works 

@@ -1,0 +1,12 @@
+ok   nothing in the scenery moved 
+ok   enough of everything 194 cars, 471 things
+ok   flags and banners on both downtowns 
+ok   parked cars are off the road and clear of walls and trees 0
+ok   and clear of crossings and yards 0
+ok   no two in one place 0
+ok   small things are off the road and not in a wall 
+ok   and not under a parked car 
+ok   its own switch 
+ok   every trip can be driven 42 of 42
+ok   no parked car in the way of a turn 
+ok   hardly a lamppost either hydrant, parkE s at 86, 203 | mailbox, s hudE at 22, -544

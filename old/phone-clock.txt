@@ -1,0 +1,33 @@
+ok   calendar 
+ok   lights at night only 
+ok   starts Monday, March 1 at 8 
+ok   stopped on the board 
+ok   one second is one minute while driving 1.00
+ok   no light button by day 
+ok   stopped while paused 
+ok   pause screen shows the date Monday, March 1, 8:04 AM
+ok   lights come on by themselves 
+ok   clock on screen 
+ok   brights with the gas held 
+ok   tap again for low beams 
+ok   off in the morning, brights too 
+ok   low beams the next night 
+ok   saved with the game 
+ok   comes back at the same time 
+ok   an old save starts at 8 
+ok   sharing keeps the time 1700.6
+ok   a new driver gets the same time 1700.6 1701.0
+ok   stopped while both are on the board 
+ok   runs for both while one drives 1.00
+ok   same time on both phones 1705.3 1705.7
+ok   and with both driving 1707.8 1708.1
+ok   and with one paused 1710.9 1711.3
+ok   stops when both pause 0.00
+ok   your brights show on the other phone 
+ok   and going back to low 
+ok   keeps running with no signal 
+ok   and is stopped for the other phone 1714.4
+ok   time does not jump back 
+ok   the company catches up 1720.2 1720.1
+ok   a wrong clock cannot jump ahead 
+ok   no time passes while nobody plays 

@@ -1,0 +1,53 @@
+ok   rain, snow and clear spells last 1 to 3 whole days 
+ok   about half of all days are clear 0.50
+ok   fog only in the morning of a clear day, gone by noon 0.17
+ok   nothing changes suddenly 0
+ok   the same for everyone 
+ok   no seed yet: clear 
+ok   quick, even after years 2.1 ms
+ok   it says what is next Snow now. Tomorrow: snow.
+ok   trailer: stops 25% longer in rain, 60% in snow, the same in fog 1.24,1.56
+ok   cab: stops 25% longer in rain, 60% in snow, the same in fog 1.24,1.57
+ok   wider turns in snow at speed, the same when slow 
+ok   5% for at least half in bad weather 
+ok   on top of the traffic bonus 
+ok   traffic is slower in snow 18.9 14.2
+ok   asked about weather once, then driving 
+ok   a solo game has its own weather 
+ok   rain comes by the clock 
+ok   rain looks and drives like it {"far":480,"drops":true,"flakes":false,"hold":0.79}
+ok   it can be heard 
+ok   wipers run 
+ok   snow comes by the clock 
+ok   snow looks and drives like it {"far":340,"drops":false,"flakes":true,"hold":0.61}
+ok   fog comes by the clock 
+ok   fog looks and drives like it {"far":150,"drops":false,"flakes":false,"hold":1}
+ok   time in bad weather is counted 
+ok   the pause screen tells today and tomorrow Fog now. Tomorrow: snow.
+ok   no forecast with it off 
+ok   off: clear, dry, and the bonus is gone 
+ok   no bonus after switching off on the way 
+ok   the bonus is paid Load pay$900Early+$81Bad weather+$45Perfect dock bonus+$250Company bank$2,420
+ok   the row sits just above the steering 
+ok   left goes on, with another finger on the gas 
+ok   only the left side flashes 
+ok   a second tap turns it off 
+ok   right takes over from left 
+ok   stays on through the wrong way and during the turn, off after it -1,-1,0
+ok   hazards flash both sides together false,false|true,true
+ok   hazards stay on through a pause 
+ok   and off with a tap 
+ok   nothing overlaps held upright 
+ok   the weather is remembered 
+ok   the server picks one weather for the company 
+ok   so both phones agree 
+ok   it knows who wants it 
+ok   snow for A, clear for Dad, in the same company 
+ok   B sees A signal right 
+ok   and the hazards 
+ok   B sees A's headlights in the snow 
+ok   B earns the weather bonus Load pay$1,980Early+$396Bad weather+$99Perfect dock bonus+$250Company bank$2,725
+ok   the phone and the server agree on the money 
+ok   Dad does not Load pay$1,920Early+$384Perfect dock bonus+$250Company bank$5,279
+ok   the phone and the server agree on the money 
+ok   a parked load keeps its bad weather time [{"id":"t1","x":-2596.5,"z":235,"h":3.141592653589793,"job":{"id":"home-0","from":"home","to":"mill","role":"easy","kind":"reload","cargo":"Tractor parts","bay":1,"pay":820,"weight":18,"dist":848,"par":120,"weather":true,"traffic":false,"health":100,"used":301,"rough":223},"legs":{"d1":0},"paint":"#c8322b"}]

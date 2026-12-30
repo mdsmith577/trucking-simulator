@@ -1,0 +1,61 @@
+ok   kept until everyone heard it, for a week 
+ok   the oldest go when there are too many 
+ok   a driver is told only of their own 
+ok   only recordings are taken 
+ok   pauses do not make a voice count as quiet 
+ok   nobody to hear it 
+ok   sent 
+ok   a teammate is told, the sender is not {"id":"v1","from":"d1","name":"Mike","at":1798639354724,"secs":2.5}
+ok   sent twice counts once 
+ok   it comes back whole 
+ok   only for those it is for 
+ok   heard once, gone for that driver 
+ok   someone who was away is told on return 
+ok   nobody can wipe it for another 
+ok   deleted once everyone heard it 
+ok   refused: too big, too small, not sound, not a driver 
+ok   the biggest one fits 
+ok   the length is held to the limit 
+ok   and comes back 
+ok   recordings are not sent with the company 
+ok   a driver who quit is not waited for 
+ok   Talk is on the CB list, over the quick messages 
+ok   the first time, only when stopped 
+ok   recording 
+ok   the truck is silent while talking, even with a finger down 
+ok   and the list is closed 
+ok   the strip is clear of every control 
+ok   sent while driving Sent
+ok   the truck comes back 
+ok   it plays on the other phone by itself 
+ok   with a name 
+ok   and is not played twice 
+ok   or again after reconnecting 
+ok   clear of every control at 852 by 393 
+ok   canceled 
+ok   clear of every control at 667 by 375 
+ok   canceled 
+ok   clear of every control at 956 by 440 
+ok   canceled 
+ok   clear of every control at 375 by 667 
+ok   clear of every control at 440 by 956 
+ok   nothing canceled was sent 
+ok   too short is not sent 
+ok   sends by itself at 10 seconds 10.3
+ok   it plays on the pause screen too 
+ok   the switch stops one that is playing 
+ok   and it waits 
+ok   until it is on again 
+ok   the switch is for all three games 
+ok   with no signal it is kept 
+ok   and Try again sends it 
+ok   the engine drops under a voice 0.176 to 0.039
+ok   and comes back 
+ok   the sender hears who is away 
+ok   it plays when they come back 
+ok   leaving the app drops the recording 
+ok   and the truck is heard again after 
+ok   Cancel works while the microphone hangs 
+ok   one that opens late is closed 
+ok   and Talk works again 
+ok   a blocked microphone says what to do 

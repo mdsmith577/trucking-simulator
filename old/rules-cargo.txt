@@ -1,0 +1,5 @@
+ok   every cargo has a look 
+ok   and none is left over 
+ok   the groups the owner approved {"flat":18,"slat":10,"van":10,"glass":9,"grain":3}
+ok   all fit the trailer, clear the overpass (5.3 m) and stay light 
+ok   unknown cargo is safe 

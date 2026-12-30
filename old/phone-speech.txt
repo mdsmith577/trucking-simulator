@@ -1,0 +1,48 @@
+ok   every turn of 72 trips is called right before it 123 turns, 
+ok   and never twice 
+ok   each trip starts with where it goes 
+ok   some are called well ahead too 52 of 123
+ok   not too chatty 3.3 lines a trip
+ok   no trucker lines without the luck 
+ok   a trucker line never comes right before a turn 
+ok   it waits until the truck rolls 
+ok   two turns close together come in one line 
+ok   and the second is called again right before it 
+ok   a line cut off by the CB is said again 
+ok   a second turn on the same road 
+ok   a missed turn 
+ok   facing the wrong way, once 
+ok   nothing in a yard 
+ok   names are read out in full 
+ok   no short forms are left 
+ok   distances 
+ok   each trucker line gets a turn before one comes back 
+ok   about 1 in 4 
+ok   no em dashes 
+ok   the voice he picked 
+ok   silly sounds are switched off once, even where they were on 
+ok   offered once before driving 
+ok   off by default 
+ok   with its own words 
+ok   yes says hello, in the tap 
+ok   the voice he picked 
+ok   where to, and the first turn Headed for Copper Ridge Mill. In three quarters of a mile, turn right on U S 6. | Headed for 5th Street. In 800 feet, turn right on Park Avenue.
+ok   the engine drops while it talks 
+ok   then right before the turn Headed for Copper Ridge Mill. In three quarters of a mile, turn right on U S 6. | Headed for 5th Street. In 800 feet, turn right on Park Avenue. | Turn right on Park Avenue, then turn right to stay on Park Avenue.
+ok   and a missed turn Headed for Copper Ridge Mill. In three quarters of a mile, turn right on U S 6. | Headed for 5th Street. In 800 feet, turn right on Park Avenue. | Turn right on Park Avenue, then turn right to stay on Park Avenue. | New route. In half a mile, turn right on U S 6.
+ok   nothing is said twice Headed for Copper Ridge Mill. In three quarters of a mile, turn right on U S 6. | Headed for 5th Street. In 800 feet, turn right on Park Avenue. | Turn right on Park Avenue, then turn right to stay on Park Avenue. | New route. In half a mile, turn right on U S 6.
+ok   arriving at a depot mill: You have arrived at Copper Ridge Mill. Not a scratch. That I know of.
+ok   and at a spot from the map You have arrived at Main Street.
+ok   pausing cuts it off 
+ok   and nothing is said on the pause screen 
+ok   it is said again after In half a mile, turn right on Park Avenue.
+ok   the switch says on 
+ok   off 
+ok   off is silent 
+ok   on again says so 
+ok   silent with Sound off 
+ok   the message plays 
+ok   and the voice never talks over it 0 of 15
+ok   silly sounds stay on once a driver turns them on 
+ok   spoken directions are kept, and not asked about again 
+ok   opening the game in a tap lets the phone talk later 

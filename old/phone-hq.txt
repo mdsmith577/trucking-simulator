@@ -1,0 +1,65 @@
+ok   nothing is owned at first, also with no headquarters saved 
+ok   no chili without a kitchen, no channels without a TV 
+ok   the prices 
+ok   nothing is bought twice 
+ok   odd orders do nothing 
+ok   not when the bank is short 
+ok   a pot costs $100, and there is one at a time 
+ok   it takes 6 hours 
+ok   a bowl lasts 27 miles 
+ok   too full for another right away 
+ok   a bowl lasts 27 miles 
+ok   too full for another right away 
+ok   a bowl lasts 27 miles 
+ok   too full for another right away 
+ok   a bowl lasts 27 miles 
+ok   too full for another right away 
+ok   four bowls, then it is empty and another can go on 
+ok   coffee: 9 miles, and not when rested 
+ok   a cup never cuts a nap short 
+ok   a solo headquarters is checked before the server takes it {"got":{"tv":5,"kitchen":1},"tv":0,"pot":{"at":700,"left":4}}
+ok   and junk is nothing 
+ok   directions lead there 
+ok   it is not a depot or a truck stop 
+ok   odd physics is off there 
+ok   all four parking places are clear ,,,
+ok   and four trucks fit at once 
+ok   in, stop and out again: both lanes, both ways 8 of 8
+ok   pause shows how far it is Headquarters, 8.5 mi
+ok   and leads there 
+ok   stop on the lot, then a tap goes inside 
+ok   arriving ends the directions 
+ok   time and the load wait 
+ok   the price is on the button 
+ok   bought 
+ok   next channel 
+ok   around to the first 
+ok   coffee 
+ok   the trophy wall 
+ok   opens the badges 
+ok   and comes back in 
+ok   the kitchen 
+ok   chili is on Ready in 6 hours on the game clock. It cooks while anyone is driving.
+ok   nothing to tap while it cooks 
+ok   a nap on the couch 
+ok   ends back in the room, rested 
+ok   back in the truck 
+ok   a word when the chili is ready 
+ok   pause goes inside from the lot 
+ok   a bowl 
+ok   dragging looks around, and picks nothing 
+ok   tapping the thing itself picks it 197,375 | 197,368
+ok   kept after a restart, and opens in the truck 
+ok   sharing a solo game brings it along 
+ok   the server knows who is inside 
+ok   and the road says so Mike is at headquarters
+ok   both see each other 
+ok   a word when someone comes in 
+ok   and where they go 
+ok   one TV for everyone 
+ok   a bowl from the shared pot That is good chili. 10% better pickup and brakes for 27 miles.
+ok   coffee counts on the server 
+ok   odd requests change nothing 
+ok   leaving shows 
+ok   closing the game takes you out of the room 
+ok   no signal: says so 

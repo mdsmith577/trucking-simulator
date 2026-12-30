@@ -1,0 +1,57 @@
+ok   cab alone tops out near 95 95 mph, 0 to 60 in 6.7 s
+ok   with a trailer nothing changed 65 mph, 0 to 60 in 21.9 s
+ok   quicker pickup 
+ok   home: four spots 
+ok   home: cab lines itself up 16 of 16
+ok   mill: four spots 
+ok   mill: cab lines itself up 16 of 16
+ok   port: four spots 
+ok   port: cab lines itself up 16 of 16
+ok   grain: four spots 
+ok   grain: cab lines itself up 16 of 16
+ok   dist: four spots 
+ok   dist: cab lines itself up 16 of 16
+ok   market: four spots 
+ok   market: cab lines itself up 16 of 16
+ok   timber: four spots 
+ok   timber: cab lines itself up 16 of 16
+ok   farm: two spots 
+ok   farm: cab lines itself up 8 of 8
+ok   plant: two spots 
+ok   plant: cab lines itself up 8 of 8
+ok   home bay 1 to spot 0 0 bumps, {"x":26.51224535090222,"z":45.95239135385979}
+ok   home bay 1 to spot 1 0 bumps, {"x":-26.50900482447238,"z":45.96407058294528}
+ok   home bay 2 to spot 0 0 bumps, {"x":26.509004824472385,"z":45.96407058294549}
+ok   home bay 2 to spot 1 0 bumps, {"x":-26.51224535090224,"z":45.95239135386114}
+ok   mill bay 1 to spot 0 0 bumps, {"x":26.51224535090224,"z":45.95239135386235}
+ok   mill bay 1 to spot 1 0 bumps, {"x":-26.509004824472356,"z":45.96407058294484}
+ok   mill bay 2 to spot 0 0 bumps, {"x":26.509004824472342,"z":45.96407058294493}
+ok   mill bay 2 to spot 1 0 bumps, {"x":-26.512245350902234,"z":45.95239135385947}
+ok   port bay 1 to spot 0 0 bumps, {"x":26.512245350902198,"z":45.95239135385751}
+ok   port bay 1 to spot 1 0 bumps, {"x":-26.50900482447235,"z":45.964070582943364}
+ok   port bay 2 to spot 0 0 bumps, {"x":26.50900482447238,"z":45.964070582944444}
+ok   port bay 2 to spot 1 0 bumps, {"x":-26.512245350902184,"z":45.95239135386127}
+ok   grain bay 1 to spot 0 0 bumps, {"x":26.512245350901786,"z":45.95239135386043}
+ok   grain bay 1 to spot 1 0 bumps, {"x":-26.509004824472704,"z":45.96407058294563}
+ok   grain bay 2 to spot 0 0 bumps, {"x":26.509004824472676,"z":45.9640705829464}
+ok   grain bay 2 to spot 1 0 bumps, {"x":-26.51224535090218,"z":45.95239135387051}
+ok   dist bay 1 to spot 0 0 bumps, {"x":26.512245350902134,"z":45.95239135385833}
+ok   dist bay 1 to spot 1 0 bumps, {"x":-26.50900482447181,"z":45.964070582949255}
+ok   dist bay 2 to spot 0 0 bumps, {"x":26.509004824473273,"z":45.96407058293833}
+ok   dist bay 2 to spot 1 0 bumps, {"x":-26.512245350902024,"z":45.95239135386319}
+ok   market bay 1 to spot 0 0 bumps, {"x":26.51224535090225,"z":45.95239135386191}
+ok   market bay 1 to spot 1 0 bumps, {"x":-26.50900482447241,"z":45.96407058292698}
+ok   market bay 2 to spot 0 0 bumps, {"x":26.509004824472417,"z":45.96407058292698}
+ok   market bay 2 to spot 1 0 bumps, {"x":-26.512245350902244,"z":45.95239135386191}
+ok   timber bay 1 to spot 0 0 bumps, {"x":26.51224535090257,"z":45.95239135386046}
+ok   timber bay 1 to spot 1 0 bumps, {"x":-26.50900482447347,"z":45.964070582945865}
+ok   timber bay 2 to spot 0 0 bumps, {"x":26.509004824472555,"z":45.96407058295935}
+ok   timber bay 2 to spot 1 0 bumps, {"x":-26.512245350901658,"z":45.952391353866815}
+ok   driving into one stops you {"hit":"trailer","speed":3.609272814928053}
+ok   and you can back away 
+ok   pay by type 840,960,460
+ok   an empty trailer is light 
+ok   pay split by miles 
+ok   a nudge in the yard earns nothing 
+ok   split always adds up 
+ok   empties in a yard are taken in when you leave 

@@ -1,0 +1,51 @@
+ok   a throw on line slides into the hole 
+ok   on the board 
+ok   short, wide and long are nothing 
+ok   a short one stops at the board, never on it 
+ok   a bag can push another one in [{"s":1,"x":0,"y":1.16,"w":3},{"s":0,"x":0,"y":0.839,"w":1}]
+ok   and the old list is left alone 
+ok   300 rounds: every bag ends somewhere real 
+ok   the same throw always comes out the same, shown or not 
+ok   bags do not lie inside each other 0.002
+ok   a normal flick goes in, straight up 
+ok   a wide range of speeds stays on the board 
+ok   a tap or a slam does not 
+ok   leaning right goes right, the same as left 
+ok   odd swipes stay finite 
+ok   the green part of the gauge is what lands on the board 
+ok   four bags each, taking turns 
+ok   points cancel out: 6 less 4 is 2 {"p":[6,4],"gain":2,"side":0}
+ok   the scorer starts the next round, on a clean board 
+ok   nobody scores: nothing changes 
+ok   the other side starts after scoring 
+ok   only the end of a round can win 
+ok   over 21 wins too 
+ok   a teammate win 
+ok   20 is not enough 
+ok   2 against 2: two bags each 
+ok   and both teammates win 
+ok   nothing works from outside the patio 
+ok   odd requests do nothing 
+ok   open, join, begin 
+ok   only in turn, and only once 
+ok   nobody takes over a game that is on 
+ok   someone left: the place is held for a minute 
+ok   back in time: it goes on 
+ok   a watcher cannot decide 
+ok   after a minute the moose can stand in 
+ok   and then no win is counted 
+ok   a new game can start after 
+ok   end a game against the moose at any time 
+ok   here but not throwing counts as gone after a minute 
+ok   switching sides while waiting 
+ok   leaving before it begins frees the place 
+ok   and the last one closes it 
+ok   quitting the company hands the bags to the moose 
+ok   and with nobody left it is gone 
+ok   someone who has the hang of it: easy is easy, medium is a match, hard is hard 100%, 63%, 23%
+ok   a beginner can beat the easy moose 92%
+ok   and a good player can beat the hard one 99%
+ok   $6,000, once 
+ok   kept when a solo game is shared 
+ok   wins count for this week and all time 
+ok   and come along when shared 
