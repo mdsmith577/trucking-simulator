@@ -27,7 +27,7 @@ export class Prairie {
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
       const p = P[a * (n + 1) + b], q = P[(a + 1) * (n + 1) + b], r = P[(a + 1) * (n + 1) + b + 1], s = P[a * (n + 1) + b + 1], x = p[0] + FINE / 2, z = p[2] + FINE / 2, o = Math.abs(offset(x, z)), fi = Math.floor(x / FIELD[0]), fj = Math.floor(z / FIELD[1]);
       const near = o < 56 || Math.min(190, wideAt(x)) > o - 16, wet = stream(x, z) < 26, edge = (z - fj * FIELD[1] < 9 || x - fi * FIELD[0] < 9) && dice(fi, fj, 5) < 0.6, c = near || edge ? GRASS : wet ? 0x7ba052 : CROPS[Math.floor(dice(fi, fj, 3) * 7)], row = near || wet || edge ? Math.floor(dice(a + i * 13, b + j * 13, 9) * 4) : (dice(fi, fj, 4) < 0.5 ? a : b) % 2 ? 1 : 2;
-      L.quad(s, r, q, p, tone(c, row));
+      L.quad(p, s, r, q, tone(c, row)); // p first: it is always inside this square. Starting at s left out the last row of every square (fixed in version 46)
     }
   }
   road(L, i, j) {

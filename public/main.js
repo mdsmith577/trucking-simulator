@@ -83,6 +83,10 @@ const box = (w, h, d, m, x = 0, y = 0, z = 0, parent, cast = true) => { const o 
 
 /* open ground follows the truck; everything else is drawn in world.js */
 const ground = new T.Mesh(new T.PlaneGeometry(4200, 4200), frost(mat(0x9fb765, { depthWrite: false }), 0.96, 0.15)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -10; scene.add(ground);
+// Princeton's flat ground writes no depth, so the valley west of EDGE would be drawn right over the fields and I-80 in front of it. This sheet just under the flat ground is never seen, but hides what lies behind and below it.
+// It reaches 9 m past EDGE, where the ground is still higher than it, or a thin line stays open there. Reflections of a rainy night are drawn below the ground too, so then it leaves out what is close and the rest of town.
+const brink = new T.Mesh(new T.PlaneGeometry(1709, 5600), new T.ShaderMaterial({ colorWrite: false, uniforms: { wet: { value: 0 } }, vertexShader: 'varying vec3 vAt; void main() { vec4 p = modelMatrix * vec4( position, 1.0 ); vAt = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+  fragmentShader: `uniform float wet; varying vec3 vAt; void main() { if ( wet > 0.01 && ( length( vAt.xz - cameraPosition.xz ) < ( vAt.x < ${(EDGE + 30).toFixed(1)} ? 28.0 : 50.0 ) || vAt.x > ${(EDGE + 400).toFixed(1)} ) ) discard; gl_FragColor = vec4( 1.0 ); }` })); brink.rotation.x = -Math.PI / 2; brink.position.set(EDGE + 845.5, -0.25, -900); brink.renderOrder = -0.5; scene.add(brink);
 const labelTexture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return x; };
 const fitText = (g, s, w, size) => { do g.font = `900 ${size}px Overpass, Arial, sans-serif`; while (g.measureText(s).width > w && (size -= 4) > 16); };
 
@@ -1804,7 +1808,7 @@ function tick(dt, now) {
 }
 function pose(dt, t, inside = false) {
   mine.trailer.visible = true; mine.fill(!!t.grain, cornLevel(), G.job, rollFor('me', G.job, t.solo)); const lit = beams(); mine.pose(t, dt, input.brake > 0.1, lit); weird.truck(mine, wearing(), t, dt, clock, { odd: oddHere(), boost: t.boost, inside, going: playing, night: sky.night > 0.3 }); mine.doze(!!nap); sky.lamp(0, lit, t, along => S.deck(t.x + Math.sin(t.h) * along, t.z + Math.cos(t.h) * along, t.h));
-  ground.position.set(t.x, t.x < EDGE ? Math.min(0, S.hill(t.x, t.z)) - Math.min(8, (EDGE - t.x) / 20) : 0, t.z); /* in the hills it lies below the land, only for what is past the last square */ showNear(t.x, t.z, scene.fog.far);
+  ground.position.set(t.x, t.x < EDGE ? Math.min(0, S.hill(t.x, t.z)) - Math.min(8, (EDGE - t.x) / 20) : 0, t.z); /* in the hills it lies below the land, only for what is past the last square */ brink.visible = t.x > EDGE - 150 && t.x < EDGE + 900; brink.material.uniforms.wet.value = rainy(); showNear(t.x, t.z, scene.fog.far);
 }
 // The truck moves in fixed 60 Hz steps that rarely line up with the screen. Draw it part way between the last two.
 let before = null;
