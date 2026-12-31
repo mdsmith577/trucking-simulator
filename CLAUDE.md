@@ -81,7 +81,7 @@ Short reminders of what the owner decided, so nobody undoes it by accident. The 
 
 - How smoothly the weather runs on an iPhone, above all snow and rain downtown, how rain and the blinker tick sound on its speaker, and whether snow driving feels right. In Chrome, rain or snow adds one draw call, and fog draws less than a clear day.
 - How each engine volume sounds on an iPhone speaker, above all Max: louder without distortion, and rain that can be heard on Quiet. Checked by measurement only.
-- Whether the lessons are clear to someone new, whether the lesson card hides anything on a real iPhone, and whether the last few taps on it feel right with thumbs on the pedals. A robot thumb finishes all twelve in Chrome.
+- Whether the lessons are clear to someone new, whether the lesson card hides anything on a real iPhone, and whether the last few taps on it feel right with thumbs on the pedals. A robot thumb finishes all thirteen in Chrome.
 - Whether the blinkers are easy to reach without looking, and whether thumbs hit them by accident while steering.
 - How manual shifting feels by thumb on a real iPhone: whether the arrows are easy to find without looking, whether the green arrow comes at the right time, whether thumbs hit reverse by accident, and how the gear and grinding sounds come across. Also whether the blinker tick is quiet enough now. Chrome only.
 - How the headquarters runs and looks on a real iPhone, whether looking around and tapping things feels right by thumb, whether the prices feel fair, and whether pulling into a parking place is easy. Two people in the room was tested on two simulated phones only. In Chrome the room draws about 33 calls, against about 340 on the road.
@@ -98,7 +98,7 @@ Short reminders of what the owner decided, so nobody undoes it by accident. The 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
 
-Order: what comes after Faster development is the owner's choice. Steps 1 to 7 are done, and so are Player help, voice messages, the soundboard, nearest places, loads you can see, better directions, the i button, golden hours, the rainy night, the quiet screen, softer menus, the cozy arrival, small moments, the scenic drive and the car hauler (all in `HISTORY.md`). The Alto's Adventure talk goes on under Cozy and beautiful.
+Order: what comes after Faster development is the owner's choice. Steps 1 to 7 are done, and so are Player help, voice messages, the soundboard, nearest places, loads you can see, better directions, the i button, golden hours, the rainy night, the quiet screen, softer menus, the cozy arrival, small moments, the scenic drive, the car hauler and the parcel van (all in `HISTORY.md`). The Alto's Adventure talk goes on under Cozy and beautiful.
 
 **Faster development** (decided December 29, 2026). Parts 1 and 2 were done December 30, 2026: the tests run side by side on GitHub (see Before every push), and finished history moved to `HISTORY.md`. Part 3 is a way of working from now on:
 3. **Split `main.js` a piece at a time (approved).** Not in that chat, and never as one big rewrite. When a feature already touches a part, move that part to its own file first, with no change in how the game works, run every test, then build the feature. Write down what moved and where.
@@ -149,7 +149,7 @@ Earlier ideas not yet placed in a step:
   - Wait for it, because they need new land or roads or would likely be redone: shoulders, ditches, high ramps, rivers, bridges, windmills, new rest stops, the quarry, river barge loads, food by region, real exit lanes at Exit 56, more towns, hills, and expanding Princeton.
   - Better after it, but not required: adventure mode, construction zones with detours, and the real Main Street (it would need rebuilding if Princeton's scale changes).
   - Fine to build before it: the snowy mood and picking time and weather, the train (its crossing may have to move a little later), convoys and oversize loads, the car hauler and the parcel van, most of the new loads, and forklifts and cranes.
-- The parcel van is built (version 43, December 31, 2026) on the branch `test/parcel-van`, not live yet: it waits for the owner's yes. What he decided and what it does is in `HISTORY.md`.
+- The parcel van is done (version 43, shipped December 31, 2026, see `HISTORY.md`). What comes next is the owner's choice.
 - The car hauler is done (version 42, see `HISTORY.md`). Maybe later, both noted at his request: the special truck with two levels of cars, also above the cab, unlocked at the headquarters; and driving the cars off yourself.
 
 Roadmap decisions still in force for everything (those about one finished feature are in `HISTORY.md`):
