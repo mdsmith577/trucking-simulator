@@ -130,6 +130,20 @@ Earlier ideas not yet placed in a step:
   - A reputation level. No tickets, no damaged loads and being on time make it better.
   - Company contracts. Close to "weekly contracts" above.
   - Fewer jobs at the start of a game, with more unlocked over time and by a high reputation. Close to "company tiers" above. To settle first: what happens to companies already under way, and whether reputation belongs to the driver or the company.
+- The owner's list of December 30, 2026 (logged in his words as far as possible; nothing decided or planned. Ask him before building any of it).
+  - To fix in what is there now:
+    - Signs that reach into the roadway: they belong beside the road. Found by measuring the signs in the `signs` part of `world.js` the same day: Welcome to Princeton on Main St south of town (at -32, 560 from Main and Peru) is 2.7 m into the road, and TIMBER RIDGE on IL 26 (at 2188, 2471) is 0.8 m into it. The signs of depots, truck stops, the elevator and the plant were not measured. A sign that moves may need its line in `SIGNS` in `tour.js` changed too.
+    - Exit ramps of large interstates should be on the right.
+    - More space between Gas and Brake, so the brake is not pressed by accident.
+  - Roads and land: shoulders on highways and interstates, ditches along them, highway ramps high in the air, rivers, bridges (big bridges are listed above), windmills, rest stops and truck stops (four truck stops exist), maybe mini games in a rest stop, maybe getting out at gas stations.
+  - A train on the tracks in Princeton that you have to stop for. The tracks (`RAIL` in `scenery.js`) are there, the train is not.
+  - Vehicles to drive: a car hauler, and a parcel van like UPS that delivers packages to houses (a made-up name, no real logo).
+  - The I-80 pit: a real limestone quarry on both sides of I-80, the Thornton Quarry in Thornton, Illinois, just south of Chicago. A place to deliver to and pick up from, with the load at the bottom: drive down ramps into the pit, stop, and an excavator loads the truck, with all kinds of construction machines at work around you. Needs ground with real depth, which the game does not have yet (only the overpass has height).
+  - Loads: large construction equipment, helicopters, boats, tractors, pre-fabricated homes, loads to and from river barges, and specific things for specific places (farm, airport, construction site and so on).
+  - Loading and unloading by hand: operate forklifts and cranes, or drive things off the truck.
+  - Together: a convoy mode or challenges where you deliver as a convoy, and oversize loads that need two people, one hauling and one in the car ahead warning other drivers. (Convoys and oversize loads with an escort were listed before.)
+  - Food by region: restaurants and dishes for the Midwest, New England, Chicago and so on. Made-up names.
+  - **A much bigger map. He is really interested in this and wants to discuss it first**: how to expand it substantially without making the game too heavy for the phone. Maybe real distances from Princeton to nearby cities. First Princeton to Rockford, the Quad Cities, Peoria and Chicago, with everything in between. Then Princeton to Granby, CT, and Granby to Merrimack, NH, Hartford, CT, Suffield, CT and others, with everything in between. To bring to that talk: today the whole map is worked out and built when the game opens, so it would have to load in pieces around the truck; real distances against shorter ones (Princeton is at half scale, and miles on screen are 4 times the real distance); where the map data comes from (Princeton's streets are from OpenStreetMap); how much the server can prepare; positions far from the middle lose precision; and what happens to old saves, `MAP` and solo games with no signal.
 
 Roadmap decisions still in force for everything (those about one finished feature are in `HISTORY.md`):
 - The three games are separate companies, each solo or shared.
