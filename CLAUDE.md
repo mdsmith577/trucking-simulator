@@ -132,7 +132,7 @@ Earlier ideas not yet placed in a step:
   - Company contracts. Close to "weekly contracts" above.
   - Fewer jobs at the start of a game, with more unlocked over time and by a high reputation. Close to "company tiers" above. To settle first: what happens to companies already under way, and whether reputation belongs to the driver or the company.
 - The owner's list of December 30, 2026 (logged in his words as far as possible; nothing decided or planned. Ask him before building any of it).
-  - Signs in the road, exits on the left and the space between Gas and Brake: built December 30, 2026, version 41, see `HISTORY.md`. Rebuilding Exit 56 with real exit lanes waits for the bigger map (his choice).
+  - Signs in the road, exits on the left and the space between Gas and Brake: done, shipped December 31, 2026, version 41, see `HISTORY.md`. Rebuilding Exit 56 with real exit lanes waits for the bigger map (his choice).
   - Roads and land: shoulders on highways and interstates, ditches along them, highway ramps high in the air, rivers, bridges (big bridges are listed above), windmills, rest stops and truck stops (four truck stops exist), maybe mini games in a rest stop, maybe getting out at gas stations.
   - A train on the tracks in Princeton that you have to stop for. The tracks (`RAIL` in `scenery.js`) are there, the train is not.
   - Vehicles to drive: a car hauler, and a parcel van like UPS that delivers packages to houses (a made-up name, no real logo).
