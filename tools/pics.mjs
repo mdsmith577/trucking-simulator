@@ -39,6 +39,9 @@ for (const [name, q] of Object.entries(SHOTS)) {
 if (want('arrival')) { // the home screen at sunset
   const p = await open(640, 360); await p.click('#bExit'); await p.evaluate(() => { rig.G.light = 'sunset'; rig.arrival.start(18.6, true); }); await p.waitForTimeout(3000); await keep(p, 'arrival'); await p.context().close();
 }
+if (want('scenic')) { // the scenic drive at sunset, from beside the truck
+  const p = await open(640, 360); await p.click('#bExit'); await p.waitForFunction(() => !document.querySelector('#home').hidden); await p.evaluate(() => rig.startTour('sunset')); await p.waitForFunction(() => rig.tour && !rig.gliding); await p.addStyleTag({ content: '#hud,#toast{display:none!important}' }); await p.evaluate(() => { const T = rig.tour; T.shot = 3; T.shotAge = -99; T.swing = 1; T.cam = null; rig.moments.stop(); }); await p.waitForTimeout(6000); await keep(p, 'scenic'); await p.context().close();
+}
 if (want('hq')) { // inside, with everything bought
   const p = await open(640, 360); await p.click('#loads .load >> nth=0'); await p.waitForTimeout(500); await p.evaluate(() => { const S = rig.S, q = S.toWorld(S.BASE, -13, S.PARK[0].z), now = Date.now(); rig.G.time = 1440 * 2 + 600; Object.assign(rig.t, { x: q.x, z: q.z, v: 0 }); rig.G.hq = { got: { coffee: now, trophies: now, tv: now, kitchen: now }, tv: 2, pot: { at: rig.G.time - 100, left: 4 } }; rig.goInside(); for (const [i, b] of rig.Goal.BADGES.entries()) if (i % 3) rig.G.badges[b.id] = now; }); await p.addStyleTag({ content: '#hq,#hqTags span,#toast{visibility:hidden!important}' }); await p.waitForTimeout(1500); await keep(p, 'hq'); await p.context().close();
 }

@@ -123,6 +123,15 @@ export const LESSONS = [
       { say: 'Tap CB, then Soundboard', tip: 'It holds up to 12 clips of your own, one tap each.', point: x => x.cbOpen ? '#deckOpen' : '#cb', done: x => x.deckOn, skip: x => x.openDeck() },
       { say: 'Tap your clip', tip: 'In your own games, everyone who is on hears it, and so do you.', point: x => x.deckOn ? '#deck button' : x.cbOpen ? '#deckOpen' : '#cb', done: x => x.clipped },
     ], end: () => 'Messages play by themselves for everyone in the company. A teammate who is away hears yours next time they drive, up to 7 days later. To fill your soundboard, stop the truck and tap CB, Soundboard, then Edit. A switch in Settings on the pause screen turns all of this off.' },
+  { id: 'scenic', name: 'The scenic drive', about: 'Sit back while the truck drives itself, take the wheel, and give it back.',
+    begin: x => x.goTour('sunset'),
+    steps: [ // hands: the wheel, the pedals and End stay on the screen
+      { say: 'Sit back and watch', tip: 'The truck finds quiet roads by itself, and the view drifts around it. There is no load, no clock and nothing to pay.', set: x => { x.m.at = x.tour.time; }, done: x => x.tour.time - x.m.at > 7 },
+      { say: 'Tap the screen', tip: 'The wheel, Gas, Brake and End drive come up for a few seconds, then fade again.', set: x => { x.m.woke = false; }, done: x => x.m.woke },
+      { say: 'Slide your left thumb to steer', tip: 'Now you are driving. Gas and Brake work too.', hands: true, point: '#track', done: x => !x.tour.auto && Math.abs(x.input.steer) > 0.15 },
+      { say: 'Let go of the wheel', tip: 'A moment later the truck carries on by itself. If you end up in a field, the picture melts away and you are back on a road.', hands: true, set: x => { x.m.at = x.tour.time; }, done: x => x.tour.auto && !x.input.brake && x.tour.time - x.m.at > 1.5 },
+      { say: 'Tap End drive', tip: 'It takes you back to the home screen.', hands: true, point: '#tEnd', done: x => x.m.ended },
+    ], end: () => 'Scenic drive is on the home screen, with six moods to pick from. Your games stay exactly as you left them.' },
 ];
 function gap(x) { return x.G.job ? S.dockState(x.t, S.SITES.find(s => s.id === x.G.job.to), x.G.job.bay).gap : 0; }
 export const lessonOf = id => LESSONS.find(l => l.id === id);
@@ -161,6 +170,7 @@ export const FEATURES = [
     { name: 'Menus in the color of the sky', text: 'Menus are pale blue by day, peach at sunset and lavender at night, and follow the Light you picked. The pause screen keeps the everyday things in front: loads, truck stop, headquarters, a nap, the light, sound, directions, traffic and weather. Everything else is behind Settings.', lesson: 'first', covers: ['#prefsOpen'] },
     { name: 'Quiet screen', text: 'On country roads and I-80 the extra buttons fade away after a few calm seconds, so there is more road and sky to enjoy. Speed, clock, map and miles to go stay, small and soft. The green sign comes back well before a turn, and the rest before town, a yard or a stop. Tap the road to see it all, or tap a faded button where it always is. Your own switch is in Settings on the pause screen.', pic: 'quiet', lesson: 'first', covers: ['#quiet'] },
     { name: 'Small moments', text: 'About every 2 minutes on the open road there is something to notice. By day: geese, birds lifting off a field, leaves, deer, a hawk, a tractor, a balloon. After dark: shooting stars, fireflies, mist, an owl, bats and a far-off train. A rainbow can show the day after rain, and very rarely the northern lights. Stop or roll slowly to hear birds, crickets and wind. They are only to look at, and a switch in Settings turns them off.', pic: 'moments', lesson: 'first', covers: ['#moments'] },
+    { name: 'Scenic drive', text: 'Nothing to do and nowhere to be. Tap Scenic drive on the home screen and pick a mood: Sunrise, Day, Sunset, Night, Rainy night or your own real time. Your truck rolls down quiet country roads by itself while the view drifts around it, with birds, crickets, wind or rain, and small moments along the way. Take the wheel or the pedals any time and let go to hand them back. No load, fuel, damage or fines, and your games stay just as they are.', pic: 'scenic', lesson: 'scenic', covers: ['screen:tour', '#tEnd'] },
     { name: 'Rainy nights', text: 'Lamps, windows and stoplights shine on the wet road, drops gather on the windshield until the wipers pass, and thunder rolls far away. It comes with real rain after dark, or pick Rainy night under Light. That one is only for your eyes and ears: grip and pay follow the real weather. The cab light comes on every night, with a switch in Settings.', pic: 'rain', lesson: 'first', covers: ['#dome'] },
     { name: 'Weather', text: 'Rain, snow and morning fog change how the truck stops and turns. Bad weather pays 5% more. Your own switch turns it off.', pic: 'snow', lesson: null, covers: ['world:weather'] },
     { name: 'Traffic and stoplights', text: 'Cars, rush hour and six stoplights. It pays 5% more, and hitting a car or running a red costs you. Your own switch turns it off.', pic: 'traffic', lesson: null, covers: ['world:traffic', 'screen:ask'] },
@@ -193,7 +203,7 @@ export const FEATURES = [
   { name: 'Goals and extras', items: [
     { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },
     { name: 'Weird stuff', text: 'Twelve silly secrets to win by delivering. We are not saying what they are.', lesson: null, covers: ['screen:weird', '#weirdOpen', '#odd', '#boost'] },
-    { name: 'Practice lessons', text: 'Ten short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
+    { name: 'Practice lessons', text: 'Eleven short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
   ] },
 ];
 export const PLAIN = ['screen:pause', '#menu', '#resume', '#version', '#again', '#prefsBack']; // nothing to explain

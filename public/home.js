@@ -25,7 +25,7 @@ export function drawHome() {
   const last = Saves.last(), top = $('slots').scrollTop;
   const games = Saves.SLOTS.map(n => [n, Saves.game(n)]).filter(([, g]) => g).map(([n, g]) => ({ n, g, ...about(n, g) })), where = q => q.n === last ? '' : ` in ${q.g.company}`;
   $('hGo').querySelector('span').textContent = last ? 'Continue' : 'Start or join a game'; $('hGo').onclick = () => last ? m.play(last) : openFresh(); $('hName').textContent = last ? Saves.game(last).company : '';
-  $('hHello').textContent = last ? hello(new Date().getHours(), Saves.game(last).driver) : 'Welcome'; $('hAll').hidden = !open; $('home').classList.toggle('open', open); $('hHello').hidden = open; $('hMore').setAttribute('aria-expanded', open); $('hMore').textContent = open ? 'Back' : last ? 'Games and more' : 'More';
+  $('hHello').textContent = last ? hello(new Date().getHours(), Saves.game(last).driver) : 'Welcome'; $('hAll').hidden = !open; $('home').classList.toggle('open', open); $('hHello').hidden = open; $('hTour').hidden = open; $('hMore').setAttribute('aria-expanded', open); $('hMore').textContent = open ? 'Back' : last ? 'Games and more' : 'More';
   $('hLive').replaceChildren(...(open ? [] : [...games.filter(q => q.on).map(q => el('p', 'live', q.on + where(q))), ...games.filter(q => q.warn).map(q => el('p', 'warn', q.warn + where(q)))])); // what should not wait behind the button
   $('slots').replaceChildren(...Saves.SLOTS.map(n => {
     const g = Saves.game(n), row = el('div', 'slot'), go = el('button', 'go'); row.dataset.slot = n; row.append(go);

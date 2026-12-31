@@ -18,7 +18,7 @@ export function feel(game) {
   // So no control depends on hearing about its own finger: a lost end lets go, and a finger that was missed or dropped is picked up on its next move.
   const nearPedal = (x, y) => { // a thumb that lands just beside a pedal, or between it and the edge of the screen, still counts
     let best = null, gap = 18; const low = $('brake').getBoundingClientRect(), corner = x > low.left && y > low.top;
-    for (const id of PEDALS) { const q = $(id).getBoundingClientRect(), d = Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom)); if (d < gap || (corner && !best)) { best = id; gap = d; } }
+    for (const id of PEDALS) { const q = $(id).getBoundingClientRect(); if (!q.width) continue; const d = Math.hypot(Math.max(q.left - x, 0, x - q.right), Math.max(q.top - y, 0, y - q.bottom)); if (d < gap || (corner && !best)) { best = id; gap = d; } }
     return best;
   };
   let drove = false; // whether this touch began while driving: Leave opens a menu, and iOS would then click what is under the finger
@@ -32,7 +32,7 @@ export function feel(game) {
     if (el?.closest('#boost')) { if (fresh) game.fire(); return 'none'; }
     if (el?.closest('#cruise')) { if (fresh) game.setCruise(); return 'none'; }
     if (el?.closest('#acts')) { if (fresh) game.act(el.closest('button')?.dataset.do); return 'none'; }
-    const top = el?.closest('#tools > *, #cbs button, #facts, #coach button, #mic button'); if (top) { if (fresh) tapped = top; return 'none'; }
+    const top = el?.closest('#tools > *, #cbs button, #facts, #coach button, #mic button, #tEnd'); if (top) { if (fresh) tapped = top; return 'none'; }
     if (el?.closest('#tools, #cbs') || !(el === view || el?.closest('#hud'))) return 'none';
     const own = el.closest('.pedal'); if (own) return own.id;
     if (pad.contains(el)) return 'wheel';
@@ -83,7 +83,7 @@ export function feel(game) {
   $('acts').addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') game.act(e.target.closest('button')?.dataset.do); });
   $('acts').addEventListener('click', e => { if (e.detail === 0) game.act(e.target.closest('button')?.dataset.do); });
   $('gear').addEventListener('click', e => { if (e.detail === 0) game.shift(); });
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (/^(Arrow|Space)/.test(e.code) && game.playing) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (!game.playing) return; if (e.code === 'KeyR') game.shift(); if (e.code === 'Period' && game.manual) game.lever(1); if (e.code === 'Comma' && game.manual) game.lever(-1); if (e.code === 'KeyC') game.nextCam(); if (e.code === 'KeyI') game.showFacts(); if (e.code === 'KeyL') game.flip(); if (e.code === 'KeyX') game.setCruise(); if (e.code === 'KeyB') game.fire(); if (e.code === 'KeyQ') game.blinkBy('blinkL'); if (e.code === 'KeyE') game.blinkBy('blinkR'); if (e.code === 'KeyZ') game.blinkBy('hazard'); if (e.code === 'Escape') game.openPause(); });
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (/^(Arrow|Space)/.test(e.code) && game.playing) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (!game.playing) return; if (game.touring && e.code !== 'Escape') return; if (e.code === 'KeyR') game.shift(); if (e.code === 'Period' && game.manual) game.lever(1); if (e.code === 'Comma' && game.manual) game.lever(-1); if (e.code === 'KeyC') game.nextCam(); if (e.code === 'KeyI') game.showFacts(); if (e.code === 'KeyL') game.flip(); if (e.code === 'KeyX') game.setCruise(); if (e.code === 'KeyB') game.fire(); if (e.code === 'KeyQ') game.blinkBy('blinkL'); if (e.code === 'KeyE') game.blinkBy('blinkR'); if (e.code === 'KeyZ') game.blinkBy('hazard'); if (e.code === 'Escape') game.openPause(); });
   addEventListener('keyup', e => { keys[e.code] = false; });
   for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 }
