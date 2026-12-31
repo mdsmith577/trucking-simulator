@@ -1,10 +1,13 @@
 // World layout and truck physics. No graphics in here, so it can be tested on its own.
 // Headings: forward = (sin h, cos h) in x,z. Turning right makes h smaller.
 
-import { CORNERS, EDGES, TOWN, deck, nearestRoad, distance, route as findRoute } from './roads.js';
+import { AWAY, CORNERS, EDGES, TOWN, bridge, deck, hill, nearestRoad, distance, route as findRoute } from './roads.js';
+import { EDGE, beside } from './land.js';
+import { REST } from './west.js';
+import { past } from './plains.js';
 import * as Scene from './scenery.js';
 import * as Gears from './gears.js';
-export { deck, nearestRoad, EDGES, TOWN };
+export { bridge, deck, hill, nearestRoad, EDGES, TOWN };
 export const WHEELBASE = 5, TRAILER = 9.5, TRAILER_REAR = 12, DOCK_Z = 62, CAB_TOP = 42.5, LIMP = 9; // LIMP: 20 mph, with an empty tank or a broken truck
 const JACKKNIFE = 1.3;
 
@@ -52,7 +55,10 @@ export const BAYS = [-18, -6, 6, 18];
 export const SPOT = 4, PLACES = [...BAYS.map(x => ({ x, back: DOCK_Z })), { x: 36, back: 82 }, { x: -36, back: 82 }];
 export const toWorld = (s, x, z) => ({ x: s.x + x * Math.cos(s.h) + z * Math.sin(s.h), z: s.z - x * Math.sin(s.h) + z * Math.cos(s.h) });
 export const toLocal = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return { x: dx * Math.cos(s.h) - dz * Math.sin(s.h), z: dx * Math.sin(s.h) + dz * Math.cos(s.h) }; };
-for (const s of [...ALL, ...PUMPS, BASE]) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
+// The rest area on I-80, the real one at mile 51: one for each direction, like the truck stops but with parking places instead of pumps. In none of the lists above. The road past it is the front of the lot.
+const stopover = (id, place, side) => { const p = beside(REST, side * AWAY); return { id, name: 'Great Sauk Trail Rest Area', place, x: p.x, z: p.z, h: p.h + (side > 0 ? -1 : 1) * Math.PI / 2, color: 0x7a4a2f, w: 60, d: 86, boxes: [[-13, 13, 64, 76], [-36.5, -27.5, 65, 72], [27.5, 36.5, 65, 72], [-0.5, 0.5, 60, 61]] }; }; // the building, two picnic shelters and the flagpole
+export const RESTS = [stopover('resteast', 'I-80 East', 1), stopover('restwest', 'I-80 West', -1)];
+for (const s of [...ALL, ...PUMPS, BASE, ...RESTS]) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
 
 // Solid boxes inside a depot: [minX, maxX, minZ, maxZ]
 export const BOXES = [
@@ -62,12 +68,13 @@ export const BOXES = [
   [-39, -35, 14, 19],                    // gatehouse
   [34.4, 37.6, 83.2, 83.7], [-37.6, -34.4, 83.2, 83.7], // concrete stops behind the painted spots
 ];
-const within = (list, x, z) => { for (const s of list) { const p = toLocal(s, x, z); if (Math.abs(p.x) < (s.w || 42) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
+const within = (list, x, z) => { for (const s of list) { if (Math.abs(x - s.x) > 130 || Math.abs(z - s.z) > 130) continue; const p = toLocal(s, x, z); if (Math.abs(p.x) < (s.w || 42) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
 export const inYard = (x, z) => within(ALL, x, z), inStop = (x, z) => within(PUMPS, x, z); // a depot with loads, or a truck stop
 export const inBase = (x, z) => within([BASE], x, z); // on the headquarters lot
-export const inLot = (x, z) => inYard(x, z) || inStop(x, z) || inBase(x, z);
+export const inRest = (x, z) => within(RESTS, x, z);
+export const inLot = (x, z) => inYard(x, z) || inStop(x, z) || inBase(x, z) || inRest(x, z);
 // Any pavement of a depot, a corn place or a truck stop within this many meters. Odd physics stays off there.
-export const nearLot = (x, z, gap = 40) => [...ALL, ...PUMPS, BASE].some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < (s.w || 42) + gap && p.z > -2 - gap && p.z < (s.d || 88) + gap; });
+export const nearLot = (x, z, gap = 40) => [...ALL, ...PUMPS, BASE, ...RESTS].some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < (s.w || 42) + gap && p.z > -2 - gap && p.z < (s.d || 88) + gap; });
 // The truck stop where this truck stands beside the pumps, on either side of them.
 export function atPump(t) { const x = t.x + Math.sin(t.h) * 2.5, z = t.z + Math.cos(t.h) * 2.5, s = inStop(x, z); if (!s) return null; const p = toLocal(s, x, z); return Math.abs(p.x) < 9 && PUMP_LANES.some(l => Math.abs(p.z - l) < 5.5) ? s : null; }
 
@@ -96,8 +103,8 @@ const trailerPoints = t => t.solo ? [] : [
 ];
 export function hits(t) {
   scenery();
-  for (const [pts, up] of [[cabPoints(t), deck(t.x, t.z, t.h) > 1], [trailerPoints(t), deck(t.x, t.z, t.th) > 1]]) for (const p of pts) {
-    if (p.x < -3620 || p.x > 770 || p.z < -1880 || p.z > (p.x > -300 ? 3190 : 2930)) return 'edge';
+  for (const [pts, up] of [[cabPoints(t), bridge(t.x, t.z, t.h) > 1], [trailerPoints(t), bridge(t.x, t.z, t.th) > 1]]) for (const p of pts) {
+    if (p.x < EDGE - 40 ? past(p.x, p.z) : p.x > 770 || p.z < -1880 || p.z > (p.x > -300 ? 3190 : 2930)) return 'edge';
     const s = inLot(p.x, p.z);
     if (s) { const q = toLocal(s, p.x, p.z); for (const b of s.boxes || BOXES) if (q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]) return 'building'; }
     const hit = Scene.solidAt(p.x, p.z, up); if (hit) return hit;
@@ -116,13 +123,13 @@ const inside = (t, p) => {
   const part = (h, a, b) => { const f = dx * Math.sin(h) + dz * Math.cos(h), s = dx * Math.cos(h) - dz * Math.sin(h); return Math.abs(s) < 1.2 && f > a && f < b; };
   return (!t.bare && part(t.h, t.solo ? -1.3 : 1.5, 6.2)) || (!t.solo && part(t.th, -TRAILER_REAR, 1));
 };
-export const overlap = (a, b) => Math.abs(deck(a.x, a.z, a.h) - deck(b.x, b.z, b.h)) < 3 && Math.hypot(a.x - b.x, a.z - b.z) < 30 && (points(a).some(p => inside(b, p)) || points(b).some(p => inside(a, p)));
+export const overlap = (a, b) => Math.abs(bridge(a.x, a.z, a.h) - bridge(b.x, b.z, b.h)) < 3 && Math.hypot(a.x - b.x, a.z - b.z) < 30 && (points(a).some(p => inside(b, p)) || points(b).some(p => inside(a, p)));
 
 // Is this truck on top of a small thing, like a lamppost or a mailbox?
 export const runsOver = (t, p) => inside(t, p);
 // Does this truck touch a car? c: { x, z, h }, the middle of the car.
 export function strikes(t, c) {
-  const dx = t.x - c.x, dz = t.z - c.z; if (dx * dx + dz * dz > 400 || Math.abs(deck(t.x, t.z, t.h) - deck(c.x, c.z, c.h)) > 3) return false;
+  const dx = t.x - c.x, dz = t.z - c.z; if (dx * dx + dz * dz > 400 || Math.abs(bridge(t.x, t.z, t.h) - bridge(c.x, c.z, c.h)) > 3) return false;
   const s = Math.sin(c.h), k = Math.cos(c.h), at = (f, w) => ({ x: c.x + s * f + k * w, z: c.z + k * f - s * w });
   for (const f of [-2.2, 0, 2.2]) for (const w of [-0.9, 0.9]) if (inside(t, at(f, w))) return true;
   return points(t).some(p => { const x = p.x - c.x, z = p.z - c.z; return Math.abs(x * s + z * k) < 2.2 && Math.abs(x * k - z * s) < 0.9; });
@@ -134,7 +141,7 @@ export const asParked = r => ({ x: r.x, z: r.z, h: r.h, th: r.h, bare: true });
 // Where the cab's hitch plate is, seen from a parked trailer. gap: how far in front of the pin.
 export function hitchState(t, r) {
   const dx = t.x - r.x, dz = t.z - r.z, gap = dx * Math.sin(r.h) + dz * Math.cos(r.h), side = dx * Math.cos(r.h) - dz * Math.sin(r.h), angle = wrap(t.h - r.h) * 180 / Math.PI;
-  const lined = Math.abs(side) < 0.7 && Math.abs(angle) < 35 && gap > -0.8 && Math.abs(deck(t.x, t.z, t.h) - deck(r.x, r.z, r.h)) < 2;
+  const lined = Math.abs(side) < 0.7 && Math.abs(angle) < 35 && gap > -0.8 && Math.abs(bridge(t.x, t.z, t.h) - bridge(r.x, r.z, r.h)) < 2;
   return { side, gap, angle, lined, ok: lined && gap < 0.7 };
 }
 // The parked trailer a cab on its own is closest to backing up to.

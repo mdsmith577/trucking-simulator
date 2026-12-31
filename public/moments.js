@@ -1,6 +1,6 @@
 // Small moments: little things to notice on the open road, one at a time, about every 2 minutes. Which one comes, when, and where it is. No graphics and no page code: nature.js draws them, tests/moments.mjs checks them.
 // Nothing here can be hit, and nothing is sent. It follows from the shared game clock and the company's weather number, so two trucks side by side with the same Light see the same one.
-import { ALL, inLot, nearestRoad, scenery, toLocal } from './sim.js';
+import { ALL, hill, inLot, nearestRoad, scenery, toLocal } from './sim.js';
 export const SLOT = 120, GAP = 75; // game minutes, which are real seconds of driving: one moment in every SLOT, and never two starts closer than GAP
 const siteOf = id => ALL.find(s => s.id === id);
 // Never rename an id. at: the hours it fits, by the light on this phone. much: how likely, 1 is normal. secs: how long it lasts. sky: clear (no rain, snow or fog), dry (haze is fine) or any.
@@ -38,7 +38,7 @@ const ring = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], RIVER = [['port', 140, 
 const wet = (x, z, r) => RIVER.some(([id, a, b]) => { const p = toLocal(siteOf(id), x, z); return Math.abs(p.x) < 750 + r && p.z > a - r && p.z < b + r; });
 // Open ground: off every road, lot, stream and railroad, with no building or tree within r.
 export function clear(x, z, r) {
-  const S = scenery(); if (!ring.every(([a, b]) => !inLot(x + a * r, z + b * r) && nearestRoad(x + a * r, z + b * r).over > 4) || S.lineGap(S.CREEK, x, z) < r + 11 || S.lineGap(S.RAIL, x, z) < r + 7 || wet(x, z, r) || S.TREES.some(t => Math.hypot(t.x - x, t.z - z) < r + 2)) return false;
+  const S = scenery(); if (!ring.every(([a, b]) => !inLot(x + a * r, z + b * r) && nearestRoad(x + a * r, z + b * r).over > 4) || S.lineGap(S.CREEK, x, z) < r + 11 || S.lineGap(S.RAIL, x, z) < r + 7 || wet(x, z, r) || S.treesNear(x, z, r + 2).length) return false;
   for (let a = -r; a <= r; a += 2) for (let b = -r; b <= r; b += 2) if (S.solidAt(x + a, z + b, false)) return false; return true;
 }
 const from = (p, along, across) => ({ x: p.x + Math.sin(p.h) * along + Math.cos(p.h) * across, z: p.z + Math.cos(p.h) * along - Math.sin(p.h) * across });
@@ -46,6 +46,7 @@ const FIELD = { flock: [24, 42, 12], deer: [30, 54, 6], tractor: [44, 80, 20] };
 // p: { x, z, h, v } of the truck it is for. Returns what nature.js needs, or null when this is not the place for it.
 export function place(id, p, seed, sun = null) {
   const r = chain(seed), side = r() < 0.5 ? 1 : -1, far = Math.max(130, Math.min(330, 90 + Math.abs(p.v) * 9)), base = { id, seed, side, x: p.x, z: p.z, h: p.h, v: Math.max(0, p.v), far };
+  if (['tractor', 'mist', 'train'].includes(id) && [0, far, far + 200].some(a => { const q = from(p, a, 0); return hill(q.x, q.z); })) return null; // these three need flat ground
   if (FIELD[id]) {
     const [lo, hi, room] = FIELD[id]; for (const more of [0, 45, 90, 135]) for (const s of [side, -side]) for (const k of [0.35, 0.8, 0.1]) { const q = from(p, far + more, s * (lo + (hi - lo) * k + 6)), n = nearestRoad(q.x, q.z); if (n.over > lo && n.over < hi + 12 && clear(q.x, q.z, room)) return { ...base, side: s, spot: q }; }
     return null;
@@ -53,7 +54,7 @@ export function place(id, p, seed, sun = null) {
   if (id === 'train') { // it runs beside your way, and its whole path stays off every road
     const end = 460 + 34 * (Math.max(0, p.v) * 0.45 + 5); for (const out of [75, 95, 120, 150]) for (const s of [side, -side]) { let ok = true; for (let a = 290; ok && a <= end; a += 15) { const q = from(p, a, s * out); ok = clear(q.x, q.z, 8); } if (ok) return { ...base, side: s, out }; } return null;
   }
-  if (id === 'leaves' || id === 'bats') { const q = from(p, 70, 0), S = scenery(), near = id === 'bats' ? 90 : 60; let n = 0; for (const t of S.TREES) if (Math.hypot(t.x - q.x, t.z - q.z) < near && ++n > 1) return base; return id === 'bats' && S.FARMS.some(f => Math.hypot(f.x - q.x, f.z - q.z) < near) ? base : null; }
+  if (id === 'leaves' || id === 'bats') { const q = from(p, 70, 0), S = scenery(), near = id === 'bats' ? 90 : 60; if (S.treesNear(q.x, q.z, near).length > 1) return base; return id === 'bats' && S.farmsNear(q.x, q.z, near).length ? base : null; }
   if (id === 'aurora') return Math.cos(p.h) < -0.35 ? base : null; // north is where z gets smaller
   if (id === 'rainbow') { if (!sun) return null; const l = Math.hypot(sun.x, sun.z) || 1, a = [-sun.x / l, -sun.z / l], d = [Math.sin(p.h), Math.cos(p.h)]; return Math.sin(p.h) * a[0] + Math.cos(p.h) * a[1] > 0.7 ? { ...base, a: [a[0] * 0.35 + d[0] * 0.65, a[1] * 0.35 + d[1] * 0.65] } : null; } // across from the sun, pulled toward the road so an upright phone sees it too
   return base;

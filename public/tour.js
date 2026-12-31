@@ -1,7 +1,7 @@
 // The scenic drive: your truck rolls along quiet country roads by itself, and you can take the wheel. It picks the road, steers, and says where the camera should be.
 // No page code and no graphics: main.js draws it and shows the buttons, tests/tour.mjs checks it. Nothing here is saved, sent or counted.
 import * as S from './sim.js';
-import { OVERPASS } from './roads.js';
+import { BRIDGES, median } from './roads.js';
 import { SIGNS } from './signs.js';
 const { clamp, wrap, EDGES } = S;
 export const PACE = 13, REST = 1.2, SHOW = 4; // PACE: m/s, about 29 mph. REST: seconds after the last touch before the truck carries on by itself. SHOW: seconds the wheel and pedals stay on the screen
@@ -21,7 +21,7 @@ const lane = e => e.kind === 'interstate' ? 8.2 : e.half / 2; // from the middle
 
 const point = (e, s) => { const p = e.pts; s = clamp(s, 0, e.len); let i = 1; while (i < p.length - 1 && p[i].s < s) i++; const a = p[i - 1], b = p[i], l = b.s - a.s || 1, k = (s - a.s) / l; return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l }; };
 // The middle of the right lane, s meters along e, driving toward d. side: how far right of the middle of the road
-export function spot(e, d, s, side = lane(e)) { const p = point(e, s), h = Math.atan2(p.dx * d, p.dz * d); return { x: p.x - Math.cos(h) * side, z: p.z + Math.sin(h) * side, h }; }
+export function spot(e, d, s, side = lane(e)) { const p = point(e, s), h = Math.atan2(p.dx * d, p.dz * d); if (e.kind === 'interstate') side += median(p.x); return { x: p.x - Math.cos(h) * side, z: p.z + Math.sin(h) * side, h }; }
 // Where a drive can begin: well past the end of a road, and in the middle of the loop, both ways.
 export const STARTS = QUIET.flatMap(e => [[1, e.a], [-1, e.b]].filter(([, n]) => e.len > 450 && (!others(n, e).length || (e.len > 2000 && !out(e)))).map(([d, n]) => ({ e, d, s: others(n, e).length ? e.len * 0.45 : LAST - 30 }))).map(q => { let s = q.s; while (s < q.e.len * 0.7 && [0, 40, 80, 120].some(g => { const p = spot(q.e, q.d, q.d > 0 ? s + g : q.e.len - s - g); return S.nearLot(p.x, p.z, 45); })) s += 15; return { ...q, s }; }); // and never beside a depot or a truck stop
 const STEP = 3, CUT = 24, AHEAD = 280; // meters between two points of the line, how far from a crossing the turn begins, and how far ahead the line is laid
@@ -104,19 +104,19 @@ export class Tour {
     const q = SHOTS[ORDER[this.shot]], drift = still ? 0 : Math.sin(this.time * 0.09) * 0.13, big = tall ? q.tall : 1, side = q.id === 'behind' ? 0 : 1, want = { a: (q.a * side + drift) * this.swing, d: q.d * big, y: q.y * (tall && q.y > 5 ? 1.1 : 1), on: q.on };
     const fresh = !this.cam; if (fresh) this.cam = { now: { ...want }, mid: { ...want } }; const k = 1 - Math.exp(-dt / (watch ? 1 : 3.1)); for (const n in want) { this.cam.mid[n] += (want[n] - this.cam.mid[n]) * k; this.cam.now[n] += (this.cam.mid[n] - this.cam.now[n]) * k; }
     if (this.time > this.roomNext || fresh) { this.roomNext = this.time + 0.2; this.best = Math.min(this.fit(t, this.cam.mid), this.fit(t, this.cam.now)); } this.room += clamp(this.best - this.room, -0.55 * dt, 0.12 * dt); if (fresh) this.room = this.best;
-    const c = this.cam.now, [along, across] = this.offset(c, this.room), soft = fresh ? 1 : 1 - Math.exp(-dt * 1.6); if (fresh) this.rel = [along, across]; this.rel[0] += fresh ? 0 : clamp((along - this.rel[0]) * soft, -14 * dt, 14 * dt); this.rel[1] += fresh ? 0 : clamp((across - this.rel[1]) * soft, -14 * dt, 14 * dt); const m = this.place(t, this.rel), under = Math.hypot(t.x - OVERPASS.x, t.z - OVERPASS.z); this.low = under < 75 && S.deck(t.x, t.z, t.h) < 1 ? 1 : 0; this.duck = (this.duck || 0) + (this.low - (this.duck || 0)) * (1 - Math.exp(-dt * 1.2));
+    const c = this.cam.now, [along, across] = this.offset(c, this.room), soft = fresh ? 1 : 1 - Math.exp(-dt * 1.6); if (fresh) this.rel = [along, across]; this.rel[0] += fresh ? 0 : clamp((along - this.rel[0]) * soft, -14 * dt, 14 * dt); this.rel[1] += fresh ? 0 : clamp((across - this.rel[1]) * soft, -14 * dt, 14 * dt); const m = this.place(t, this.rel), under = Math.min(...BRIDGES.map(O => Math.hypot(t.x - O.x, t.z - O.z))); this.low = under < 75 && S.bridge(t.x, t.z, t.h) < 1 ? 1 : 0; this.duck = (this.duck || 0) + (this.low - (this.duck || 0)) * (1 - Math.exp(-dt * 1.2));
     const lift = S.deck(t.x, t.z, t.h), y = Math.max(1.5, (c.y + (1 - this.room) * Math.max(0, 7.5 - c.y)) * (1 - this.duck) + Math.min(c.y, 3.4) * this.duck), up = 2.2 + c.d * (tall ? 0.2 : 0.05); // up: a little above the truck, for more sky than ground
-    return { eye: [m.x, y + lift, m.z], at: [t.x + Math.sin(t.th) * (c.on - 3), up + lift, t.z + Math.cos(t.th) * (c.on - 3)] };
+    return { eye: [m.x, Math.max(y + lift, S.hill(m.x, m.z) + 1.5), m.z], at: [t.x + Math.sin(t.th) * (c.on - 3), up + lift, t.z + Math.cos(t.th) * (c.on - 3)] };
   }
   // With less room it goes behind or in front instead of closer
   offset(c, room) { const f = Math.cos(c.a); return [(f * room + (1 - room) * Math.tanh(6 * (f + 0.15))) * c.d, Math.sin(c.a) * c.d * room]; }
   place(t, [along, across]) { return { x: t.x - Math.sin(t.th) * (along + 3) - Math.cos(t.th) * across, z: t.z - Math.cos(t.th) * (along + 3) + Math.sin(t.th) * across }; }
   // How far out to the side the camera can stay for the next few seconds without a tree or a house in front of it: 1 is all the way, and near 0 it stays over the road
   fit(t, c) {
-    if (Math.abs(this.time - this.nearAt) > 1.5) { this.nearAt = this.time; const s = S.scenery(); this.near = s.TREES.filter(q => Math.hypot(q.x - t.x, q.z - t.z) < 130); }
+    if (Math.abs(this.time - this.nearAt) > 1.5) { this.nearAt = this.time; this.near = S.scenery().treesNear(t.x, t.z, 130); }
     const base = this.line[this.at], on = this.auto && base; for (const room of [1, 0.8, 0.6, 0.45, 0.3]) { let good = true;
       for (let g = 0; good && g <= 84; g += 7) { let p = { x: t.x + Math.sin(t.th) * g, z: t.z + Math.cos(t.th) * g, th: t.th }; if (on) { let k = this.at; while (k < this.line.length - 1 && this.line[k].s < base.s + g) k++; p = { x: this.line[k].x, z: this.line[k].z, th: this.line[k].h ?? t.th }; }
         const e = this.place(p, this.offset(c, room)); for (const u of [1, 0.72, 0.45]) { const x = p.x + (e.x - p.x) * u, z = p.z + (e.z - p.z) * u; if (!clearAt(x, z, this.near, u === 1 ? 5 : 3)) { good = false; break; } } } if (good) return room; } return 0.15;
   }
 }
-const clearAt = (x, z, near, r) => { for (const q of near) if (Math.abs(q.x - x) < r + 3 && Math.hypot(q.x - x, q.z - z) < r + (q.size || 1)) return false; if (SIGNS.some(q => Math.hypot(q.x - x, q.z - z) < r + 5)) return false; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) { if (S.scenery().solidAt(x + a, z + b, false)) return false; } return !S.nearLot(x, z, 9); }; // the signs, walls and poles of a yard
+const clearAt = (x, z, near, r) => { for (const q of near) if (Math.abs(q.x - x) < r + 3 && Math.hypot(q.x - x, q.z - z) < r + (q.size || 1)) return false; if (SIGNS.some(q => Math.hypot(q.x - x, q.z - z) < r + 5)) return false; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) { const q = S.scenery().solidAt(x + a, z + b, false); if (q && !(q === 'rail' && S.hill(x, z))) return false; } return !S.nearLot(x, z, 9); }; // the signs, walls and poles of a yard

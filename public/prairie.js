@@ -1,0 +1,64 @@
+// Draws the land west of Princeton: hills with fields, I-80 with its shoulders, ditches and the grass in the middle, trees and farms. The height of the ground is in land.js, what stands on it in plains.js.
+// Everything here is worked out for one map square at a time, only when pieces.js builds that square. So a longer road costs nothing at the start.
+import { EDGE, END, FLAT, beside, hill, line, median, offset, wideAt } from './land.js';
+import { EXIT45, REST, STREAMS } from './west.js';
+import { CELL, FIELD, RAILING, cell, dice, railed, stream } from './plains.js';
+import { OVERPASS } from './roads.js';
+import { SIZE, Spot } from './shapes.js';
+
+const CROPS = [0xd9bf62, 0xc4a94f, 0xa9b95c, 0x8fae58, 0xd2b75a, 0xb7a865, 0x7fa04e], GRASS = 0x8db05a, ROAD = 0x565b5f, WHITE = 0xf4f4ee, YELLOW = 0xf2c230, PAVED = 0x74797b;
+const shade = (hex, k) => [16, 8, 0].reduce((s, b) => s | Math.min(255, Math.round((hex >> b & 255) * k)) << b, 0), TONES = new Map(), tone = (hex, n) => { let l = TONES.get(hex); if (!l) TONES.set(hex, l = [0.97, 0.99, 1.008, 1.025].map(k => shade(hex, k))); return l[n]; };
+// Is there an exit lane beside I-80 here? The same on both sides, see ramps in roads.js. The painted edge is a broken line there.
+export const lane80 = x => [[OVERPASS.x, 215, 400], [EXIT45.x, 215, 392], [REST, 155, 296]].some(([c, a, b]) => Math.abs(x - c) > a && Math.abs(x - c) < b);
+const FINE = SIZE / 13, SLAB = SIZE / 40; // meters between two points of the land, and between two of I-80
+
+export class Prairie {
+  // land: Pieces. solid: the layer for all of it. farm and plant: how world.js draws those
+  constructor(land, solid, farm, plant) { this.land = land; this.solid = solid; this.farm = farm; this.plant = plant; }
+  note() { // one small note for each part of each square. The order in time matters little, because all of it has depth
+    for (let i = Math.floor((END - 860) / SIZE); (i + 1) * SIZE <= EDGE + 1; i++) { const z = line(Math.max(END, Math.min(EDGE, (i + 0.5) * SIZE))); for (let j = Math.floor((z - 980) / SIZE); j <= Math.floor((z + 980) / SIZE); j++) for (const part of ['ground', 'road', 'things']) this.land.note(this.solid, this, 'draw', [part, i, j], [`${i},${j}`]); }
+  }
+  // A triangle belongs to the square of its first corner, so each square draws a little past its edges and keeps only its own.
+  draw(part, i, j) { const L = this.solid.real, lit = L.lit, was = [L.only, lit.only]; L.only = lit.only = `${i},${j}`; this[part](L, i, j); [L.only, lit.only] = was; }
+  // Under I-80 the land is pushed down, out of sight below the road that is drawn there
+  low(x, z) { const o = Math.abs(offset(x, z)); return hill(x, z) - (x > END - 6 && o < 41 ? 2.6 * (1 - Math.max(0, Math.min(1, (o - 27) / 14))) : 0); }
+  ground(L, i, j) {
+    const n = 13, P = []; for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) { const x = i * SIZE + a * FINE, z = j * SIZE + b * FINE; P.push([x, this.low(x, z), z]); }
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+      const p = P[a * (n + 1) + b], q = P[(a + 1) * (n + 1) + b], r = P[(a + 1) * (n + 1) + b + 1], s = P[a * (n + 1) + b + 1], x = p[0] + FINE / 2, z = p[2] + FINE / 2, o = Math.abs(offset(x, z)), fi = Math.floor(x / FIELD[0]), fj = Math.floor(z / FIELD[1]);
+      const near = o < 56 || Math.min(190, wideAt(x)) > o - 16, wet = stream(x, z) < 26, edge = (z - fj * FIELD[1] < 9 || x - fi * FIELD[0] < 9) && dice(fi, fj, 5) < 0.6, c = near || edge ? GRASS : wet ? 0x7ba052 : CROPS[Math.floor(dice(fi, fj, 3) * 7)], row = near || wet || edge ? Math.floor(dice(a + i * 13, b + j * 13, 9) * 4) : (dice(fi, fj, 4) < 0.5 ? a : b) % 2 ? 1 : 2;
+      L.quad(s, r, q, p, tone(c, row));
+    }
+  }
+  road(L, i, j) {
+    const y0 = line((i + 0.5) * SIZE); if (y0 < j * SIZE - 170 || y0 > (j + 1) * SIZE + 170) return;
+    for (let k = -4; k < 44; k++) {
+      const x = i * SIZE + k * SLAB, x2 = x + SLAB; if (x < END - 1 || x2 > EDGE + 0.1) continue; const n = Math.round(x / SLAB), on = n % 2 === 0, m = median(x), m2 = median(x2), w = m / 2, w2 = m2 / 2, broken = lane80(x) && !on;
+      // [from the middle, there and at the next slab, what is painted up to here, how much above the ground]
+      const cut = [[0, 0], [Math.max(0, m - 1.2), Math.max(0, m2 - 1.2), GRASS, 0.04], [m, m2, PAVED], [m + 0.2, m2 + 0.2, ROAD], [m + 0.45, m2 + 0.45, YELLOW], [m + 5.26, m2 + 5.26, ROAD], [m + 5.54, m2 + 5.54, on ? WHITE : ROAD], [m + 10.28, m2 + 10.28, ROAD], [m + 10.5, m2 + 10.5, broken ? ROAD : WHITE], [m + 11, m2 + 11, ROAD], [m + 11 + w, m2 + 11 + w2, PAVED], [FLAT, FLAT, GRASS, 0.05], [24.5, 24.5, GRASS, 0.03], [28, 28, GRASS, 0.03], [32, 32, GRASS, 0.03], [36, 36, GRASS, 0.03], [41, 41, GRASS, 0.04], [47, 47, GRASS, -0.5]];
+      for (const side of [1, -1]) { let a = null, b = null; for (const [o, o2, color, up = 0.09] of cut) { if (a && o - a.o < 0.001 && o2 - b.o < 0.001) continue; const p = beside(x, o * side), q = beside(x2, o2 * side), A = { o, v: [p.x, hill(p.x, p.z) + up, p.z] }, B = { o: o2, v: [q.x, hill(q.x, q.z) + up, q.z] }; if (a) side > 0 ? L.quad(a.v, A.v, B.v, b.v, color === GRASS ? tone(GRASS, 1 + (dice(n, o * 4 | 0, 2) * 3 | 0)) : color) : L.quad(A.v, a.v, b.v, B.v, color === GRASS ? tone(GRASS, 1 + (dice(n, o * 4 | 0, 6) * 3 | 0)) : color); a = A; b = B; }
+        if (railed(x, side) && railed(x2, side)) { const p = beside(x, side * RAILING), q = beside(x2, side * RAILING), y = hill(p.x, p.z), y2 = hill(q.x, q.z), v = [[p.x, y + 0.45, p.z], [q.x, y2 + 0.45, q.z], [q.x, y2 + 0.82, q.z], [p.x, y + 0.82, p.z]]; L.quad(...v, 0xcfd6da); L.quad(v[1], v[0], v[3], v[2], 0xb7bfc3); new Spot(L, { ...p, y }).box(0, 0, side * 0.15, 0.16, 0.8, 0.16, 0x8a6a48); } }
+    }
+  }
+  things(L, i, j) {
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const c = cell(a, b), far = (p, r) => p.x < i * CELL - r || p.x > (i + 1) * CELL + r || p.z < j * CELL - r || p.z > (j + 1) * CELL + r; for (const k of c.trees) if (!far(k, 7)) this.plant(new Spot(L, { ...k, h: k.tint * 6, y: hill(k.x, k.z) - 0.25 }), k); for (const q of c.farms) if (!far(q, 34)) this.farm(new Spot(L, { ...q, y: hill(q.x, q.z) }), q); }
+    // the streams: a strip of water in the lowest ground, and a concrete tunnel where I-80 crosses
+    for (const S of STREAMS) for (let s = 1; s < S.length; s++) { const [ax, az] = S[s - 1], [bx, bz] = S[s], n = 5; for (let k = 0; k < n; k++) { const at = t => { const x = ax + (bx - ax) * t, z = az + (bz - az) * t, l = Math.hypot(bx - ax, bz - az), u = (bz - az) / l, v = -(bx - ax) / l; return [1, -1].map(o => { const X = x + u * o * 4.2, Z = z + v * o * 4.2; return [X, this.flat(x, z) + 0.22, Z]; }); }, p = at(k / n), q = at((k + 1) / n); if (Math.abs(offset(p[0][0], p[0][2])) < 50 || p[0][0] > EDGE - 60) continue; L.quad(p[1], p[0], q[0], q[1], 0x5f9fae); L.quad(q[1], q[0], p[0], p[1], 0x5f9fae); } }
+  }
+  // The land as it is drawn, straight between its points. Something thin lying on it needs this
+  flat(x, z) { const a = Math.floor(x / FINE), b = Math.floor(z / FINE), u = x / FINE - a, v = z / FINE - b, h = (i, j) => this.low((a + i) * FINE, (b + j) * FINE); return Math.max(h(0, 0) * (1 - u) * (1 - v) + h(1, 0) * u * (1 - v) + h(0, 1) * (1 - u) * v + h(1, 1) * u * v, hill(x, z) - 0.1); }
+}
+
+/* the real rest area at mile 51, one on each side. s: from RESTS in sim.js. Made up, but the parking, the brick building, the picnic tables and the playground are what is there in life */
+export function restArea(s, { solid, road, lines, pads, at, S, face, text, }) {
+  const f = at(solid, s), g = at(road, s), l = at(lines, s), p = at(pads, s), brick = 0x9c5a44, roof = 0x5f4a3c, cream = 0xefe6d2, wood = 0x8a6440;
+  p.flat(0, 49, 118, 74, 0x86ad58, 0.03); for (const x of [-38, 38]) g.flat(x, 27, 13, 44, 0x7d8183, 0.06); g.flat(0, S.LANE, 89, 29, 0x7d8183, 0.06); p.flat(0, 61, 60, 3, 0xcfcabd, 0.05);
+  for (const q of S.PARK) { for (const k of [-1, 1]) { l.flat(q.x, q.z + k * 2.6, 22, 0.2, WHITE, 0.1); l.flat(q.x + k * 11, q.z, 0.2, 5.2, WHITE, 0.1); } }
+  f.box(0, 0, 70, 26, 3.6, 12, brick); f.box(0, 0, 70, 26.2, 0.7, 12.2, 0xb9b2a4); f.roof(0, 3.6, 70, 29, 15, 4.2, roof, brick); f.box(0, 0, 62.6, 7, 0.25, 3.2, 0xcfcabd); f.roof(0, 3.7, 63.4, 8, 5, 2.6, roof, cream, true); for (const x of [-3.3, 3.3]) { f.box(x, 0, 61.4, 0.5, 3.7, 0.5, wood); f.box(x, 0, 61.4, 0.9, 0.9, 0.9, 0xb9b2a4); }
+  const w = at(solid, face(s, 0, 64)); w.box(0, 0.1, 0, 3.2, 2.7, 0.14, 0x35505e); for (const x of [-10, -7, 7, 10]) { w.box(x, 1, 0, 2, 1.7, 0.12, cream); w.box(x, 1.1, 0.05, 1.7, 1.5, 0.12, 0x35505e); } w.box(4.4, 0.1, 0.5, 1, 1.9, 0.8, 0xc8322b); w.box(5.5, 0.1, 0.5, 1, 1.9, 0.8, 0x2c5a8a); // two vending machines by the door
+  f.tube(0, 0, 60.5, 0.12, 0.08, 11, 6, 0xe6e9ea); f.box(1.4, 9.2, 60.5, 2.7, 1.6, 0.06, 0x2c4a7e); f.box(1.4, 9.2, 60.5, 2.72, 0.5, 0.08, 0xf2c230);
+  for (const x of [-32, 32]) { for (const a of [-3.6, 3.6]) for (const b of [-2.6, 2.6]) f.box(x + a, 0, 68.5 + b, 0.25, 2.7, 0.25, wood); f.roof(x, 2.7, 68.5, 8.6, 6.6, 1.9, roof, cream); f.box(x, 0.75, 68.5, 3.4, 0.12, 1.2, 0xa06f42); f.box(x, 0, 68.5, 0.3, 0.75, 0.8, wood); for (const b of [-1.1, 1.1]) f.box(x, 0.42, 68.5 + b, 3.4, 0.1, 0.42, 0xa06f42); }
+  p.flat(-20, 79, 13, 9, 0xd9c08a, 0.05); for (const x of [-24, -17]) for (const k of [-1, 1]) f.box(x, 0, 79 + k * 1.2, 0.16, 2.8, 0.16, 0xc8322b); f.box(-20.5, 2.7, 79, 7.2, 0.16, 0.16, 0xf2c230); for (const x of [-22, -19.4]) { for (const k of [-0.3, 0.3]) f.box(x + k, 0.7, 79, 0.04, 2, 0.04, 0x777777); f.box(x, 0.6, 79, 0.8, 0.08, 0.4, 0x2c5a8a); } // the swings
+  for (const [x, z, k] of [[-46, 63, 0.9], [-52, 74, 1.1], [-41, 78, 1], [41, 79, 1.1], [47, 66, 0.9], [53, 76, 1], [16, 81, 0.9], [-6, 83, 1], [24, 62.6, 0.6], [-22, 62.6, 0.6]]) { const q = S.toWorld(s, x, z); restArea.plant(at(solid, { ...q, h: x }), { size: k, tint: Math.abs(x * 7 % 10) / 10, kind: 'elm' }); }
+  text(['REST AREA'], face(s, 0, 61.1), 0, 3.35, 0, 5.2, 0.7, '#5f4a3c', '#ffffff');
+}

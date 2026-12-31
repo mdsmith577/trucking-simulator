@@ -39,6 +39,7 @@ export const FOOD = { snack: { cost: 60, miles: 9, name: 'Snack' }, meal: { cost
 export const MENU = { // what each truck stop serves
   lug: { snack: 'Loose Lug Nuggets', meal: 'Lug Nut Chili Mac' }, elm: { snack: 'Elm Bark Jerky', meal: 'Courthouse Square Pizza' },
   rat: { snack: 'Rat Tail Fries', meal: 'Muddy Catfish Platter' }, moose: { snack: 'Moose Juice Float', meal: 'Moose Juice Chili' },
+  resteast: { snack: 'Machine Row B Peanuts' }, restwest: { snack: 'Machine Row D Pretzels' }, // vending machines only
 };
 const left = (d, k) => Math.min(lasts(d), Math.max(0, (d[k] || 0) - (d.odo || 0)));
 export const fed = d => left(d, 'fed') / MILE, rested = d => left(d, 'rested') / MILE; // miles left

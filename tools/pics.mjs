@@ -6,6 +6,8 @@ const open = async (width, height, shared, join = '') => { const c = await b.new
 const keep = async (p, name) => { await p.screenshot({ path: '/tmp/pic.png' }); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', '/tmp/pic.png', '-vf', 'scale=640:360:flags=lanczos', '-q:v', '4', `public/pics/${name}.jpg`]); console.log(name); };
 // each one places the truck, then draws a single frame. eye and at: the camera, [across, up, ahead] of the truck. Without them the game's own view is used
 const SHOTS = {
+  west: { road: -6330, light: 'sunset', cam: 'chase' },
+  rest: { lot: true, cam: 'free', eye: [24, 1.5, -26], at: [-16, -4.5, 12] },
   driving: { at0: [-3.5, 60, 0], cam: 'free', eye: [9, 5.5, 17], at: [0, 1.5, -3], bend: 0.35 },
   cab: { at0: [-3.5, 330, 0], cam: 'cab' },
   dock: { dock: 12, cam: 'free', eye: [9, 9, 17], at: [0, 1, -10] },
@@ -27,6 +29,8 @@ for (const [name, q] of Object.entries(SHOTS)) {
   await p.evaluate(async q => {
     const S = rig.S, T = S.TOWN, G = rig.G, t = rig.t, wait = ms => new Promise(r => setTimeout(r, ms));
     if (q.traffic) rig.setWorld('traffic', true); if (q.parked) rig.setWorld('parked', true); if (q.wx) { rig.setWorld('weather', true); rig.tryWx = { ...rig.Wx.CLEAR, ...q.wx }; } G.time = 1440 * 2 + (q.time ?? 10) * 60; G.job = null;
+    if (q.road) { const L = await import('/land.js'), p = L.beside(q.road, -L.median(q.road) - 8.2); Object.assign(t, { x: p.x, z: p.z, h: p.h + Math.PI, th: p.h + Math.PI }); G.light = q.light; }
+    if (q.lot) { const s = S.RESTS[1], h = S.wrap(s.h + Math.PI / 2); Object.assign(t, { ...S.toWorld(s, -9, S.PUMP_LANES[0]), h, th: h }); }
     if (q.at0) Object.assign(t, { x: T.x + q.at0[0], z: T.z + q.at0[1], h: q.at0[2], th: q.at0[2] - (q.bend || 0) });
     if (q.dock !== undefined) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.job = { id: 'x', to: 'home', bay: 1, kind: 'reload', cargo: 'Pine lumber', weight: 20, health: 100, used: 0, pay: 1 }; Object.assign(t, { ...S.toWorld(s, S.BAYS[1] + 0.8, 62 - 12.6 - q.dock), h: h + 0.25, th: h + 0.06, gear: -1 }); }
     if (q.corn) { const s = S.THRU[0], h = S.wrap(s.h + Math.PI / 2); G.job = { id: 'c', to: 'plant', bay: 0, kind: 'corn', cargo: 'Corn', weight: 40, health: 100, used: 0, pour: 0.6, pay: 1 }; Object.assign(t, { ...S.toWorld(s, 5.5, S.LANE), h, th: h, grain: true }); }

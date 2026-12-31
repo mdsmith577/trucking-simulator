@@ -46,6 +46,8 @@ import { BAY, againBay, bay, bayColor, bayDo, bayTab, bayTruck, bayTry, bayWait,
 import { COLORS, PARTS, SLOTS, cleanLook, cleanParts, lookKey, partsIn, secondOf, tintOf } from './parts.js';
 import { Fade, ahead, country } from './fade.js';
 import { MOMENTS, Moments, hush, momentOf } from './moments.js';
+import { Windmills } from './windmills.js';
+import { EDGE } from './land.js';
 import { Nature } from './nature.js';
 import { pauseScreen } from './pause.js';
 import { Tint } from './tint.js';
@@ -216,7 +218,7 @@ const out = { cab, shell, trailer, wheels, bin, zs, doze, paintMat, blinks, blin
 let inside = null; // your own cab from the inside, made again when the truck type changes
 function sitIn(type, look) { const key = [type, look?.cabin, look?.toy].join(); if (inside?.key === key) return; inside?.remove(); inside = makeCab(mine.cab, mine.paintMat, { mat, box, labelTexture }, type, look); inside.type = type; inside.key = key; }
 const mine = makeRig(); sitIn(FIRST);
-const  skids = new Skids(scene, S), weird = new Weird(scene, { S, mat, box, spark, metal: M.chrome }), cars = new Cars(scene, S, spark), storm = new Storm(scene), wet = new Wet(scene), thunder = new Thunder(), moments = new Moments(), nature = new Nature(scene);
+const  skids = new Skids(scene, S), weird = new Weird(scene, { S, mat, box, spark, metal: M.chrome }), cars = new Cars(scene, S, spark), storm = new Storm(scene), wet = new Wet(scene), thunder = new Thunder(), moments = new Moments(), nature = new Nature(scene), mills = new Windmills(scene);
 // The company's name on the headquarters, on the porch and on the sign by the road
 const nameplate = [new T.MeshLambertMaterial(), new T.MeshLambertMaterial()];
 for (const [m, x, y, z, w, h, turn] of [[0, -10, 6.5, 61.55, 7.6, 1.5, Math.PI], [1, 0, 3.2, 11.28, 8.2, 2.6, Math.PI], [1, 0, 3.2, 11.72, 8.2, 2.6, 0]]) { const o = new T.Mesh(new T.PlaneGeometry(w, h), nameplate[m]), p = S.toWorld(S.BASE, x, z); o.position.set(p.x, y, p.z); o.rotation.y = S.BASE.h + turn; scene.add(o); }
@@ -352,7 +354,7 @@ function drawChute() {
 /* the blue marker on the spot picked on the map */
 const flag = new T.Group(); scene.add(flag);
 for (const [a, b, h, y, o] of [[1.1, 1.1, 60, 30, 0.35], [4.5, 4.5, 0.3, 0.25, 0.55]]) { const m = new T.Mesh(new T.CylinderGeometry(a, b, h, 20, 1, h > 1), new T.MeshBasicMaterial({ color: 0x1f6fd6, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide, fog: false })); m.position.y = y; flag.add(m); }
-function drawFlag() { const p = spotOf(); flag.visible = !!p; if (p) flag.position.set(p.ix, p.e.kind === 'interstate' ? 0 : S.deck(p.ix, p.iz), p.iz); }
+function drawFlag() { const p = spotOf(); flag.visible = !!p; if (p) flag.position.set(p.ix, p.e.kind === 'interstate' ? S.hill(p.ix, p.iz) : S.deck(p.ix, p.iz), p.iz); }
 
 /* reverse guide: where the back corners of the trailer are heading */
 const marks = new T.InstancedMesh(new T.BoxGeometry(0.22, 0.03, 0.8), new T.MeshBasicMaterial({ color: 0xffe14a }), 28); marks.frustumCulled = false; scene.add(marks);
@@ -513,6 +515,7 @@ function act(what) { // the buttons at the bottom of the screen
   if (what === 'pickup') {
     const s = S.inYard(t.x, t.z), j = held(); if (!s || G.job || j?.from !== s.id) return; G.at = s.id; t.v = 0; take(j); if (G.code && !asking) toast('No signal. Try again when it is back.');
   } else if (what === 'pump' && S.atPump(t) || what === 'rescue' && Cost.limping(G)) { t.v = 0; openStop(what === 'rescue');
+  } else if (what === 'rest' && resting()) { t.v = 0; openStop(false);
   } else if (what === 'loads') {
     const s = S.inYard(t.x, t.z); if (!s || G.job) return;
     if (G.at !== s.id) { G.at = s.id; if (G.code) link.send({ t: 'at', id: s.id }); } t.v = 0; save(); openBoard();
@@ -535,12 +538,13 @@ function drawActs() {
   const list = [], add = (id, text, big) => list.push([id, text, big]), yard = S.inYard(t.x, t.z), stop = still > 0.4 && !waitFor && !asking, next = stop && yard && !isVan() && !G.job && !goalTrailer() ? held() : null, ready = next?.from === yard?.id && next;
   if (ready) add('pickup', ready.kind === 'corn' ? 'Start the corn haul' : `Pick up ${named(ready.cargo)}`, true);
   const at = stop && S.atGarage(t); if (at) add('garage', 'Pull into the garage', true); if (stop && S.inBase(t.x, t.z)) add('inside', 'Go inside', !at);
-  if (stop && mayStart()) add('route', 'Start a parcel route', !at); const pump = stop && S.atPump(t); if (pump) add('pump', 'Fuel, repairs and food', true); else if (still > 0.4 && Cost.limping(G)) add('rescue', 'Get a rescue');
+  if (stop && mayStart()) add('route', 'Start a parcel route', !at); const pump = stop && S.atPump(t); if (pump) add('pump', 'Fuel, repairs and food', true); else if (stop && resting()) add('rest', 'Take a break', true); else if (still > 0.4 && Cost.limping(G)) add('rescue', 'Get a rescue');
   if (t.solo) { const r = S.nearHitch(t, lot(), 3); if (r && r.id !== 'left' && Math.abs(t.v) < 0.3 && !waitFor && S.hitchState(t, r).ok) add('hitch', 'Hitch', !ready && (!!r.job || !yard)); const busy = goalTrailer(); if (stop && yard && !isVan() && !(busy && t.gear < 0)) add('loads', 'See loads', !busy && !list.some(q => q[2])); }
-  else if (stop && !pump) { const done = G.job && leaves(G.job) && docking().ok; if (!G.job && yard) add('loads', 'See loads', !ready); if (!unloading()) add('unhitch', done ? 'Unhitch and deliver' : 'Unhitch', done); }
+  else if (stop && !pump && !resting()) { const done = G.job && leaves(G.job) && docking().ok; if (!G.job && yard) add('loads', 'See loads', !ready); if (!unloading()) add('unhitch', done ? 'Unhitch and deliver' : 'Unhitch', done); }
   if (drill) list.splice(0, 9, ...list.filter(q => drill.step.allow?.includes(q[0]))); const key = JSON.stringify(list); if (key === actKey) return; actKey = key;
   $('acts').replaceChildren(...list.map(([id, text, big]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.do = id; b.textContent = text; if (big) b.className = 'big'; return b; }));
 }
+const resting = () => { const s = S.inRest(t.x, t.z); return s && S.toLocal(s, t.x, t.z).z > 24 ? s : null; }; // parked at a rest area, not on the road past it
 function pickLoad(j) { if (canTake()) take(j); else reserve(j); } // from the board
 const canTake = () => !isVan() && !roadside && !G.job && seeing === G.at;
 function reserve(j) { // holds a load as the next pickup
@@ -715,7 +719,7 @@ function paid(what, cost) {
   if (what === 'rescue' && cost) { show(null); return toast('Back in business. Find a truck stop soon.', 4000); } drawStop();
 }
 function drawStop(say = '') {
-  const s = S.inStop(t.x, t.z), off = !!paying, waiting = G.code && !link.up, short = rescuing && G.money < Cost.RESCUE, dead = Cost.fuel(G) <= 0;
+  const lot = S.inRest(t.x, t.z), s = lot || S.inStop(t.x, t.z), off = !!paying, waiting = G.code && !link.up, short = rescuing && G.money < Cost.RESCUE, dead = Cost.fuel(G) <= 0;
   $('stTitle').textContent = rescuing ? dead ? 'Out of fuel' : 'Broken down' : s?.name || 'Truck stop'; $('stSub').textContent = `${money(G.money)} in the bank`; $('stBack').textContent = rescuing ? 'Limp on at 20 mph' : 'Back on the road'; $('stBack').className = rescuing ? 'plain' : 'main';
   $('stSay').textContent = say || (waiting ? 'Waiting for signal. You can pay when you reconnect.' : rescuing ? short ? `A rescue costs ${money(Cost.RESCUE)}, more than the bank holds. You can still limp to a truck stop or finish your delivery.` : `A rescue truck can come out right here. It brings the tank up to 25% and the truck up to 40%. A truck stop is much cheaper.` : ''); $('stSay').hidden = !$('stSay').textContent;
   const part = (kind, name, v, sub) => {
@@ -725,12 +729,17 @@ function drawStop(say = '') {
     else { add(100, `${q.all ? kind === 'fuel' ? 'Fill up' : 'Fix everything' : `Up to ${pc(v + q.points)}`}, ${money(q.cost)}`, 'go'); for (const n of [25, 50]) if (n < room - 1) { const p = Cost.quote(G, kind, n, G.money); if (p.all) add(n, `Add ${n}%, ${money(p.cost)}`); } }
     box.append(buys); return box;
   };
+  if (lot && !rescuing) return $('stParts').replaceChildren(menu(s, off || waiting), bunk());
   const f = Cost.fuel(G), w = Cost.shape(G); $('stParts').replaceChildren(part('fuel', 'Fuel', f, `${pc(f)}, about ${Math.round(Cost.range(G))} miles`), part('fix', 'Truck', w, w <= 0 ? 'Broken down' : `${pc(w)}, ${w < Cost.LOW ? 'needs work' : w < 60 ? 'a bit worn' : 'in good shape'}`), ...(rescuing ? [] : [menu(s, off || waiting)]));
   if (rescuing && !short) { const b = el('button', 'main', off ? 'Calling...' : `Pay ${money(Cost.RESCUE)} for a rescue`); b.id = 'stPay'; b.disabled = off || waiting; b.onclick = () => pay('rescue'); $('stParts').append(b); }
 }
+function bunk() { // the sleeper, at a rest area
+  const box = el('div', 'part'), top = el('div', ''), bar = el('div', 'gauge'), left = Cost.rested(G), b = el('button', 'go', 'Take a nap'), buys = el('div', 'buys'); top.append(el('b', '', 'Sleeper'), el('span', '', left > 0 ? `Rested for ${far(left)}` : 'Sleepy')); bar.style.setProperty('--p', left / 27 * 100 + '%'); b.id = 'stNap'; b.disabled = left > 26; b.onclick = lieDown; buys.append(left > 26 ? el('span', '', 'You are wide awake.') : b);
+  box.append(top, bar, el('p', 'hint', 'Ten quiet seconds. 10% better pickup and brakes until it wears off.'), buys); return box;
+}
 function menu(s, off) { // what there is to eat here
   const box = el('div', 'part'), top = el('div', ''), bar = el('div', 'gauge'), left = Cost.fed(G); top.append(el('b', '', 'Food'), el('span', '', left > 0 ? `Fed for ${far(left)}` : 'Hungry')); bar.style.setProperty('--p', left / 27 * 100 + '%');
-  box.append(top, bar, el('p', 'hint', '10% better pickup and brakes until it wears off.'), ...Object.entries(Cost.FOOD).map(([id, f]) => {
+  box.append(top, bar, el('p', 'hint', '10% better pickup and brakes until it wears off.'), ...Object.entries(Cost.FOOD).filter(([id]) => !s || !Cost.MENU[s.id] || Cost.MENU[s.id][id]).map(([id, f]) => {
     const b = el('button', 'load'), full = !Cost.hungry(G, id); b.dataset.buy = id; b.disabled = off || full || G.money < f.cost; b.onclick = () => pay(id);
     b.append(el('b', '', (Cost.MENU[s?.id] || Cost.MENU.moose)[id]), el('b', 'pay', money(f.cost)), el('span', '', full ? 'You are too full for this' : G.money < f.cost ? 'More than the bank holds' : `${f.name}, lasts ${f.miles} miles`)); return b;
   })); return box;
@@ -1492,6 +1501,7 @@ function paintMap(c, W, H, cx, cz, k, dot, only = '', turn = 0, low = 0.5) { // 
   for (const r of lot()) { const aim = t.solo && r.id === G.aim; if (only && only !== 'trailer' && !aim) continue; const m = S.trailerAt(S.asParked(r), -5.5); let [x, y] = at(m.x, m.z); if (x < 0 || y < 0 || x > W || y > H) { if (!aim) continue; x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 1.2, H - dot * 1.2); } c.save(); c.translate(x, y); c.rotate(Math.PI - r.h + turn); c.fillStyle = aim ? '#f0651f' : r.job ? '#e8a317' : '#9aa6a1'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.rect(-dot * 0.5, -dot * 1.05, dot, dot * 2.1); c.stroke(); c.fill(); c.restore(); }
   for (const s of S.ALL) { const on = goal === s; if (only && only !== kindOf(s) && !on) continue; const p = S.toWorld(s, 0, 25); let [x, y] = at(p.x, p.z); const off = x < 0 || y < 0 || x > W || y > H; if (off && !on) continue; if (on) { x = S.clamp(x, dot * 1.2, W - dot * 1.2); y = S.clamp(y, dot * 1.2, H - dot * 1.2); } c.fillStyle = on ? '#f0651f' : '#0a6248'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.25; c.beginPath(); c.arc(x, y, on ? dot * 1.15 : dot * 0.75, 0, 7); c.stroke(); c.fill(); }
   if (!only || only === 'pump') for (const s of S.PUMPS) { const p = S.toWorld(s, 0, 25), [x, y] = at(p.x, p.z), r = dot * 0.95; if (x < -r || y < -r || x > W + r || y > H + r) continue; c.fillStyle = '#17231f'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.25; c.beginPath(); c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.4); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - r * 0.5, y - r * 0.6, r * 0.7, r * 1.2); c.fillStyle = '#17231f'; c.fillRect(x - r * 0.35, y - r * 0.42, r * 0.4, r * 0.36); c.strokeStyle = '#fff'; c.lineWidth = r * 0.17; c.beginPath(); c.moveTo(x + r * 0.2, y); c.lineTo(x + r * 0.55, y); c.lineTo(x + r * 0.55, y - r * 0.45); c.stroke(); } // truck stops
+  if (!only || only === 'rest') for (const s of S.RESTS) { const p = S.toWorld(s, 0, 25), [x, y] = at(p.x, p.z), r = dot * 0.85; if (x < -r || y < -r || x > W + r || y > H + r) continue; c.fillStyle = '#2c5a8a'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.25; c.beginPath(); c.roundRect(x - r, y - r, r * 2, r * 2, r * 0.4); c.stroke(); c.fill(); c.lineWidth = r * 0.24; c.beginPath(); c.moveTo(x - r * 0.62, y - r * 0.3); c.lineTo(x + r * 0.62, y - r * 0.3); c.moveTo(x - r * 0.24, y - r * 0.3); c.lineTo(x - r * 0.5, y + r * 0.55); c.moveTo(x + r * 0.24, y - r * 0.3); c.lineTo(x + r * 0.5, y + r * 0.55); c.stroke(); } // rest areas: a picnic table
   if (!only || only === 'hq') { const p = S.toWorld(S.BASE, 0, 25), [x, y] = at(p.x, p.z), r = dot * 1.05; if (x > -r && y > -r && x < W + r && y < H + r) { c.fillStyle = '#c8322b'; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.28; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x, y - r * 1.15); c.lineTo(x + r * 1.15, y - r * 0.1); c.lineTo(x + r * 0.8, y - r * 0.1); c.lineTo(x + r * 0.8, y + r * 0.9); c.lineTo(x - r * 0.8, y + r * 0.9); c.lineTo(x - r * 0.8, y - r * 0.1); c.lineTo(x - r * 1.15, y - r * 0.1); c.closePath(); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.fillRect(x - r * 0.22, y + r * 0.2, r * 0.44, r * 0.7); } } // the headquarters
   const flagAt = (p, color, edge) => { let [x, y] = at(p.x, p.z); if (x < 0 || y < 0 || x > W || y > H) { if (!edge) return; x = S.clamp(x, dot * 1.7, W - dot * 1.7); y = S.clamp(y, dot * 3.5, H - dot * 0.6); } c.fillStyle = color; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.4; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x - dot * 0.4, y - dot, x - dot, y - dot * 1.2, x - dot, y - dot * 1.9); c.arc(x, y - dot * 1.9, dot, Math.PI, 0); c.bezierCurveTo(x + dot, y - dot * 1.2, x + dot * 0.4, y - dot, x, y); c.stroke(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y - dot * 1.9, dot * 0.38, 0, 7); c.fill(); };
   if (myRound()) houses().forEach((s, i) => { const [x, y] = at(s.step.x, s.step.z), r = dot * (i === stopAt()?.i ? 1.5 : 1.25), done = !toDo(i); if (x < -r || y < -r || x > W + r || y > H + r) return; c.fillStyle = done ? '#8fa39b' : ROUTE; c.strokeStyle = '#fff'; c.lineWidth = dot * 0.35; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.fill(); c.strokeStyle = c.fillStyle = '#fff'; if (done) { c.lineWidth = r * 0.28; c.beginPath(); c.moveTo(x - r * 0.45, y + r * 0.02); c.lineTo(x - r * 0.1, y + r * 0.38); c.lineTo(x + r * 0.5, y - r * 0.34); c.stroke(); } else { c.font = `900 ${r * 1.35}px Overpass, Arial`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, x, y + r * 0.1); c.textBaseline = 'alphabetic'; } }); // the houses of a parcel route
@@ -1513,14 +1523,15 @@ function drawAtlas() {
   for (const r of lot()) if ((r.job || !S.inYard(r.x, r.z)) && (!seek || seek === 'trailer' || (t.solo && r.id === G.aim))) put(cargoOf(r), X(r.x), Y(r.z) - 13 * d, 12, r.id === G.aim ? '#b8440b' : '#7a5608');
   const goal = (G.job && goalOf(G.job).id) || held()?.from; for (const s of [...S.ALL].sort((a, b) => (b.id === goal) - (a.id === goal))) { if (seek && seek !== kindOf(s) && s.id !== goal) continue; const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 13, s.id === goal ? '#b8440b' : '#0a6248'); }
   if (!seek || seek === 'pump') for (const s of S.PUMPS) { const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 12, '#17231f'); }
+  if (!seek || seek === 'rest') { const s = S.RESTS[0], p = S.toWorld(s, 0, 25); put('Rest area', X(p.x), Y(p.z) + 24 * d, 12, '#2c5a8a'); }
   if (!seek || seek === 'hq') { const p = S.toWorld(S.BASE, 0, 25); put('Headquarters', X(p.x), Y(p.z) + 24 * d, 13, '#a3261f'); }
-  if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'), put('HENNEPIN', X(S.TOWN.x + 2900), Y(S.TOWN.z + 2900), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
+  if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'), put('HENNEPIN', X(S.TOWN.x + 2900), Y(S.TOWN.z + 2900), 14, '#17231f'), put('EXIT 45', X(-7289), Y(-1330), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
   $('aZoom').textContent = wide ? 'Zoom in' : 'Whole region'; drawPick();
 }
 /* the full map: drag, pinch, and tap a place for directions */
 let chart = null, sel = null, redraw = 0; // chart: the middle of the map and its zoom, in screen pixels per meter. sel: what was tapped
 const fit = (w, h) => { const el = $('atlasMap'); return Math.min(el.clientWidth / w, el.clientHeight / h) * 0.94; };
-const near = () => ({ x: t.x, z: t.z, k: fit(840, 660) }), whole = () => ({ x: -1460, z: 1010, k: fit(4200, 5900) });
+const near = () => ({ x: t.x, z: t.z, k: fit(840, 660) }), whole = () => ({ x: -3500, z: 1010, k: fit(8500, 5900) });
 const soon = () => { cancelAnimationFrame(redraw); redraw = requestAnimationFrame(drawAtlas); };
 function openAtlas() { sel = null; chart = null; seek = ''; endSure = false; drawKinds(); show('atlas'); if (myRound()) { const l = houses().map(s => s.step), far = Math.min(...l.map(p => Math.hypot(p.x - t.x, p.z - t.z))); showOnMap(far < 500 ? [t, ...l] : l, 2.4); } else drawAtlas(); }
 const roadTo = p => { const s = S.spotPlace(p); return S.inLot(t.x, t.z) === s ? 0 : S.route(t, s).left; }; // meters by road
@@ -1529,13 +1540,13 @@ function tapMap(px, py) {
   const el = $('atlasMap'), sx = p => (p.x - chart.x) * chart.k + el.clientWidth / 2, sy = p => (p.z - chart.z) * chart.k + el.clientHeight / 2; let best = null, gap = 28;
   const near = (at, kind, more, lift = 0) => { const d = Math.hypot(sx(at) - px, sy(at) - lift - py); if (d < gap) { gap = d; best = { at: { x: at.x, z: at.z }, kind, ...more }; } };
   const goal = G.job ? goalOf(G.job).id : held()?.from, on = (kind, headed) => !seek || seek === kind || headed; // only what the map shows can be tapped
-  for (const s of S.ALL) if (on(kindOf(s), s.id === goal)) near(S.toWorld(s, 0, 25), 'depot', { id: s.id }); if (on('pump')) for (const s of S.PUMPS) near(S.toWorld(s, 0, 25), 'pump', { id: s.id }); if (on('hq')) near(S.toWorld(S.BASE, 0, 25), 'hq'); for (const r of lot()) if (r.id !== 'left' && on('trailer', t.solo && r.id === G.aim) && (r.job || !S.inYard(r.x, r.z))) near(S.trailerAt(S.asParked(r), -5.5), 'trailer', { id: r.id });
+  for (const s of S.ALL) if (on(kindOf(s), s.id === goal)) near(S.toWorld(s, 0, 25), 'depot', { id: s.id }); if (on('pump')) for (const s of S.PUMPS) near(S.toWorld(s, 0, 25), 'pump', { id: s.id }); if (on('rest')) for (const s of S.RESTS) near(S.toWorld(s, 0, 25), 'rest', { id: s.id }); if (on('hq')) near(S.toWorld(S.BASE, 0, 25), 'hq'); for (const r of lot()) if (r.id !== 'left' && on('trailer', t.solo && r.id === G.aim) && (r.job || !S.inYard(r.x, r.z))) near(S.trailerAt(S.asParked(r), -5.5), 'trailer', { id: r.id });
   for (const q of mates.values()) if (q.now && live(q)) near(q.now, 'mate', { id: q.d.id }); for (const d of heading()) near(d.spot, 'flag', { id: d.id }, 15);
   if (myRound()) houses().forEach((s, i) => near(s.step, 'house', { i })); if (!best) { const p = S.spotAt(chart.x + (px - el.clientWidth / 2) / chart.k, chart.z + (py - el.clientHeight / 2) / chart.k); best = p ? { at: p, kind: 'road' } : { kind: 'low' }; }
   sel = best; drawAtlas();
 }
 /* nearest places: one kind at a time, in a list with the nearest first */
-const SEEKS = [['', 'All'], ['pump', 'Gas stations'], ['depot', 'Depots'], ['corn', 'Corn places'], ['hq', 'Headquarters'], ['trailer', 'Parked trailers'], ['mate', 'Teammates']];
+const SEEKS = [['', 'All'], ['pump', 'Gas stations'], ['rest', 'Rest areas'], ['depot', 'Depots'], ['corn', 'Corn places'], ['hq', 'Headquarters'], ['trailer', 'Parked trailers'], ['mate', 'Teammates']];
 const NONE = { trailer: 'No parked trailers right now', mate: 'No teammates are on right now' };
 const kindOf = s => s.thru ? 'corn' : 'depot';
 let seek = ''; // the kind being looked for, '' for all
@@ -1543,6 +1554,7 @@ function found(kind) { // every place of a kind: what a tap on it would pick, a 
   const job = G.job && goalOf(G.job).id, next = held()?.from, out = [], add = (at, pick, name, sub, p) => out.push({ key: `${pick.kind} ${pick.id || ''}`, pick: { at: { x: at.x, z: at.z }, ...pick }, name, sub, left: p ? roadTo(p) : Infinity });
   const yard = (s, pick, sub) => add(S.toWorld(s, 0, 25), pick, s.name, sub, S.spotAt(s.ix, s.iz));
   if (kind === 'pump') for (const s of S.PUMPS) yard(s, { kind: 'pump', id: s.id }, s.place);
+  if (kind === 'rest') for (const s of S.RESTS) yard(s, { kind: 'rest', id: s.id }, `For trucks on ${s.place}`);
   if (kind === 'depot' || kind === 'corn') for (const s of S.ALL) if (kindOf(s) === kind) yard(s, { kind: 'depot', id: s.id }, s.id === job ? 'Your delivery' : s.id === next ? 'Your next pickup' : s.id === 'farm' ? 'Fills corn trailers' : s.id === 'plant' ? 'Buys the corn' : s.place || 'Tamarack Loop');
   if (kind === 'hq') yard(S.BASE, { kind: 'hq' }, S.BASE.place);
   if (kind === 'trailer') for (const r of lot()) if (r.id !== 'left' && (r.job || !S.inYard(r.x, r.z))) { const s = S.inLot(r.x, r.z); add(S.trailerAt(S.asParked(r), -5.5), { kind: 'trailer', id: r.id }, cargoOf(r), `${s ? 'At ' + s.name : 'On ' + S.nearestRoad(r.x, r.z).e.label}`, S.spotAt(r.x, r.z)); }
@@ -1574,6 +1586,7 @@ function drawPick() { // the card at the bottom of the full map
   if (sel?.kind === 'house' && run) { const s = houses()[sel.i], open = toDo(sel.i); name = `Stop ${sel.i + 1}, ${s.street}`; sub = open ? awayFrom(S.spotAt(s.curb.x, s.curb.z) || s.curb) : 'Delivered'; if (open && stopAt()?.i !== sel.i) acts.push(['Go here next', () => { G.stop = { n: run.n, i: sel.i }; goTo(null); save(); show(null); toast(`Next up, stop ${sel.i + 1}`, 2500); }, true]); }
   else if (sel?.kind === 'depot') { const s = siteOf(sel.id), p = S.spotAt(s.ix, s.iz); name = s.name; sub = awayFrom(p); if (S.inYard(t.x, t.z) !== s) go(p); acts.push(['See loads', () => openLoads(s.id)]); }
   else if (sel?.kind === 'pump') { const s = S.PUMPS.find(q => q.id === sel.id), p = S.spotAt(s.ix, s.iz); name = s.name; sub = `Fuel, repairs and food, ${awayFrom(p).toLowerCase()}`; if (S.inStop(t.x, t.z) !== s) go(p); }
+  else if (sel?.kind === 'rest') { const s = S.RESTS.find(q => q.id === sel.id), p = S.spotAt(s.ix, s.iz); name = s.name; sub = `${s.place}, snacks and a quiet place to nap, ${awayFrom(p).toLowerCase()}`; if (S.inRest(t.x, t.z) !== s) go(p); }
   else if (sel?.kind === 'hq') { const p = S.spotAt(S.BASE.ix, S.BASE.iz); name = 'Headquarters'; sub = `Couch, coffee and chili, ${awayFrom(p).toLowerCase()}${chiliNote()}`; if (!S.inBase(t.x, t.z)) go(p); }
   else if (r) { const p = S.spotAt(r.x, r.z); name = cargoOf(r); sub = `${r.job ? `Going to ${siteOf(r.job.to).name}` : 'Parked'}${p ? ', ' + awayFrom(p).toLowerCase() : ''}`; if (t.solo) acts.push(['Go and hitch it', () => { G.aim = r.id; goTo(null); save(); show(null); }, true]); else go(p); }
   else if (m?.now) { const p = S.spotAt(m.now.x, m.now.z); name = m.d.name; sub = p ? `On ${S.spotPlace(p).name}, ${awayFrom(p).toLowerCase()}` : ''; go(p, 'Go to this spot'); }
@@ -1594,7 +1607,7 @@ function drawPick() { // the card at the bottom of the full map
 {
   const el = $('atlasMap'), on = new Map(); let moved = 0, many = false;
   const zoom = (f, px, py) => { const k = S.clamp(chart.k * f, whole().k * 0.9, 2.4), dx = px - el.clientWidth / 2, dy = py - el.clientHeight / 2; chart.x += dx / chart.k - dx / k; chart.z += dy / chart.k - dy / k; chart.k = k; };
-  const keep = () => { const more = 200 / chart.k; chart.x = S.clamp(chart.x, -3560 - more, 640 + more); chart.z = S.clamp(chart.z, -1840 - more, 3160 + more); soon(); }; // a little past the edge, because a card can cover part of the map
+  const keep = () => { const more = 200 / chart.k; chart.x = S.clamp(chart.x, -7720 - more, 640 + more); chart.z = S.clamp(chart.z, -1840 - more, 3160 + more); soon(); }; // a little past the edge, because a card can cover part of the map
   el.addEventListener('pointerdown', e => { if (!on.size) { moved = 0; many = false; } on.set(e.pointerId, [e.clientX, e.clientY]); if (on.size > 1) many = true; try { el.setPointerCapture(e.pointerId); } catch { /* already lifted */ } });
   el.addEventListener('pointermove', e => {
     const a = on.get(e.pointerId); if (!a || !chart) return; const b = [e.clientX, e.clientY], other = [...on].find(([id]) => id !== e.pointerId)?.[1]; on.set(e.pointerId, b); moved += Math.hypot(b[0] - a[0], b[1] - a[1]); if (moved < 9 && !many) return;
@@ -1615,7 +1628,7 @@ function drawHud() {
   const q = [...mates.values()].filter(live).sort((a, b) => a.away - b.away)[0];
   $('mate').hidden = !G.code; $('cb').hidden = !G.code && drill?.lesson.id !== 'cb'; $('mate').classList.toggle('on', !!q && link.up);
   $('mate').textContent = !G.code ? '' : !link.up ? 'No signal' : q ? q.d.room ? `${q.d.name} is ${q.d.room === 'garage' ? 'in the garage' : 'at headquarters'}` : `${q.d.name}${q.asleep ? ' is napping' : ''}, ${q.away < 200 ? Math.round(q.away * 3.28) + ' ft' : (q.away / 1609 * 4).toFixed(1) + ' mi'}` : 'Driving alone';
-  drawActs(); drawTimer(); drawFacts(); drawNeeds(); $('guide').hidden = false; const stop = S.inStop(t.x, t.z); if (stop && !G.seen.pump) { G.seen.pump = 1; toast('Pull up beside the pumps and stop.', 4000); }
+  drawActs(); drawTimer(); drawFacts(); drawNeeds(); $('guide').hidden = false; const stop = S.inStop(t.x, t.z); if (stop && !G.seen.pump) { G.seen.pump = 1; toast('Pull up beside the pumps and stop.', 4000); } if (resting() && !G.seen.rest) { G.seen.rest = 1; toast('Park anywhere and stop for a snack or a nap.', 4500); }
   if (S.inBase(t.x, t.z) && !(G.seen.hq && G.seen.garage)) { toast(G.seen.hq ? 'The garage is open. Stop in the yellow box to change trucks.' : 'Home base. Stop to go inside, or stop in the yellow box to change trucks.', 5000); G.seen.hq = G.seen.garage = 1; } { const p = Hq.pot(base(), G.time), now = !p ? 0 : p.left ? 1 : 2; if (now === 2 && potWas === 1) toast('The chili is ready at headquarters.', 4500); potWas = now; }
   if (!G.job) return guideFree(to);
   if (G.job.kind === 'corn') return guideCorn(to); if (G.job.kind === 'cars') return guideCars(to);
@@ -1791,7 +1804,7 @@ function tick(dt, now) {
 }
 function pose(dt, t, inside = false) {
   mine.trailer.visible = true; mine.fill(!!t.grain, cornLevel(), G.job, rollFor('me', G.job, t.solo)); const lit = beams(); mine.pose(t, dt, input.brake > 0.1, lit); weird.truck(mine, wearing(), t, dt, clock, { odd: oddHere(), boost: t.boost, inside, going: playing, night: sky.night > 0.3 }); mine.doze(!!nap); sky.lamp(0, lit, t, along => S.deck(t.x + Math.sin(t.h) * along, t.z + Math.cos(t.h) * along, t.h));
-  ground.position.set(t.x, 0, t.z); showNear(t.x, t.z, scene.fog.far);
+  ground.position.set(t.x, t.x < EDGE ? Math.min(0, S.hill(t.x, t.z)) - Math.min(8, (EDGE - t.x) / 20) : 0, t.z); /* in the hills it lies below the land, only for what is past the last square */ showNear(t.x, t.z, scene.fog.far);
 }
 // The truck moves in fixed 60 Hz steps that rarely line up with the screen. Draw it part way between the last two.
 let before = null;
@@ -1807,7 +1820,7 @@ export function render(dt = 0, seen = t) {
   moveCamera(dt, seen); drawSky(); smallMoments(dt, seen); drawWet(seen); storm.draw(dt, shown, camera, sky.night, sky.u.low.value, cabin ? mine.cab.localToWorld(dryAt.set(0, 2.5 + mine.spots.seat[0], 3.6 + mine.spots.seat[1])) : null); sky.place(seen, camera); if (playing) { if (tour) drawTour(dt); else { drawHud(); quietly(dt); } } renderer.render(scene, camera);
 }
 const dryAt = new T.Vector3();
-function drawSky() { sky.time(looks(), shown); }
+function drawSky() { sky.time(looks(), shown); mills.draw(clock, camera, camera.position.x, { night: sky.night, clear: sky.u.clear.value, low: sky.u.low.value, sun: sky.sun.color }); }
 // Small moments on the open road, see moments.js. In a lesson only the geese, in the step about the quiet road.
 function smallMoments(dt, p) {
   if (tour) moments.step(playing ? dt : 0, { use: G.moments && !drill, open: playing && tour.auto && !gliding, next: tour.turning ? 0 : tour.left, steer: input.steer, gear: 1, time: tour.time * QUICK, hour: hourOf(looks()), w: shown, rained: false, seed: tourSeed, sun: sky.sunAt, me: { id: '', x: p.x, z: p.z, h: p.h, v: Math.max(0, p.v) }, others: [] }); else {
@@ -1848,7 +1861,7 @@ $('hTour').onclick = () => show('tour'); $('tBack').onclick = () => goHome(true)
 /* a rainy night, see wet.js: which lights are near, and where they are on the wet road */
 const rainy = () => shown.rain * sky.night, LAMPS = { warm: [1, 0.76, 0.44], yard: [0.8, 0.6, 0.36], head: [0.85, 0.8, 0.66], tail: [0.55, 0.08, 0.05], stop: [1, 0.16, 0.1] };
 function truckLights(rig, p, lit, braking) { // tail lights are on the trailer, or on the cab when it is alone
-  if (!lit || !p || S.deck(p.x, p.z, p.h) > 0.5) return; const e = camera.position, at = (h, x, z) => [p.x + Math.cos(h) * x + Math.sin(h) * z, p.z - Math.sin(h) * x + Math.cos(h) * z], h = p.solo ? p.h : p.th, back = p.solo ? -1.4 : -12.1, [x, y, z] = rig.spots.lamp;
+  if (!lit || !p || Math.abs(S.deck(p.x, p.z, p.h)) > 0.5) return; const e = camera.position, at = (h, x, z) => [p.x + Math.cos(h) * x + Math.sin(h) * z, p.z - Math.sin(h) * x + Math.cos(h) * z], h = p.solo ? p.h : p.th, back = p.solo ? -1.4 : -12.1, [x, y, z] = rig.spots.lamp;
   for (const d of [1, -1]) { const [a, b] = at(h, 0.95 * d, back), [m, n] = at(p.h, x * d, z); wet.lamp(a, 1, b, 0.4, 1.8, braking ? LAMPS.stop : LAMPS.tail, e, [-Math.sin(h), -Math.cos(h)]); wet.lamp(m, y, n, 0.6, 2.6, LAMPS.head, e, [Math.sin(p.h), Math.cos(p.h)]); }
 }
 function drawWet(p, home = false) {

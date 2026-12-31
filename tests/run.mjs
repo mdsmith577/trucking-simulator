@@ -7,7 +7,7 @@
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawn, execFileSync } from 'child_process'; import { fileURLToPath } from 'url';
 
 // Rules: no phone and no server. PLAIN ones have nothing but rules, the others need RULES=1.
-const PLAIN = ['tint', 'pieces', 'signs', 'routes', 'streets', 'hitch', 'hard'];
+const PLAIN = ['tint', 'pieces', 'west', 'signs', 'routes', 'streets', 'hitch', 'hard'];
 const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 'hq', 'toss', 'garage', 'shift', 'street', 'voice', 'cargo', 'guide', 'speech', 'facts', 'light', 'rain', 'fade', 'arrival', 'moments', 'tour', 'cars', 'parcels'];
 // Phones: QUIET ones have the one-time questions answered first (quiet.mjs), ASKED ones look at the questions themselves. The longest go first.
 const ASKED = ['help', 'clips', 'voice', 'traffic', 'weather', 'street', 'speech'];

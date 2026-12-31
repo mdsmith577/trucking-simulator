@@ -1,10 +1,13 @@
 // Everything beside the road: houses, shops, landmarks and trees. The same on every phone.
-import { TOWN, EDGES, NODES, OVERPASS, nearestRoad } from './roads.js';
+import { TOWN, EDGES, NODES, OVERPASS, OVER45, median, nearestRoad } from './roads.js';
+import * as Plains from './plains.js';
+import { EDGE } from './land.js';
 import { BASINS, HOMES, POOLS, RIDGE_AREA, TURN, WOODS } from './ridge.js';
 const T = (x, z) => ({ x: TOWN.x + x, z: TOWN.z + z });
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = a => a[Math.floor(rnd() * a.length)];
 
 export const RAIL = [[-1290, -1190], [-354, -826], [-190, -778], [0, -778], [185, -850], [1120, -1360]].map(p => T(...p));
+Plains.track(RAIL);
 export const CREEK = [[-560, -1840], [-545, -1760], [-640, -1500], [-760, -1250], [-700, -900], [-760, -500], [-690, -200], [-715, 140], [-640, 420], [-560, 760]].map(p => T(...p));
 export const lineGap = (L, x, z) => { let d = 1e9; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - a.x - dx * t, z - a.z - dz * t)); } return d; };
 
@@ -28,6 +31,7 @@ function block(x, z, h, w, d, tag = 'building', low = null) {
 }
 // What is solid at this spot? `up` is true when the point belongs to a truck on the overpass.
 export function solidAt(x, z, up) {
+  if (x < EDGE) { const hit = Plains.solid(x, z); if (hit && hit !== 'tree' && !(up && hit === 'rail')) return hit; }
   const list = solid.get(key(x, z)); if (!list) return null;
   for (const b of list) { if (b.low !== null && b.low === up) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.w && Math.abs(dx * b.s + dz * b.c) < b.d) return b.tag; }
   return null;
@@ -104,10 +108,10 @@ export function build(SITES, toLocal, PUMPS = []) {
   // the pine country around the first loop, thinning out toward the prairie
   for (let i = 0, n = 0; n < 640 && i < 6000; i++) { const x = -680 + rnd() * 1420, z = -560 + rnd() * 1160, near = nearestRoad(x, z).over; if (near < 10.5 || (near > 54 && rnd() < 0.45) || (x < -430 && rnd() < 0.6) || SITES.some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < 50 && p.z > -26 && p.z < 98; })) continue; n++; tree(x, z, 0.75 + rnd() * 0.8, 'pine'); }
 
-  // overpass sides, road ends and the covered bridge height bar
-  const O = OVERPASS, h = Math.atan2(O.ux, O.uz), len = O.end - 14 - 14, mid = 14 + len / 2, at = (s, o) => [O.x + O.ux * s + O.uz * o, O.z + O.uz * s - O.ux * o];
-  for (const k of [1, -1]) { for (const o of [8.6, -8.6]) block(...at(k * mid, o), h, 1.2, len, 'rail'); for (const o of [8.3, -8.3]) block(...at(0, o), h, 0.7, 30, 'rail', false); block(...at(k * 15, 0), h, 16, 1.6, 'rail', true); }
-  for (const n of NODES) if (n.edges.length === 1) { const e = n.edges[0], q = e.a === n ? e.pts[2] : e.pts.at(-3), f = Math.atan2(n.x - q.x, n.z - q.z); if (e.bridge || e.kind === 'local') continue; const s = { x: n.x - Math.sin(f) * 4, z: n.z - Math.cos(f) * 4, h: f, half: e.half, name: e.label }; STOPS.push(s); block(s.x, s.z, f, e.half * 2 + 3, 1.4, 'closed'); }
+  // overpass sides, road ends and the covered bridge height bar. The first numbers are where the bridge itself ends and the bank begins
+  for (const [O, B] of [[OVERPASS, 14], [OVER45, 21]]) { const h = Math.atan2(O.ux, O.uz), len = O.end - B - 14, mid = B + len / 2, at = (s, o) => [O.x + O.ux * s + O.uz * o, O.z + O.uz * s - O.ux * o];
+  for (const k of [1, -1]) { for (const o of [8.6, -8.6]) block(...at(k * mid, o), h, 1.2, len, 'rail'); for (const o of [8.3, -8.3]) block(...at(0, o), h, 0.7, B * 2 + 2, 'rail', false); block(...at(k * (B + 1), 0), h, 16, 1.6, 'rail', true); } if (B > 14) block(O.x, O.z, h, 16, 1.6, 'rail', true); /* the pillars in the grass */ }
+  for (const n of NODES) if (n.edges.length === 1) { const e = n.edges[0], q = e.a === n ? e.pts[2] : e.pts.at(-3), f = Math.atan2(n.x - q.x, n.z - q.z); if (e.bridge || e.kind === 'local') continue; const s = { x: n.x - Math.sin(f) * 4, z: n.z - Math.cos(f) * 4, h: f, half: e.half + (e.kind === 'interstate' ? median(n.x) : 0), name: e.label }; STOPS.push(s); block(s.x, s.z, f, s.half * 2 + 3, 1.4, 'closed'); }
   const b = EDGES.find(e => e.bridge), a = b.a.edges.length > 1 ? b.pts : [...b.pts].reverse(), q = a[Math.round(70 / 4)], q2 = a[Math.round(74 / 4)], f = Math.atan2(q2.x - q.x, q2.z - q.z);
   PLACES.bar = { x: q.x, z: q.z, h: f }; block(q.x, q.z, f, 13, 1.2, 'bridge');
   // Truck stops came later. Their trees are taken out at the end, so everything else stays exactly where it was.
@@ -117,6 +121,9 @@ export function build(SITES, toLocal, PUMPS = []) {
 const solidNear = (x, z) => { for (const [a, b] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) if (solidAt(x + a, z + b, false)) return true; return false; };
 const trees = new Map();
 export function treeAt(x, z) {
+  if (x < EDGE && Plains.solid(x, z) === 'tree') return true;
   for (const a of [-1, 1]) for (const b of [-1, 1]) { const list = trees.get(key(x + a, z + b)); if (list) for (const k of list) if (Math.abs(k.x - x) < 0.8 && Math.abs(k.z - z) < 0.8) return true; }
   return false;
 }
+// Every tree and farm within r meters, in Princeton and west of it.
+export const treesNear = (x, z, r) => [...TREES.filter(t => Math.abs(t.x - x) < r && Math.hypot(t.x - x, t.z - z) < r), ...Plains.treesNear(x, z, r)], farmsNear = (x, z, r) => [...FARMS.filter(t => Math.hypot(t.x - x, t.z - z) < r), ...Plains.farmsNear(x, z, r)];

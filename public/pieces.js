@@ -65,7 +65,7 @@ export class Pieces {
     if (!this.job && this.queue.length <= leave) return; const end = performance.now() + budget;
     while (this.job || this.queue.length > leave) {
       if (!this.job) { const q = this.queue.shift(); if (q.made) continue; this.job = { q, i: 0, signs: [] }; for (const l of this.layers) l.real.only = q.k; }
-      const { notes } = this.job.q; while (this.job.i < notes.length) { const n = notes[this.job.i++]; n.on[n.m](...n.a); if (this.job.i % 16 === 0 && performance.now() > end) return; }
+      const { notes } = this.job.q; while (this.job.i < notes.length) { const n = notes[this.job.i++]; n.on[n.m](...n.a); if ((n.m === 'draw' || this.job.i % 16 === 0) && performance.now() > end) return; }
       this.finish(); if (performance.now() > end) return;
     }
   }

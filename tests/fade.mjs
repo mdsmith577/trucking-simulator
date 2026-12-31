@@ -5,8 +5,9 @@ import * as S from '../public/sim.js';
 import { LIGHTS, inTown } from '../public/traffic.js';
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, w = ms => new Promise(r => setTimeout(r, ms));
 /* the rules */
+const { on80, median } = await import('../public/roads.js');
 { const at = (x, z) => country(S.TOWN.x + x, S.TOWN.z + z), mids = kind => S.EDGES.filter(e => e.kind === kind).flatMap(e => e.pts);
-  ok('US 6 in the country is open road', at(1500, -3.5)); ok('I-80 is, away from the lights', mids('interstate').filter(p => country(p.x, p.z)).length > mids('interstate').length * 0.7); ok('and the Tamarack Loop', mids('loop').filter(p => country(p.x, p.z)).length > mids('loop').length * 0.7);
+  ok('US 6 in the country is open road', at(1500, -3.5)); { const l = mids('interstate').map(p => on80(p.x, median(p.x) + 8.2)); ok('I-80 is, away from the lights', l.filter(p => country(...p)).length > l.length * 0.7); } ok('and the Tamarack Loop', mids('loop').filter(p => country(p.x, p.z)).length > mids('loop').length * 0.7);
   ok('town, side streets and ramps never are', !['street', 'local', 'ramp'].some(k => mids(k).some(p => S.nearestRoad(p.x, p.z).e.kind === k && country(p.x, p.z))) && !S.EDGES.some(e => e.pts.some(p => inTown(p.x, p.z) && country(p.x, p.z)))); ok('nor a stoplight', !LIGHTS.some(l => country(l.x, l.z) || country(l.x + 90, l.z) || country(l.x, l.z + 90)));
   ok('nor a yard, a truck stop or the headquarters', ![...S.ALL, ...S.PUMPS, S.BASE].some(s => country(s.x, s.z))); ok('nor the grass', !at(1500, 60)); }
 { const road = { use: true, country: true, v: 24, gear: 1, brake: false, busy: false, next: Infinity, news: false }, run = (f, secs, q = {}) => { for (let i = 0; i < Math.round(secs * 60); i++) f.step(1 / 60, { ...road, ...q }); return f; }, quiet = () => run(new Fade(), CALM + 0.1);

@@ -1,6 +1,7 @@
 // Draws the small moments (moments.js): everything solid is one draw, everything soft (glows, smoke, mist, fireflies) another. Shapes are written again each frame while one shows, and cost nothing the rest of the time. No lights are added.
 import * as T from './three.module.min.js';
 import { chain, momentOf } from './moments.js';
+import { hill } from './land.js';
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k;
 const inks = new Map(), ink = hex => { let c = inks.get(hex); if (!c) { const q = new T.Color(hex); inks.set(hex, c = [q.r, q.g, q.b]); } return c; };
 
@@ -117,7 +118,7 @@ export class Nature {
     if (this.key !== on) { this.hide(); this.key = on; this.m = { told: 0 }; }
     const { pen, soft } = this, { id, h } = on, secs = momentOf(id).secs, slow = id === 'aurora' ? 9 : ['rainbow', 'mist', 'fireflies'].includes(id) ? 5 : 2, see = ease(t / slow) * ease((secs - t) / slow), c = Math.cos(h), s = Math.sin(h), where = on.spot || p;
     pen.mesh.material.emissive.setScalar(id === 'owl' ? 0.3 : 0); // pale from below too
-    camera.updateMatrixWorld(); pen.start(on.x, on.z); soft.start(on.x, on.z, camera, this.scene.fog, see); const low = sky.u.low.value, k = 0.35 * (1 - sky.night) + 0.1;
+    camera.updateMatrixWorld(); pen.start(on.x, on.z); soft.start(on.x, on.z, camera, this.scene.fog, see); pen.mesh.position.y = soft.mesh.position.y = on.spot ? hill(on.spot.x, on.spot.z) : ['leaves', 'stars'].includes(id) ? 0 : hill(p.x, p.z); /* in the hills: the ground where it stands, or under the truck */ const low = sky.u.low.value, k = 0.35 * (1 - sky.night) + 0.1;
     DRAW[id]({ pen, soft, q: on, t, p, y, eye: camera.position, m: this.m, r: chain(on.seed ^ 0x77), near: Math.hypot(where.x - p.x, where.z - p.z), haze: [low.r + (1 - low.r) * k, low.g + (1 - low.g) * k, low.b + (1 - low.b) * k], at: (a, o) => ({ x: on.x + s * a + c * o, z: on.z + c * a - s * o }) }); pen.end(see); soft.end();
     for (const [o, name] of [[this.bow, 'rainbow'], [this.glow, 'aurora']]) { o.visible = id === name; if (o.visible) { o.material.uniforms.see.value = see; o.material.uniforms.time.value = t + 40; if (on.a) o.material.uniforms.way.value.set(on.a[0], 0, on.a[1]).normalize(); } }
     const list = CALLS[id] || []; if (list[this.m.told] && t > list[this.m.told][3]) call(...list[this.m.told++]);

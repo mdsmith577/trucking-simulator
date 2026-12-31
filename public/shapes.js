@@ -23,7 +23,7 @@ export class Layer { // many colored triangles, grouped by map square
 const GLASS = [0x35505e, 0x3f5560]; // window colors. About half of the windows go in the layer that lights up at night.
 // A place to build at: positions are across, up, toward the front.
 export class Spot {
-  constructor(layer, f, y = 0) { this.l = layer; this.x = f.x; this.z = f.z; this.c = Math.cos(f.h || 0); this.s = Math.sin(f.h || 0); this.y = y; }
+  constructor(layer, f, y = f.y || 0) { this.l = layer; this.x = f.x; this.z = f.z; this.c = Math.cos(f.h || 0); this.s = Math.sin(f.h || 0); this.y = y; }
   p(x, y, z) { return [this.x + x * this.c + z * this.s, this.y + y, this.z - x * this.s + z * this.c]; }
   box(x, y, z, w, h, d, color, top = color) { // y is the bottom
     const a = w / 2, b = d / 2, q = (i, j, k) => this.p(x + i * a, y + j * h, z + k * b), n = Math.sin((this.x + x) * 12.9 + (this.z + z) * 78.2 + y * 3.7) * 437.5, L = this.l.lit && GLASS.includes(color) && n - Math.floor(n) < 0.55 ? this.l.lit : this.l;

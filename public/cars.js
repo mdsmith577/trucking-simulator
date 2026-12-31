@@ -72,7 +72,7 @@ export class Cars {
   // Their lights and the stoplights on a wet road at night, see wet.js. Runs after draw.
   reflect(wet) {
     const e = wet.eye, blink = this.time % 0.8 < 0.45;
-    for (const q of this.all.values()) { const p = q.at; if (!p || q.fade < 0.5 || Math.hypot(p.x - e.x, p.z - e.z) > 160 || this.S.deck(p.x, p.z, p.h) > 0.5) continue; const s = Math.sin(p.h), c = Math.cos(p.h), f = q.flags; for (const [x, d] of LAMPS) { const amber = f & 2 || (x > 0 ? f & 4 : f & 8), z = d * 2.25; if (amber && !blink) continue; wet.lamp(p.x + c * x + s * z, 0.9, p.z - s * x + c * z, d > 0 ? 0.45 : 0.35, d > 0 ? 2 : 1.5, amber ? [0.8, 0.45, 0.08] : d > 0 ? [0.7, 0.67, 0.55] : f & 1 ? [1, 0.16, 0.1] : [0.5, 0.07, 0.04], e, [s * d, c * d]); } }
+    for (const q of this.all.values()) { const p = q.at; if (!p || q.fade < 0.5 || Math.hypot(p.x - e.x, p.z - e.z) > 160 || Math.abs(this.S.deck(p.x, p.z, p.h)) > 0.5) continue; const s = Math.sin(p.h), c = Math.cos(p.h), f = q.flags; for (const [x, d] of LAMPS) { const amber = f & 2 || (x > 0 ? f & 4 : f & 8), z = d * 2.25; if (amber && !blink) continue; wet.lamp(p.x + c * x + s * z, 0.9, p.z - s * x + c * z, d > 0 ? 0.45 : 0.35, d > 0 ? 2 : 1.5, amber ? [0.8, 0.45, 0.08] : d > 0 ? [0.7, 0.67, 0.55] : f & 1 ? [1, 0.16, 0.1] : [0.5, 0.07, 0.04], e, [s * d, c * d]); } }
     for (const q of this.heads) if (q.row !== undefined) wet.lamp(q.x, q.y + (1 - q.row) * 0.85, q.z, 0.5, 4, [[0.95, 0.16, 0.1], [0.9, 0.62, 0.1], [0.12, 0.85, 0.4]][q.row], e, [Math.sin(q.p.h), Math.cos(q.p.h)]);
   }
   lights(m, night) { // only touched when one changes
