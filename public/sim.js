@@ -250,7 +250,7 @@ export function chute(t, s) {
 export const CARS = { z: 24, x: 8 };
 export const carWay = (t, s) => { const k = Math.sin(wrap(t.th - s.h)); return Math.abs(k) > 0.6 ? Math.sign(k) : toLocal(s, t.x, t.z).x > 0 ? -1 : 1; };
 export function carSpot(t, s) {
-  const d = carWay(t, s), c = trailerAt(t, -5.5), p = toLocal(s, c.x, c.z), side = p.z - CARS.z, go = CARS.x - p.x * d, angle = wrap(t.th - s.h - d * Math.PI / 2) * 180 / Math.PI, lined = Math.abs(side) < 1.6 && Math.abs(angle) < 9;
+  const d = carWay(t, s), c = trailerAt(t, -5.5), p = toLocal(s, c.x, c.z), side = p.z - CARS.z, go = CARS.x - p.x * d, angle = wrap(t.th - s.h - d * Math.PI / 2) * 180 / Math.PI, lined = Math.abs(side) < 2 && Math.abs(angle) < 15; // forgiving, because a trailer is seldom straight after the turn in
   return { d, go, side, angle, lined, ok: lined && Math.abs(go) < 2.4 };
 }
 // The trailers standing close to the bay of a squeeze delivery. They are there on every phone while somebody hauls that load.
