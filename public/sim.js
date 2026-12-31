@@ -87,6 +87,7 @@ const cabAt = (t, along, side) => ({
   x: t.x + Math.sin(t.h) * along + Math.cos(t.h) * side,
   z: t.z + Math.cos(t.h) * along - Math.sin(t.h) * side,
 });
+// t.van: a parcel van, always solo. It is as big as a cab alone, and nothing hitches to it.
 // t.solo: the cab alone. bare: a parked trailer with no cab. Neither: the two together, as in every old save.
 const cabPoints = t => t.bare ? [] : [cabAt(t, 6.2, 1.2), cabAt(t, 6.2, -1.2), cabAt(t, 2.5, 1.2), cabAt(t, 2.5, -1.2), ...(t.solo ? [cabAt(t, -1.3, 0.5), cabAt(t, -1.3, -0.5)] : [])];
 const trailerPoints = t => t.solo ? [] : [
@@ -138,7 +139,7 @@ export function hitchState(t, r) {
 }
 // The parked trailer a cab on its own is closest to backing up to.
 export function nearHitch(t, parked, far = 35) {
-  let best = null, d = far; if (t.solo) for (const r of parked) { if (r.prop) continue; const q = Math.hypot(t.x - r.x, t.z - r.z); if (q < d) { d = q; best = r; } }
+  let best = null, d = far; if (t.solo && !t.van) for (const r of parked) { if (r.prop) continue; const q = Math.hypot(t.x - r.x, t.z - r.z); if (q < d) { d = q; best = r; } }
   return best;
 }
 const middle = t => t.solo ? cabAt(t, 2, 0) : trailerAt(t, -5.5);
@@ -227,7 +228,7 @@ export function step(t, input, dt, easy, mates = [], parked = []) {
   if (v) {
     const at = hook && hitchState(t, hook);
     if (at?.lined && at.gap <= 0) { Object.assign(t, old); t.v = 0; return { latch: true }; } // the plate has reached the pin
-    let hit = hits(t) || (touches(t, old, parked, at?.lined ? hook : solo && parked.find(r => !r.prop && hitchState(t, r).lined)) ? 'trailer' : null);
+    let hit = hits(t) || (touches(t, old, parked, at?.lined ? hook : solo && !t.van && parked.find(r => !r.prop && hitchState(t, r).lined)) ? 'trailer' : null);
     if (!hit) for (const m of mates) if (overlap(t, m) && !overlap(old, m)) hit = 'truck';
     if (hit) { Object.assign(t, old); t.v = 0; return { hit, speed: Math.abs(v) }; }
   }

@@ -8,6 +8,7 @@ import { FIRST, PAINT, SALE, TYPES, typeOf } from './trucks.js';
 import { PARTS, SECOND, SLOTS, TINT, cleanLook, cleanParts, lookKey } from './parts.js';
 import { MOST as FULL, cleanArt, cleanDesigns, cleanTrailer, isDrawing, nameOf } from './decals.js';
 export const MOST = 8; // trucks a company can buy
+export const isVan = type => !!TYPES[typeOf(type)].van;
 const two = v => Math.round(v * 100) / 100, idOf = d => d.id || 'me', pct = v => Math.min(100, Math.max(0, Number(v) || 0));
 export const owned = c => c?.fleet || [], find = (c, id) => owned(c).find(k => k.id === id) || null, worth = k => Math.round(TYPES[typeOf(k.type)].cost / 2);
 export const parts = c => c?.parts || [];
@@ -21,15 +22,15 @@ function drive(c, d, k) { home(c, d); park(c, d); k.by = idOf(d); d.ride = k.id;
 export const free = (k, d, away) => !k.by || k.by === idOf(d) || away(k.by);
 // One thing done at the garage. c: the company. d: the driver. q: { do, type, id, paint, slot, second, tint }. bank: what the company has. people: every driver. Changes c and d.
 // Returns { cost, log } or null when it cannot be done, for example because a teammate was faster. cost is below zero for a sale.
-export function act(c, d, q, bank, { away = () => false, people = [] } = {}) {
+export function act(c, d, q, bank, { away = () => false, people = [], hitched = false } = {}) { // hitched: a trailer is on, so no van
   const paint = PAINT.includes(q.paint) ? q.paint : null, let1 = k => { const o = k.by && k.by !== idOf(d) && people.find(p => p.id === k.by); if (o) home(c, o); k.by = null; };
   if (q.do === 'buy') {
-    if (!SALE.includes(q.type)) return null; const u = TYPES[q.type]; if (bank < u.cost || owned(c).length >= MOST) return null;
+    if (!SALE.includes(q.type)) return null; const u = TYPES[q.type]; if (hitched && u.van || bank < u.cost || owned(c).length >= MOST) return null;
     c.bought = (c.bought || 0) + 1; const k = { id: 'k' + c.bought, type: q.type, paint: paint || PAINT[0], look: null, name: u.short, fuel: 100, shape: 100, by: null }; (c.fleet ||= []).push(k); drive(c, d, k); return { cost: u.cost, log: `bought a ${u.name}` };
   }
   if (q.do === 'take') {
     if (!q.id) { if (!d.ride) return null; home(c, d); return { cost: 0, log: '' }; }
-    const k = find(c, q.id); if (!k || d.ride === k.id || !free(k, d, away)) return null; let1(k); drive(c, d, k); return { cost: 0, log: '' };
+    const k = find(c, q.id); if (!k || d.ride === k.id || hitched && isVan(k.type) || !free(k, d, away)) return null; let1(k); drive(c, d, k); return { cost: 0, log: '' };
   }
   if (q.do === 'sell') {
     const k = find(c, q.id); if (!k || !free(k, d, away)) return null; let1(k); if (d.ride === k.id) home(c, d); c.fleet = owned(c).filter(o => o !== k); return { cost: -worth(k), log: `sold a ${TYPES[typeOf(k.type)].name}` };

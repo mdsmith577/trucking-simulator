@@ -15,7 +15,7 @@ export const SPOTS = {
   slope: { seat: [0.1, -0.12], axle: [1.05, 5.05], door: [1.2, 1.9, 3.85, 1.1], lamp: [0.98, 1.14, 6.3], blink: [1.18, 0.78, 5.9], roof: [3.95, 2.28], eyes: [4.3, 2.95], pipes: [[1.05, 4, 1.9], [-1.05, 4, 1.9]] },
   flat: { seat: [0.5, 1.5], axle: [1.05, 5], door: [1.245, 2, 3.95, 1.15], lamp: [0.98, 1.5, 6.55], blink: [1.24, 1.5, 6.08], roof: [3.92, 3.8], eyes: [4.4, 5.2], pipes: [[1.05, 4.55, 2.95], [-1.05, 4.55, 2.95]] },
   stubby: { seat: [0.15, -0.32], axle: [1.05, 5.1], door: [1.18, 1.85, 3.66, 1.1], lamp: [1.04, 1.35, 6.4], blink: [1.24, 1.35, 5.9], roof: [3.48, 3.3], eyes: [3.98, 3.85], pipes: [[-1, 4.25, 2.7]] },
-  parcel: { seat: [-0.42, 0.62], axle: [0.96, 5], door: [1.19, 1.42, 4.3, 0.8], lamp: [0.86, 1.18, 6.3], blink: [1.14, 1.2, 5.72], roof: [3.2, 2.2], eyes: [3.55, 4.6], pipes: [], side: [1.182, 2.2, 1.35, 4.3], van: true },
+  parcel: { seat: [-0.42, 0.62], axle: [0.96, 5], door: [1.19, 1.42, 4.3, 0.8], lamp: [0.86, 1.18, 6.3], blink: [1.14, 1.2, 5.72], roof: [3.2, 2.2], eyes: [3.55, 4.6], pipes: [[-0.85, 0.45, -1.35]], side: [1.182, 2.2, 1.35, 4.3], van: true },
   sleeper: { seat: [0.1, 0.16], axle: [1.05, 5.1], door: [1.25, 1.95, 3.75, 1.1], lamp: [1, 1.45, 6.3], blink: [1.21, 0.8, 5.95], roof: [4.2, 2.6], eyes: [4.62, 3.1], pipes: [[1.05, 4.25, 1.9], [-1.05, 4.25, 1.9]] },
 };
 const SHAPES = {
@@ -52,7 +52,7 @@ const SHAPES = {
   },
   parcel(a) { // a step van: one tall box with a round-edged roof, a big upright windshield and a stubby nose
     const cream = 0xf3ecd9; a.on('shell');
-    a.hull([[-1.22, 0.72, 1.16], [-1.22, 2.86, 1.16], [4.72, 2.86, 1.16], [5.02, 1.72, 1.16], [5.02, 0.72, 1.16]]); // the box
+    a.hull([[-1.22, 0.72, 1.16], [-1.22, 2.86, 1.16], [1.6, 2.86, 1.16], [1.6, 0.72, 1.16]]); a.hull([[1.6, 0.72, 1.16], [1.6, 2.86, 1.16], [4.72, 2.86, 1.16], [5.02, 1.72, 1.16], [5.02, 0.72, 1.16]]); // the box, in two parts because the paint picture starts at 1.5 m
     a.hull([[-1.22, 2.85, 1.165], [-1.22, 3.0, 1.12], [-1.12, 3.12, 1.0], [4.5, 3.12, 1.0], [4.72, 3.02, 1.1], [4.76, 2.85, 1.165]], cream); // the roof
     a.box(1.5, 0.05, 3.4, 0xdfe8ea, 0, 3.13, 1.1); // a skylight over the parcels
     a.pane(1.12, 1.82, 5.0, 2.74, 4.76, true); a.side(1.165, [[3.62, 1.72], [3.62, 2.68], [4.52, 2.68], [4.74, 1.72]]); a.lights(3.16, 4.45, 0.8);
@@ -144,6 +144,8 @@ export function shapeOf(type, look) {
   if (made.has(key)) { const s = made.get(key); made.delete(key); made.set(key, s); return s; }
   const a = new Builder(o); SHAPES[id](a); extras(a, id); const s = a.done(); made.set(key, s); if (made.size > 40) { const [k, q] = made.entries().next().value; made.delete(k); for (const w in q) for (const g of Object.values(q[w])) g.dispose(); } return s;
 }
+// The wheels at the back: two axles under a truck, one under a van. backs: the wheels, an even number on each side.
+export function setAxles(backs, van) { let n = { 1: 0, '-1': 0 }; for (const g of backs) { const s = Math.sign(g.position.x), first = !n[s]++; g.visible = !van || first; g.position.z = van ? 0 : first ? -0.6 : 0.55; g.position.x = s * (van ? 0.85 : 0.92); } }
 export const spotsOf = type => SPOTS[typeOf(type)];
 
 // The middle of a wheel, w wide, lying on its side. null for the plain ones

@@ -1,8 +1,8 @@
 // The inside of the garage at the headquarters: one truck up close on a turntable. It has a scene, lights and materials of its own, like the room in room.js, so nothing outside is rebuilt. What can be bought is in fleet.js, the screen around it in main.js.
 import * as T from './three.module.min.js';
 import { Stage, canvas, fit } from './room.js';
-import { Body, Glow, fitHubs, fixedMat, lampMat, spotsOf } from './rigs.js';
-import { Skin } from './livery.js';
+import { Body, Glow, fitHubs, fixedMat, lampMat, setAxles, spotsOf } from './rigs.js';
+import { Skin, vanArt } from './livery.js';
 import { lookKey } from './parts.js';
 import { trailerArt } from './stickers.js';
 import { makeCab } from './cab.js';
@@ -37,11 +37,11 @@ export class Garage extends Stage {
   // A truck with wheels that do not roll, on the turntable
   stand() {
     this.table = new T.Group(); this.table.rotation.order = 'XYZ'; this.table.position.y = 0.12; this.scene.add(this.table); const cab = this.cab = new T.Group(); cab.position.z = -MID; this.table.add(cab);
-    this.paint = this.mat(0xc8322b); this.skin = new Skin(160); this.mats = { paint: this.skin.mat, fixed: fixedMat(), lamp: lampMat() }; this.body = new Body(cab, this.mats); this.wheels = new T.Group(); cab.add(this.wheels); this.fronts = []; this.hubs = []; this.glow = new Glow(cab, new T.MeshBasicMaterial({ map: this.spark, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false }));
+    this.paint = this.mat(0xc8322b); this.skin = new Skin(160); this.mats = { paint: this.skin.mat, fixed: fixedMat(), lamp: lampMat() }; this.body = new Body(cab, this.mats); this.wheels = new T.Group(); cab.add(this.wheels); this.fronts = []; this.backs = []; this.hubs = []; this.glow = new Glow(cab, new T.MeshBasicMaterial({ map: this.spark, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false }));
     const tire = this.mat(0x1b1d1f), hub = this.mat(0xcfd6da), dark = this.mat(0x22262a), red = this.mat(0x8c1d18), box = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); cab.add(o); }, disc = (r, h, m, y) => { const o = new T.Mesh(new T.CylinderGeometry(r, r, h, 14), m); o.position.set(0, y, 0); cab.add(o); };
     const wheel = (x, z, w) => { const g = new T.Group(); for (const [r, l, m, n] of [[0.52, w, tire, 18], [0.27, w + 0.04, hub, 6]]) { const o = new T.Mesh(new T.CylinderGeometry(r, r, l, n), m); o.rotation.z = Math.PI / 2; g.add(o); if (m === hub) this.hubs.push({ o, w, geo: o.geometry, mat: m }); } g.position.set(x, 0.52, z); this.wheels.add(g); return g; };
-    box(1.1, 0.35, 7, dark, 0, 0.85, 2.2); for (const x of [1, -1]) { this.fronts.push(wheel(x, 5, 0.36)); for (const z of [-0.6, 0.55]) wheel(x * 0.92, z, 0.62); box(0.6, 0.7, 0.05, tire, x * 0.95, 0.72, -1.28); box(0.34, 0.16, 0.06, red, x * 0.95, 1, -1.34); } disc(0.55, 0.14, tire, 1.12); disc(0.2, 0.1, hub, 1.17);
-    this.names = [1, -1].map(d => { const m = this.plane(cab, 1.2, 0.4, new T.MeshBasicMaterial({ transparent: true }), 0, 0, 0, Math.PI / 2 * d); return m; });
+    box(1.1, 0.35, 7, dark, 0, 0.85, 2.2); for (const x of [1, -1]) { this.fronts.push(wheel(x, 5, 0.36)); for (const z of [-0.6, 0.55]) this.backs.push(wheel(x * 0.92, z, 0.62)); box(0.6, 0.7, 0.05, tire, x * 0.95, 0.72, -1.28); box(0.34, 0.16, 0.06, red, x * 0.95, 1, -1.34); } disc(0.55, 0.14, tire, 1.12); disc(0.2, 0.1, hub, 1.17);
+    this.names = [1, -1].map(d => { const m = this.plane(cab, 1.2, 0.4, new T.MeshBasicMaterial({ transparent: true }), 0, 0, 0, Math.PI / 2 * d); return m; }); this.banner = [1, -1].map(d => { const m = this.plane(cab, 1, 0.28, new T.MeshLambertMaterial({ transparent: true }), 0, 0, 0, Math.PI / 2 * d); m.visible = false; return m; }); // the company on a parcel van
     const under = this.under = this.shade(this.table, 0, 0.012, 0, 4.2, 9.6, 0.62); under.position.z = 0;
   }
   // The company's trailer, shown instead of the truck while it is being designed
@@ -58,9 +58,9 @@ export class Garage extends Stage {
 
   // What stands on the turntable: { type, paint, name, look }. company: for the sign on the wall. art: the company's drawings. fine: how sharp the paint is drawn
   put(k, company, art, fine) {
-    const key = [k.type, k.paint, k.name, lookKey(k.look), fine, Object.keys(art || {})].join('|'); if (key !== this.key) {
+    const key = [k.type, k.paint, k.name, lookKey(k.look), fine, company, Object.keys(art || {})].join('|'); if (key !== this.key) {
       if (this.key && k.type !== this.type) this.show = 1; this.key = key; this.paint.color.set(k.paint); this.busy = true;
-      const seat = [k.type, k.look?.cabin, k.look?.toy].join(); if (this.seatKey !== seat) { this.seatKey = seat; this.seat?.remove(); this.seat = null; } this.type = k.type; this.look = k.look || null; this.body.set(k.type, k.look); this.skin.wear(k.type, k.look, k.paint, art, fine); this.glow.wear(k.look); fitHubs(this.hubs, k.look, this.mats.fixed); const q = spotsOf(k.type), [x, y, z, w] = q.door; this.fronts.forEach((g, i) => { g.position.x = (i ? -1 : 1) * q.axle[0]; g.position.z = q.axle[1]; });
+      const seat = [k.type, k.look?.cabin, k.look?.toy].join(); if (this.seatKey !== seat) { this.seatKey = seat; this.seat?.remove(); this.seat = null; } this.type = k.type; this.look = k.look || null; this.body.set(k.type, k.look); this.skin.wear(k.type, k.look, k.paint, art, fine); this.glow.wear(k.look); fitHubs(this.hubs, k.look, this.mats.fixed); const q = spotsOf(k.type), [x, y, z, w] = q.door; setAxles(this.backs, q.van); this.banner.forEach((m, i) => { m.visible = !!q.van; if (!q.van) return; const [bx, by, bz, bw] = q.side; m.position.set(i ? -bx : bx, by, bz); m.scale.setScalar(bw); if (i) { m.material.map = this.banner[0].material.map; m.material.needsUpdate = true; return; } const [c, t] = canvas(1024, 287); vanArt(c, 1024, 287, company, fit); m.material.map?.dispose(); m.material.map = t; m.material.needsUpdate = true; }); this.fronts.forEach((g, i) => { g.position.x = (i ? -1 : 1) * q.axle[0]; g.position.z = q.axle[1]; });
       const [c, t] = canvas(240, 80); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; fit(c, k.name, 224, 50); if (k.look?.bare) c.fillStyle = 'transparent'; else if (k.look?.style || k.look?.decals) { c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = '#1b1d1f'; c.strokeText(k.name, 120, 44); } c.fillText(k.name, 120, 44); this.names.forEach((m, i) => { m.material.map?.dispose(); m.material.map = t; m.material.needsUpdate = true; m.position.set(x * (i ? -1 : 1), y, z); m.scale.set(w / 1.2, w / 1.2, 1); });
     }
     if (company !== this.company) { this.company = company; const [c, t] = canvas(1024, 193); c.fillStyle = '#2f5d50'; c.fillRect(0, 0, 1024, 193); c.strokeStyle = '#f1ece0'; c.lineWidth = 7; c.strokeRect(12, 12, 1000, 169); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; fit(c, `${company} Garage`, 940, 104); c.fillText(`${company} Garage`, 512, 104); this.sign.material.map?.dispose(); this.sign.material.map = t; this.sign.material.needsUpdate = true; }

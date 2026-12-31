@@ -8,6 +8,7 @@ const Z0 = 1.5, Y1 = 5, W = 10.24, LONG = 5.1, TALL = 4.8, WIDE = 3.4, AT = { le
 // Where a point of the shape is in the picture. n: the way its face looks
 export function spotOf(x, y, z, nx, ny, nz, mid = z) { // mid: how far ahead the middle of the face is. Only the nose uses the front, or door edges would show it
   const a = Math.abs(nx) > 0.55 ? nx > 0 ? AT.left : AT.right : Math.abs(ny) > 0.32 || nz < -0.5 && Math.abs(nz) < 0.9 ? AT.top : mid > 5.3 ? AT.front : AT.left;
+  z = Math.max(z, Z0 + 0.03); // a van is longer than the picture. Its back wears the edge of it, so stripes run on
   const [u, v] = a === AT.top ? [z - Z0, x + WIDE / 2] : a === AT.front ? [x + WIDE / 2, Y1 - y] : [z - Z0, Y1 - y]; return [(a[0] + u) / W, 1 - (a[1] + v) / W];
 }
 // low: where the color splits, at the back and at the nose. nose: how far ahead the paint goes. mid: the height of the lines on the side. hot: how high the flames start and end. far: how far back they reach
@@ -64,4 +65,8 @@ export class Skin {
     paintwork(t.image.getContext('2d'), type, look, paint, fine, art); t.needsUpdate = true; this.mat.color.set('#ffffff'); this.mat.map = t;
   }
   drop() { for (const t of this.sheets.values()) t.dispose(); this.sheets.clear(); }
+}
+export function vanArt(x, w, h, company, fit) { // the company name and a parcel with a bow, on the side of a parcel van
+  x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#f3ecd9'; fit(x, company, w - 250, 176); x.fillText(company, 232, h * 0.41); x.font = '600 58px Overpass, Arial'; x.fillText('Parcels to your porch', 236, h * 0.82);
+  x.lineJoin = 'round'; x.fillStyle = '#d9a866'; x.beginPath(); x.roundRect(28, 74, 168, 150, 14); x.fill(); x.fillStyle = '#f3ecd9'; x.fillRect(100, 74, 24, 150); x.fillRect(28, 126, 168, 20); x.strokeStyle = '#f3ecd9'; x.lineWidth = 13; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(112 + s * 30, 52, 27, 15, s * 0.45, 0, 7); x.stroke(); }
 }

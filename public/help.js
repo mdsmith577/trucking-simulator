@@ -99,6 +99,14 @@ export const LESSONS = [
       { say: 'Tap Buy to keep it on', tip: 'A part is bought once and then works on every truck in the company.', point: x => x.trying ? '#gaActs .go' : '[data-tab=parts]', done: x => x.G.parts?.length > 0, skip: x => x.buyPart() },
       { say: 'Tap Drive out', tip: 'Your first truck stays in the garage. You can switch back any time.', point: '#gaOut', done: x => !x.screen },
     ], end: x => `That was a ${about(x.G.type).name}. Each truck keeps its own fuel, repairs and look, and sells for half of what it cost. A truck left out by a teammate who is gone with no load can be taken.` },
+  { id: 'parcel', name: 'A parcel route', about: 'Load up a parcel van and take a package to a porch.',
+    begin: x => { const q = S.PARK[0], p = S.toWorld(S.BASE, q.x, q.z), h = S.wrap(S.BASE.h + Math.PI / 2); put(x, { x: p.x, z: p.z, h, th: h, solo: true }); x.van(); },
+    steps: [
+      { say: x => x.screen === 'route' ? 'Pick Timber Ridge' : 'Tap Start a parcel route', tip: x => x.screen === 'route' ? 'Every route is six houses in one part of the map.' : 'This is a practice van. A real one is for sale in the garage. The first route starts at the headquarters, and after that anywhere you stop.', point: x => x.screen === 'route' ? '#rtList [data-area=ridge]' : '#acts [data-do=route]', allow: ['route'], done: x => !!x.round, skip: x => x.startRound('ridge') },
+      { say: 'Tap the small map', tip: 'Blue numbers are houses still to do. Do them in any order, or tap one to go there next.', point: '#map', done: x => x.screen === 'atlas' },
+      { say: x => x.screen ? 'Tap Keep driving' : 'Pull up to the green patch and stop', tip: 'Either side of the street works. There is no timer.', point: x => x.screen ? '#aBack' : '#gas', set: x => { const s = x.houses()[0], far = 26, c = Math.cos(s.pad.h), n = Math.sin(s.pad.h), back = { x: s.pad.x - n * far, z: s.pad.z - c * far }, r = S.nearestRoad(back.x, back.z), h = Math.atan2(r.dx, r.dz), k = Math.cos(h - s.pad.h) < 0 ? h + Math.PI : h; put(x, { x: r.x - Math.cos(k) * r.e.half / 2, z: r.z + Math.sin(k) * r.e.half / 2, h: S.wrap(k), th: S.wrap(k), solo: true }); }, done: x => !!x.errand || x.dropped > 0, skip: x => { const s = x.houses()[0]; put(x, { x: s.pad.x - Math.sin(s.pad.h) * 2.5, z: s.pad.z - Math.cos(s.pad.h) * 2.5, h: s.pad.h, th: s.pad.h, solo: true }); } },
+      { say: 'Watch the package go to the porch', tip: 'Your driver hops out, sets it down and comes back.', done: x => x.dropped > 0 && !x.errand },
+    ], end: () => 'Each house pays $200, and finishing all six pays $400 more. Out on US 6, drive up the gravel lane to the farmhouse. In a shared company a teammate in a van can help with the same route.' },
   { id: 'design', name: 'Decals and the trailer', about: 'Put a decal on the truck, change the company trailer, and save the look.',
     begin: x => { put(x, S.toWorld(S.BASE, S.MARK.x - 2.5, 51.5)); x.t.h = x.t.th = S.wrap(S.BASE.h + Math.PI / 2); },
     steps: [
@@ -184,6 +192,7 @@ export const FEATURES = [
     { name: 'Street life', text: 'Princeton has sidewalks, crosswalks, lampposts, flags, flowers and mailboxes. Clip a lamppost and it falls over for free, then stands back up. Parked cars line both downtowns: hitting one is damage, plus $300 with traffic on. Your own switch in Settings turns the parked cars off.', pic: 'street', lesson: 'first', covers: ['world:parked'] },
   ] },
   { name: 'Truck and driver', items: [
+    { name: 'Parcel van', text: 'Buy one in the garage for $20,000, with your company name on its sides. Pick Timber Ridge, downtown or the farms on US 6, then take six packages to six porches in any order, with no timer. Stop at the green patch and your driver walks it up. $200 a house, plus $400 for the whole route. Teammates in vans share the same six houses.', pic: 'parcel', lesson: 'parcel', covers: ['screen:route'] },
     { name: 'Six kinds of truck', text: 'A long nose, a sloped nose, a flat front, a day cab and a big sleeper, next to the one you start with. Each has its own look, its own seat and dash, and small differences in how it drives.', pic: 'trucks', lesson: 'garage', covers: [] },
     { name: 'The garage', text: 'At the headquarters. Stop in the yellow box, turn a truck by dragging, sit inside, pick a color and buy it. Trucks belong to the whole company, and each keeps its own fuel, repairs and look. Sell one for half of what it cost. If a teammate leaves one out and is offline with no load, you can take it.', pic: 'garage', lesson: 'garage', covers: ['screen:garage'] },
     { name: 'Paint and parts', text: 'In the garage, tap Parts. Flames, stripes and two-tone paint, chrome or gold trim, stacks, grilles, bumpers, visors, wheels, colored lights, underglow, interiors and dash toys, from $1,000 to $5,000. Try anything on first. Buy it once and it works on every truck you have.', pic: 'parts', lesson: 'garage', covers: Object.keys(SLOTS).map(id => 'part:' + id) },
@@ -210,7 +219,7 @@ export const FEATURES = [
   { name: 'Goals and extras', items: [
     { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },
     { name: 'Weird stuff', text: 'Twelve silly secrets to win by delivering. We are not saying what they are.', lesson: null, covers: ['screen:weird', '#weirdOpen', '#odd', '#boost'] },
-    { name: 'Practice lessons', text: 'Twelve short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
+    { name: 'Practice lessons', text: 'Thirteen short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
   ] },
 ];
 export const PLAIN = ['screen:pause', '#menu', '#resume', '#version', '#again', '#prefsBack']; // nothing to explain
