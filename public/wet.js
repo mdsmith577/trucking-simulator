@@ -26,11 +26,11 @@ export class Wet {
     // Only the side of a building that faces the camera is reflected in front of it. Upside down, that is the back side.
     this.glass = glowing({ ...ONLY, side: T.BackSide, uniforms: { on }, vertexShader: 'varying vec3 vAt; void main() { vec4 p = modelMatrix * vec4( position, 1.0 ); p.y *= -1.3; vAt = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
       fragmentShader: `uniform float on; varying vec3 vAt; ${NOISE} ${GROUND} void main() { gl_FragColor = vec4( vec3( 0.62, 0.43, 0.2 ) * on * exp( vAt.y * 0.07 ) * ground( vAt, 60.0, 170.0 ), 1.0 ); }` });
-    this.glass.visible = false; this.panes = [];
+    this.glass.visible = false; this.spare = new T.Mesh(new T.PlaneGeometry(1, 1), this.glass); // never drawn, only to make the glass ready
   }
-  windows(meshes) { for (const o of meshes) { const m = new T.Mesh(o.geometry, this.glass); m.renderOrder = 1; o.add(m); this.panes.push(m); } }
+  window(o) { const m = new T.Mesh(o.geometry, this.glass); m.renderOrder = 1; o.add(m); } // the lit windows of one map square, see pieces.js
   // Gets the phone to prepare these before the first rainy night, so nothing stutters on the road.
-  ready(renderer, scene, camera) { try { for (const o of [this.streaks, this.halos, this.panes[0], windshield()]) if (o) { const v = o.material.visible; o.material.visible = true; renderer.compile(o, camera, scene); o.material.visible = v; } } catch { /* it is made ready when it is first seen */ } }
+  ready(renderer, scene, camera) { try { for (const o of [this.streaks, this.halos, this.spare, windshield()]) if (o) { const v = o.material.visible; o.material.visible = true; renderer.compile(o, camera, scene); o.material.visible = v; } } catch { /* it is made ready when it is first seen */ } }
   start(on) { this.on.value = on; this.n = this.h = 0; return on > 0.01; }
   // One light above wet ground. wide and tall: half the size of its streak. facing: [x, z] it shines toward, none for all around
   lamp(x, y, z, wide, tall, [r, g, b], eye, facing) {

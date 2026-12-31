@@ -1,58 +1,21 @@
-// Draws the roads and everything beside them. Shapes are merged into map squares so phones stay fast.
+// Draws the roads and everything beside them. Nothing is built here right away: every shape is noted down, and pieces.js builds the map squares near the truck.
 import * as T from './three.module.min.js';
 import { EDGES, NODES, OVERPASS, TOWN, deck } from './roads.js';
 import { LIGHTS, LINE, POLES } from './traffic.js';
-import { frost } from './storm.js';
+import { Pieces } from './pieces.js';
+export { Layer, Spot } from './shapes.js';
 import { PAVED } from './wet.js';
 import { CURB, street } from './street.js';
 import { SIGNS } from './signs.js';
 import { BASINS, BED, COURT, DRIVES, HOMES, POOLS, TURN } from './ridge.js';
 
-const SIZE = 260, col = new Map();
-const rgb = hex => { let c = col.get(hex); if (!c) { const q = new T.Color(hex); c = [q.r, q.g, q.b]; col.set(hex, c); } return c; };
-export class Layer { // many colored triangles, grouped by map square
-  constructor(scene, order, solid, glow = 0) { this.glow = glow; this.scene = scene; this.order = order; this.solid = solid; this.cells = new Map(); }
-  tri(a, b, c, color) { const k = Math.floor(a[0] / SIZE) + ',' + Math.floor(a[2] / SIZE); let q = this.cells.get(k); if (!q) this.cells.set(k, q = { p: [], c: [] }); q.p.push(...a, ...b, ...c); const v = rgb(color); q.c.push(...v, ...v, ...v); }
-  quad(a, b, c, d, color) { this.tri(a, b, c, color); this.tri(a, c, d, color); }
-  finish() {
-    const m = this.material = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: this.solid ? T.FrontSide : T.DoubleSide, depthWrite: this.solid, emissive: this.glow, emissiveIntensity: 0 }); if (this.frost) frost(m, ...this.frost); // frost: how white it gets in snow and how wet in rain
-    return [...this.cells.entries()].map(([k, q]) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(q.c, 3)); const o = new T.Mesh(g, m), [i, j] = k.split(',').map(Number); o.renderOrder = this.order; o.castShadow = this.solid && !this.glow; o.receiveShadow = true; o.userData = { x: (i + 0.5) * SIZE, z: (j + 0.5) * SIZE }; this.scene.add(o); return o; });
-  }
-}
-const GLASS = [0x35505e, 0x3f5560]; // window colors. About half of the windows go in the layer that lights up at night.
-// A place to build at: positions are across, up, toward the front.
-export class Spot {
-  constructor(layer, f, y = 0) { this.l = layer; this.x = f.x; this.z = f.z; this.c = Math.cos(f.h || 0); this.s = Math.sin(f.h || 0); this.y = y; }
-  p(x, y, z) { return [this.x + x * this.c + z * this.s, this.y + y, this.z - x * this.s + z * this.c]; }
-  box(x, y, z, w, h, d, color, top = color) { // y is the bottom
-    const a = w / 2, b = d / 2, q = (i, j, k) => this.p(x + i * a, y + j * h, z + k * b), n = Math.sin((this.x + x) * 12.9 + (this.z + z) * 78.2 + y * 3.7) * 437.5, L = this.l.lit && GLASS.includes(color) && n - Math.floor(n) < 0.55 ? this.l.lit : this.l;
-    L.quad(q(-1, 0, 1), q(1, 0, 1), q(1, 1, 1), q(-1, 1, 1), color); L.quad(q(1, 0, -1), q(-1, 0, -1), q(-1, 1, -1), q(1, 1, -1), color);
-    L.quad(q(1, 0, 1), q(1, 0, -1), q(1, 1, -1), q(1, 1, 1), color); L.quad(q(-1, 0, -1), q(-1, 0, 1), q(-1, 1, 1), q(-1, 1, -1), color);
-    L.quad(q(-1, 1, 1), q(1, 1, 1), q(1, 1, -1), q(-1, 1, -1), top);
-  }
-  pane(x, y, z, w, h, k, color) { // one flat rectangle facing front, right, back or left (k 0 to 3). Far lighter to draw than a thin box
-    const sx = [0, 1, 0, -1][k] * w / 2, sz = [1, 0, -1, 0][k] * w / 2, n = Math.sin((this.x + x) * 12.9 + (this.z + z) * 78.2 + y * 3.7) * 437.5, L = this.l.lit && GLASS.includes(color) && n - Math.floor(n) < 0.55 ? this.l.lit : this.l;
-    L.quad(this.p(x - sz, y, z + sx), this.p(x + sz, y, z - sx), this.p(x + sz, y + h, z - sx), this.p(x - sz, y + h, z + sx), color);
-  }
-  roof(x, y, z, w, d, rise, color, wall, side = false) { // ridge runs across, or front to back when side is true
-    const a = w / 2, b = d / 2, q = (i, j, k) => this.p(x + i, y + j, z + k), L = this.l, e = 0.5;
-    if (side) { L.quad(q(a + e, -0.2, b + e), q(a + e, -0.2, -b - e), q(0, rise, -b - e), q(0, rise, b + e), color); L.quad(q(-a - e, -0.2, -b - e), q(-a - e, -0.2, b + e), q(0, rise, b + e), q(0, rise, -b - e), color); L.tri(q(-a, 0, b), q(a, 0, b), q(0, rise, b), wall); L.tri(q(a, 0, -b), q(-a, 0, -b), q(0, rise, -b), wall); }
-    else { L.quad(q(-a - e, -0.2, b + e), q(a + e, -0.2, b + e), q(a + e, rise, 0), q(-a - e, rise, 0), color); L.quad(q(a + e, -0.2, -b - e), q(-a - e, -0.2, -b - e), q(-a - e, rise, 0), q(a + e, rise, 0), color); L.tri(q(a, 0, b), q(a, 0, -b), q(a, rise, 0), wall); L.tri(q(-a, 0, -b), q(-a, 0, b), q(-a, rise, 0), wall); }
-  }
-  tube(x, y, z, r1, r2, h, n, color, cap = color) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, q = (t, r, j) => this.p(x + Math.sin(t) * r, y + j, z + Math.cos(t) * r); if (r2 > 0.01) { this.l.quad(q(a, r1, 0), q(b, r1, 0), q(b, r2, h), q(a, r2, h), color); if (cap !== null) this.l.tri(q(a, r2, h), q(b, r2, h), this.p(x, y + h, z), cap); } else this.l.tri(q(a, r1, 0), q(b, r1, 0), this.p(x, y + h, z), color); } }
-  pipe(a, b, r, color, n = 6) { // a straight pipe between two points
-    const d = [0, 1, 2].map(i => b[i] - a[i]), l = Math.hypot(...d), u = Math.abs(d[1]) > l * 0.9 ? [1, 0, 0] : [0, 1, 0], cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], unit = v => { const k = Math.hypot(...v); return v.map(q => q / k); }, s = unit(cross(d, u)), t = unit(cross(s, d));
-    const at = (o, i) => { const k = i / n * Math.PI * 2; return this.p(...o.map((v, j) => v + (s[j] * Math.cos(k) + t[j] * Math.sin(k)) * r)); }; for (let i = 0; i < n; i++) this.l.quad(at(a, i), at(a, i + 1), at(b, i + 1), at(b, i), color);
-  }
-  flat(x, z, w, d, color, y = 0.05) { this.l.quad(this.p(x - w / 2, y, z + d / 2), this.p(x + w / 2, y, z + d / 2), this.p(x + w / 2, y, z - d / 2), this.p(x - w / 2, y, z - d / 2), color); }
-  oval(x, z, w, d, color, y) { for (let i = 0; i < 20; i++) { const q = k => this.p(x + Math.sin(k / 10 * Math.PI) * w / 2, y, z + Math.cos(k / 10 * Math.PI) * d / 2); this.l.tri(this.p(x, y, z), q(i), q(i + 1), color); } }
-}
-
-export function buildWorld(scene, S, text) {
+export function buildWorld(scene, S, label) { // label: painted lettering, see words in main.js
   const posts = []; // the street name signs, which can be knocked over. See props.js
-  const C = S.scenery(), fields = new Layer(scene, -9, false), lawns = new Layer(scene, -8.5, false), water = new Layer(scene, -8, false), pads = new Layer(scene, -7, false), road = new Layer(scene, -6, false), lines = new Layer(scene, -5, false), solid = new Layer(scene, 0, true), windows = solid.lit = new Layer(scene, 0, true, 0xffc56a);
-  fields.frost = lawns.frost = [0.96, 0.15]; water.frost = [0.2, 0.3]; pads.frost = [0.82, 0.7]; road.frost = [0.2, 1]; lines.frost = [0, 0.4]; solid.frost = windows.frost = [0.92, 0.3];
-  const at = (L, f) => new Spot(L, f), P = C.PLACES;
+  const C = S.scenery(), land = new Pieces(scene, label), text = (...a) => land.text(...a), strip = (L, pts, o1, o2, y, color, lift) => land.strip(L, pts, o1, o2, y, color, lift ? deck : null);
+  // order: what is painted over what. The last two numbers: how white it gets in snow and how wet in rain.
+  const fields = land.layer(-9, false, [0.96, 0.15]), lawns = land.layer(-8.5, false, [0.96, 0.15]), water = land.layer(-8, false, [0.2, 0.3]), pads = land.layer(-7, false, [0.82, 0.7], PAVED), road = land.layer(-6, false, [0.2, 1], PAVED), lines = land.layer(-5, false, [0, 0.4]), solid = land.layer(0, true, [0.92, 0.3]), windows = land.layer(0, true, [0.92, 0.3], null, 0xffc56a); // PAVED: lights are reflected on these when it rains at night
+  solid.real.lit = windows.real;
+  const at = (L, f) => land.at(L, f), P = C.PLACES;
 
   /* prairie: a patchwork of fields with a green town in the middle */
   { let r = 11; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647), crops = [0xd9bf62, 0xc4a94f, 0xa9b95c, 0x8fae58, 0xd2b75a, 0xb7a865, 0x7fa04e];
@@ -64,7 +27,6 @@ export function buildWorld(scene, S, text) {
   for (let x = 0; x < 22; x++) for (let z = 0; z < 22; z++) at(lawns, { x: TOWN.x + 1587.5 + x * 45, z: TOWN.z + 1982 + z * 43.6 }).flat(0, 0, 45, 43.6, 0x86ad5c, 0.035); // Timber Ridge. In small pieces on its own layer, or the fields show through
   { const p = S.SITES.find(s => s.id === 'port'), q = S.toWorld(p, 0, 420); at(water, { ...q, h: p.h }).flat(0, 0, 1500, 560, 0x4d9db5, 0.04); }
 
-  const strip = (L, pts, o1, o2, y, color, lift = false) => { const q = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, h = y + (lift ? deck(p.x, p.z) : 0); return [o1, o2].map(o => [p.x + (b.z - a.z) / l * o, h, p.z - (b.x - a.x) / l * o]); }); for (let i = 1; i < q.length; i++) L.quad(q[i - 1][0], q[i - 1][1], q[i][1], q[i][0], color); };
   strip(water, C.CREEK, -9, 9, 0.05, 0x5f9fae);
   { const fine = []; for (let i = 1; i < C.RAIL.length; i++) { const a = C.RAIL[i - 1], b = C.RAIL[i], n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 20); for (let k = 0; k < n; k++) fine.push({ x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n }); } fine.push(C.RAIL.at(-1)); strip(pads, fine, -5.5, 5.5, 0.06, 0x8d877c); for (const o of [-2.6, 2.6]) { strip(lines, fine, o - 0.85, o - 0.65, 0.16, 0x5a4038); strip(lines, fine, o + 0.65, o + 0.85, 0.16, 0x5a4038); } }
 
@@ -79,7 +41,7 @@ export function buildWorld(scene, S, text) {
     if (e.kind === 'interstate') { mark(-0.45, -0.2, 0xf2c230); mark(0.2, 0.45, 0xf2c230); }
     for (let i = 0; i + 1 < mid.length; i += 2) for (const o of e.kind === 'interstate' ? [-5.4, 5.4] : e.kind === 'ramp' || e.kind === 'local' ? [] : [0]) { const a = [mid[i], mid[i + 1]], q = high ? a.reverse() : a; strip(M, q, (o - 0.14) * flip, (o + 0.14) * flip, 0.13 + lit, o ? 0xf4f4ee : 0xf2c230, high); }
   }
-  for (const n of NODES) if (n.edges.length > 1) { const quiet = n.edges.every(e => e.ridge); const w = wide(n) * (quiet && n.edges.length < 3 ? 2 : 2.9); at(road, n).oval(0, 0, w, w, quiet ? 0x62676a : gray, 0.09); }
+  for (const n of NODES) if (n.edges.length > 1) { const quiet = n.edges.every(e => e.ridge); const w = wide(n) * (quiet && n.edges.length < 3 ? 2 : 2.9); at(road, n).over('oval', 0, 0, w, w, quiet ? 0x62676a : gray, 0.09); }
   for (const n of C.BULBS) at(road, n).oval(0, 0, 38, 38, 0x62676a, 0.09);
   for (const s of C.STOPS) { const f = at(solid, s); for (let i = -Math.ceil(s.half / 2); i <= s.half / 2; i++) f.box(i * 2, 0.7, 0, 2, 0.9, 0.3, i % 2 ? 0xf0651f : 0xf4f4ee); for (const x of [-s.half, 0, s.half]) f.box(x, 0, 0, 0.2, 1.7, 0.6, 0x444444); }
 
@@ -192,7 +154,7 @@ export function buildWorld(scene, S, text) {
     for (const q of S.PARK) { for (const k of [-1, 1]) l.flat(q.x, q.z + k * 2.6, 22, 0.2, 0xf4f4ee, 0.1); for (const k of [-1, 1]) l.flat(q.x + k * 11, q.z, 0.2, 5.2, 0xf4f4ee, 0.1); }
     f.box(0, 0, 44, 10, 0.45, 2.6, 0xd8d5ca, 0x7fae5c); f.tube(0, 0.4, 44, 0.12, 0.08, 13, 6, 0xe6e9ea); f.box(1.5, 11.2, 44, 2.9, 1.8, 0.06, green); f.box(1.5, 11.95, 44, 2.92, 0.3, 0.08, 0xf2c230); for (const x of [-3.4, 3.4]) { f.tube(x, 0.4, 44, 0.9, 0.5, 0.8, 7, 0x5b8a50); f.tube(x, 1, 44, 0.55, 0.1, 0.6, 7, 0x6b9a48); } // the island and its flag
     f.box(-10, 0, 72, 40, 0.9, 15, stone); f.box(-10, 0.9, 72, 39.6, 4.3, 14.6, logs); for (let y = 1.6; y < 5; y += 0.72) f.box(-10, y, 72, 39.9, 0.12, 14.9, dark); f.roof(-10, 5.2, 72, 42, 17, 4.6, green, logs); // the lodge
-    { const w = new Spot(solid, face(s, -10, 63.4)); w.box(0, 5, 0, 13, 0.3, 3.4, dark); w.roof(0, 5.2, -1.6, 13, 6.4, 3.4, green, cream, true); for (const x of [-6, -2.6, 2.6, 6]) { w.box(x, 0.9, 1.2, 0.42, 4.2, 0.42, dark); w.box(x, 0, 1.2, 0.8, 0.95, 0.8, stone); } w.box(0, 0, 0.9, 13, 0.35, 3, 0xb08a5e); w.box(0, 0.35, -1.15, 1.7, 2.7, 0.14, 0x9b2f2a); w.box(0, 1.7, -1.05, 0.9, 0.9, 0.1, 0x35505e); for (const x of [-4.2, 4.2]) { w.box(x, 1.2, -1.14, 2.5, 1.9, 0.12, cream); w.box(x, 1.35, -1.06, 2.2, 1.6, 0.1, 0x35505e); w.box(x, 1.35, -1, 0.1, 1.6, 0.08, cream); } for (const x of [-15, -10.5, 10.5, 15]) { w.box(x, 1.7, -1.14, 2.4, 2, 0.12, cream); w.box(x, 1.85, -1.06, 2.1, 1.7, 0.1, 0x35505e); w.box(x, 1.85, -1, 0.1, 1.7, 0.08, cream); } }
+    { const w = at(solid, face(s, -10, 63.4)); w.box(0, 5, 0, 13, 0.3, 3.4, dark); w.roof(0, 5.2, -1.6, 13, 6.4, 3.4, green, cream, true); for (const x of [-6, -2.6, 2.6, 6]) { w.box(x, 0.9, 1.2, 0.42, 4.2, 0.42, dark); w.box(x, 0, 1.2, 0.8, 0.95, 0.8, stone); } w.box(0, 0, 0.9, 13, 0.35, 3, 0xb08a5e); w.box(0, 0.35, -1.15, 1.7, 2.7, 0.14, 0x9b2f2a); w.box(0, 1.7, -1.05, 0.9, 0.9, 0.1, 0x35505e); for (const x of [-4.2, 4.2]) { w.box(x, 1.2, -1.14, 2.5, 1.9, 0.12, cream); w.box(x, 1.35, -1.06, 2.2, 1.6, 0.1, 0x35505e); w.box(x, 1.35, -1, 0.1, 1.6, 0.08, cream); } for (const x of [-15, -10.5, 10.5, 15]) { w.box(x, 1.7, -1.14, 2.4, 2, 0.12, cream); w.box(x, 1.85, -1.06, 2.1, 1.7, 0.1, 0x35505e); w.box(x, 1.85, -1, 0.1, 1.7, 0.08, cream); } }
     f.box(-24, 0, 77, 2.6, 12.4, 2.2, 0x9c5a44, 0x6d4a3c); f.box(-24, 12.4, 77, 3, 0.4, 2.6, stone); // chimney
     f.box(22, 0, 75.1, 24, 6.4, 23, 0xc3b79c, 0x8f989b); f.box(22, 5.9, 75, 24.5, 0.9, 23.5, green, 0x8f989b); f.box(16, 0, 63.5, 8, 4.9, 0.14, cream); for (const y of [1.2, 2.4, 3.6]) f.box(16, y, 63.42, 8, 0.1, 0.1, 0xb9b2a0); f.box(16, 3.7, 63.4, 6, 0.6, 0.08, 0x35505e); // the garage. The other door moves, so it is in main.js
     { const { x, z, w, d } = S.MARK, y = 0.105, c = 0xf2c230; for (const k of [-1, 1]) { l.flat(x + k * w / 2, z, 0.3, d, c, y); l.flat(x, z + k * d / 2, w + 0.3, 0.3, c, y); } for (const k of [-1, 1]) f.box(x + k * 4.45, 0, 62.5, 0.4, 1.1, 0.4, c); } // the box to stop in, and two posts
@@ -201,7 +163,7 @@ export function buildWorld(scene, S, text) {
 
   /* rail crossing on Main Street */
   { const z = C.RAIL[3].z; for (const [x, dz, h] of [[-9.5, 9, 0], [9.5, -9, Math.PI]]) { const f = at(solid, { x: TOWN.x + x, z: z + dz, h }); f.box(0, 0, 0, 0.25, 4.4, 0.25, 0xcfd6da); f.box(0, 3.4, 0.2, 2.6, 0.4, 0.1, 0xf4f4ee); f.box(0, 2.6, 0.2, 0.4, 2, 0.1, 0xf4f4ee); for (const k of [-0.8, 0.8]) f.tube(k, 2.1, 0.1, 0.35, 0.35, 0.5, 8, 0xc8322b); f.box(1.2, 1, 0, 0.4, 6.5, 0.3, 0xf4f4ee); }
-    const f = at(pads, { x: TOWN.x, z }); f.flat(0, 0, 16, 12, 0x7a7d7c, 0.085);
+    const f = at(pads, { x: TOWN.x, z }); f.over('flat', 0, 0, 16, 12, 0x7a7d7c, 0.085);
     const a = C.RAIL[1], b = C.RAIL[2], h = Math.atan2(b.x - a.x, b.z - a.z), l = Math.hypot(b.x - a.x, b.z - a.z); let i = 0; for (let s = -330; s < 78; s += 17) { const g = at(solid, { x: b.x - (b.x - a.x) / l * (90 - s), z: b.z - (b.z - a.z) / l * (90 - s), h }); if (s < -160 && i > 9) break; const c = i > 21 ? 0xf0651f : [0x8a4a34, 0x9aa0a0, 0x6d7a55, 0x8a4a34, 0xc0a24a][i % 5]; g.box(2.6, 1, 0, 3, 3.6, 15.5, c); g.box(2.6, 0.3, 0, 2.2, 0.7, 14, 0x2b2b2b); i++; } }
 
   /* farms */
@@ -223,8 +185,8 @@ export function buildWorld(scene, S, text) {
   function sign(rows, p, h, w, hh, up, color = '#0a6248') { const f = at(solid, { ...p, h }); for (const x of [-w * 0.36, w * 0.36]) f.box(x, 0, -0.15, 0.2, up + hh, 0.2, 0x55595c); f.box(0, up - 0.08, -0.1, w + 0.2, hh + 0.16, 0.1, 0xf4f4ee); text(rows, { ...p, h }, 0, up + hh / 2, 0, w, hh, color, '#ffffff'); }
   const W = (x, z) => ({ x: TOWN.x + x, z: TOWN.z + z }), PI = Math.PI;
   for (const q of SIGNS) sign(q.rows, q, q.h, q.w, q.tall, q.up, q.color); // where they stand is in signs.js
-  for (const [name, x] of [['7th St', 680], ['8th St', 736], ['9th St', 792], ['10th St', 848], ['IL 26', 610]]) { const p = W(x - 8, 9.5), labels = [PI / 2, -PI / 2].map(h => text(name, { ...p, h }, 0, 3.3, 0.1, 3.6, 0.9, '#0a6248', '#ffffff')); posts.push({ ...p, h: 0, labels }); }
-  for (const [name, z] of [['Thompson St', 414], ['Park Ave', 175], ['Marion St', 80], ['Peru St   US 6', 0], ['Crown St', -100], ['Central Ave', -198], ['Farnham St', -303], ['Washington St', -399], ['Hudson St', -550], ['Elm Pl   US 34', -701]]) { const p = W(10.5, z + 9.5), labels = [0, PI].map(h => text(name, { ...p, h }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff')); posts.push({ ...p, h: 0, labels }); }
+  for (const [name, x] of [['7th St', 680], ['8th St', 736], ['9th St', 792], ['10th St', 848], ['IL 26', 610]]) { const p = W(x - 8, 9.5), labels = [PI / 2, -PI / 2].map(h => label(name, { ...p, h }, 0, 3.3, 0.1, 3.6, 0.9, '#0a6248', '#ffffff')); posts.push({ ...p, h: 0, labels }); }
+  for (const [name, z] of [['Thompson St', 414], ['Park Ave', 175], ['Marion St', 80], ['Peru St   US 6', 0], ['Crown St', -100], ['Central Ave', -198], ['Farnham St', -303], ['Washington St', -399], ['Hudson St', -550], ['Elm Pl   US 34', -701]]) { const p = W(10.5, z + 9.5), labels = [0, PI].map(h => label(name, { ...p, h }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff')); posts.push({ ...p, h: 0, labels }); }
 
   /* sidewalks, parking and crosswalks. Where they are is in street.js, the lampposts and the rest in props.js */
   { const Q = street(S), walk = 0xcac6ba, stone = 0xe2dfd6, white = 0xf4f4ee, ribbon = (L, [a, b], y, c) => { for (let i = 1; i < a.length; i++) L.quad([a[i - 1][0], y, a[i - 1][1]], [b[i - 1][0], y, b[i - 1][1]], [b[i][0], y, b[i][1]], [a[i][0], y, a[i][1]], c); };
@@ -233,8 +195,6 @@ export function buildWorld(scene, S, text) {
     for (const q of Q.curbs) ribbon(lines, q, 0.11, stone);
     for (const q of Q.zebras) { const f = at(lines, { x: q.x, z: q.z, h: q.along }), n = Math.floor((q.half - 0.4) / 0.6); for (let i = -n; i <= n; i += 1) if ((i + n) % 2 === 0) f.flat(i * 0.6, 0, 0.6, 2.4, white, 0.14); } }
 
-  const panes = [], meshes = [fields, lawns, water, pads, road, lines, solid, windows].flatMap(l => { const o = l.finish(); if (l === windows) panes.push(...o); return o; }); Object.assign(road.material, PAVED); Object.assign(pads.material, PAVED); // lights are reflected on these when it rains at night
-  let cx = 1e9, cz = 1e9, was = 0; // squares hidden by the haze are switched off. far: how far you can see, less in bad weather
-  const near = (x, z, far = 760) => { if (Math.hypot(x - cx, z - cz) < 40 && Math.abs(far - was) < 20) return; cx = x; cz = z; was = far; for (const m of meshes) m.visible = Math.hypot(m.userData.x - x, m.userData.z - z) < far + 240; };
-  near.windows = windows.material; near.panes = panes; near.posts = posts; return near;
+  const near = (x, z, far) => land.near(x, z, far); // far: how far you can see, less in bad weather
+  return Object.assign(near, { land, windows: windows.real.material, posts });
 }
