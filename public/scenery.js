@@ -6,7 +6,7 @@ let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 21474836
 
 export const RAIL = [[-1290, -1190], [-354, -826], [-190, -778], [0, -778], [185, -850], [1120, -1360]].map(p => T(...p));
 export const CREEK = [[-560, -1840], [-545, -1760], [-640, -1500], [-760, -1250], [-700, -900], [-760, -500], [-690, -200], [-715, 140], [-640, 420], [-560, 760]].map(p => T(...p));
-const lineGap = (L, x, z) => { let d = 1e9; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - a.x - dx * t, z - a.z - dz * t)); } return d; };
+export const lineGap = (L, x, z) => { let d = 1e9; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - a.x - dx * t, z - a.z - dz * t)); } return d; };
 
 // Landmarks: h is the way the front faces (0 south, PI north, PI/2 east, -PI/2 west)
 const E = Math.PI / 2, W = -Math.PI / 2, N = Math.PI, SO = 0;

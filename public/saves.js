@@ -3,7 +3,7 @@
 // tamarack-haul-1-home the last game played and the settings that apply to all three.
 // The version with one game used tamarack-haul-1, -company and -solo. Those are moved in once and then left alone as a backup.
 const KEY = 'tamarack-haul-1', HOME = KEY + '-home', at = n => `${KEY}-slot-${n}`, crew = n => at(n) + '-company';
-export const SLOTS = [1, 2, 3], SETTINGS = ['sound', 'silly', 'saver', 'assist', 'manual', 'seen', 'odd', 'world', 'rumble', 'learned', 'voice', 'cargo', 'spoken', 'light', 'dome', 'quiet'];
+export const SLOTS = [1, 2, 3], SETTINGS = ['sound', 'silly', 'saver', 'assist', 'manual', 'seen', 'odd', 'world', 'rumble', 'learned', 'voice', 'cargo', 'spoken', 'light', 'dome', 'quiet', 'moments'];
 const held = new Map(); // what the phone would not store. Kept until the app closes.
 const get = k => { if (held.has(k)) return structuredClone(held.get(k)); try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); held.delete(k); return true; } catch { held.set(k, structuredClone(v)); return false; } };

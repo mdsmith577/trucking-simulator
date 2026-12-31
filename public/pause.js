@@ -23,7 +23,7 @@ function open() {
   $('boxRow').hidden = !!m.drill?.lesson.manual; for (const b of $('box').children) b.setAttribute('aria-pressed', (b.dataset.v === 'manual') === !!m.G.manual); $('boxNote').textContent = m.G.manual ? 'Let go of Gas, tap an arrow, then Gas again. Shift up when the arrow turns green. How to play has a lesson.' : 'The truck picks its own gears.';
   for (const b of $('assist').children) b.setAttribute('aria-pressed', b.dataset.v === m.G.assist);
   $('assistNote').textContent = NOTES[m.G.assist]; flip('sound', 'Sound', m.G.sound); flip('spoken', 'Spoken directions', m.G.spoken); if (!Talk.can()) $('spoken').textContent = 'No voice on this phone for directions'; $('spoken').disabled = !Talk.can();
-  for (const [id, name] of [['silly', 'Silly sounds'], ['odd', 'Weird stuff'], ['voice', 'Voice messages'], ['cargo', 'Loads you can see'], ['dome', 'Cab light'], ['quiet', 'Quiet screen'], ['saver', 'Battery saver']]) flip(id, name, m.G[id]);
+  for (const [id, name] of [['silly', 'Silly sounds'], ['odd', 'Weird stuff'], ['voice', 'Voice messages'], ['cargo', 'Loads you can see'], ['dome', 'Cab light'], ['quiet', 'Quiet screen'], ['moments', 'Small moments'], ['saver', 'Battery saver']]) flip(id, name, m.G[id]);
   $('weirdOpen').textContent = `Weird stuff: ${Object.keys(m.owned()).length} of ${UNLOCKS.length} unlocked`;
   drawLight(); drawVolume(); m.drawVersion(); m.checkVersion(); $('exit').textContent = m.drill ? 'Leave practice' : 'Save and exit'; if (m.drill) { $('pTime').textContent = `Practice: ${m.drill.lesson.name}`; $('pStats').textContent = 'Nothing here touches your real game.'; m.keepSettings(); }
   drawWorld(); $('goalsOpen').textContent = m.goalLine() || 'Goals'; $('lotOpen').hidden = !m.waiting().length; $('lotOpen').textContent = `Parked trailers (${m.waiting().length})`;
@@ -43,6 +43,7 @@ $('voice').onclick = () => { m.G.voice = !m.G.voice; if (!m.G.voice) Snd.hush();
 $('cargo').onclick = () => { m.G.cargo = !m.G.cargo; open(); };
 $('dome').onclick = () => { m.G.dome = !m.G.dome; open(); };
 $('quiet').onclick = () => { m.G.quiet = !m.G.quiet; open(); };
+$('moments').onclick = () => { m.G.moments = !m.G.moments; open(); };
 $('spoken').onclick = () => { m.setSpoken(!m.G.spoken); open(); if (m.G.spoken) m.say(Talk.HELLO); };
 $('silly').onclick = () => { m.G.silly = !m.G.silly; open(); };
 $('odd').onclick = () => { m.G.odd = !m.G.odd; m.sendWeird(); open(); };
