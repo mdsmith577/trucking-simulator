@@ -146,7 +146,10 @@ Earlier ideas not yet placed in a step:
   - Wait for it, because they need new land or roads or would likely be redone: shoulders, ditches, high ramps, rivers, bridges, windmills, new rest stops, the quarry, river barge loads, food by region, real exit lanes at Exit 56, more towns, hills, and expanding Princeton.
   - Better after it, but not required: adventure mode, construction zones with detours, and the real Main Street (it would need rebuilding if Princeton's scale changes).
   - Fine to build before it: the snowy mood and picking time and weather, the train (its crossing may have to move a little later), convoys and oversize loads, the car hauler and the parcel van, most of the new loads, and forklifts and cranes.
-- Next (the owner, December 31, 2026): the car hauler and the parcel van. Questions and a plan come first; nothing decided yet.
+- Next (the owner's answers, December 31, 2026): the car hauler first, then the parcel van in its own chat. Plans still need his yes.
+  - Car hauler: for now a trailer that any truck can pull. Delivery for now: park in a marked spot, no backing up, and watch the cars roll off. What he first pictured is the big truck with two levels of cars, also above the cab.
+  - Car hauler, maybe later (he asked to note both): that special truck, unlocked at the headquarters, and driving the cars off yourself.
+  - Parcel van: a relaxed route. 5 or 6 houses in any order, no timer, stop at the curb and the package goes to the porch. A made-up name, no real logo.
 
 Roadmap decisions still in force for everything (those about one finished feature are in `HISTORY.md`):
 - The three games are separate companies, each solo or shared.
