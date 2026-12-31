@@ -28,6 +28,8 @@ const uM = unit(m1, m2), uI = unit(i1, i2);
 export const OVERPASS = { x: m1[0] + (m2[0] - m1[0]) * X, z: m1[1] + (m2[1] - m1[1]) * X, ux: uM[0], uz: uM[1], top: 6.4, flat: 22, end: 140 };
 const O = OVERPASS, onM = s => [O.x + uM[0] * s, O.z + uM[1] * s], onI = s => [O.x + uI[0] * s, O.z + uI[1] * s];
 const ramp = (i, m) => { const a = onI(i), b = onM(m); return [a, [a[0] * 0.4 + b[0] * 0.4 + O.x * 0.2, a[1] * 0.4 + b[1] * 0.4 + O.z * 0.2], b]; };
+// The exit for trucks coming from the Loop. It meets Main St squarely, because the way into town is a left turn there and a trailer cannot make a sharper one.
+const at80 = (i, m) => [O.x + uI[0] * i + uM[0] * m, O.z + uI[1] * i + uM[1] * m], OFF = [onI(265), at80(150, 58), at80(82, 175), onM(175)];
 // Height of the bridge under a truck at x,z facing h. Zero anywhere else, including on I-80 below it.
 export function deck(x, z, h = null) {
   const dx = x - O.x, dz = z - O.z, s = Math.abs(dx * O.ux + dz * O.uz);
@@ -57,7 +59,8 @@ const roads = [
   street('Deerfield Rd', [R(515, 227), R(540, 199), R(590, 217), R(675, 214), R(740, 199), R(835, 201), R(851, 180), R(821, 121)], 'local', { r: 26 }), street('Deerfield Rd', [R(678, 214), R(693, 147)], 'local'),
   street('Timberline Rd', [R(415, 147), R(460, 104), R(520, 94), R(570, 94), R(592, 116)], 'local', { r: 26 }),
   street('I-80', [P(-930, -1424), i1, i2, P(1100, -1480), P(1700, -1010), P(2050, -500), P(2203, -275)], 'interstate', { r: 260 }),
-  ...[[-265, 175], [265, 175], [-215, -175], [215, -175]].map(([i, m]) => street('I-80 ramp', ramp(i, m), 'ramp', { r: 60, label: i > 0 ? 'I-80 East' : 'I-80 West' })),
+  // Ramps are one-way: one 1 leaves I-80 and one -1 joins it, always on the right side of your half of the road.
+  ...[[-265, 175], [265, 175], [-215, -175], [215, -175]].map(([i, m]) => street('I-80 ramp', i > 0 && m > 0 ? OFF : ramp(i, m), 'ramp', { r: 60, one: i * m > 0 ? 1 : -1, label: i > 0 ? 'I-80 East' : 'I-80 West' })),
   street('Covered Bridge Rd', [onM(235), P(-420, onM(235)[1] - TOWN.z - 6), P(-640, onM(235)[1] - TOWN.z - 10)], 'lane', { bridge: true }),
   // courthouse square
   street('Park Ave', [P(0, 175), P(62, 175), P(62, 245), P(0, 245)], 'lane', { r: 16 }), street('Park Ave', [P(0, 175), P(-62, 175), P(-62, 245), P(0, 245)], 'lane', { r: 16 }),
@@ -99,7 +102,7 @@ export const NODES = [], EDGES = [];
       for (let k = 0; k <= n; k++) pts.push(at(s0 + (s1 - s0) * k / n));
       pts[0] = { x: a.x, z: a.z }; pts[n] = { x: b.x, z: b.z };
       let s = 0; pts.forEach((q, k) => { if (k) s += Math.hypot(q.x - pts[k - 1].x, q.z - pts[k - 1].z); q.s = s; });
-      const e = { i: EDGES.length, a, b, pts, len: s, name: l.r.name, label: l.r.label || l.r.name, kind: l.r.kind, half: KIND[l.r.kind], bridge: l.r.bridge, ridge: l.r.ridge };
+      const e = { i: EDGES.length, a, b, pts, len: s, name: l.r.name, label: l.r.label || l.r.name, kind: l.r.kind, half: KIND[l.r.kind], bridge: l.r.bridge, ridge: l.r.ridge, one: l.r.one };
       EDGES.push(e); a.edges.push(e); b.edges.push(e);
     }
   }
@@ -119,27 +122,49 @@ export function nearestRoad(x, z, h = null, line = 0) { // line: how much to fav
 }
 
 /* ---------- routes ---------- */
-const plans = new Map();
-export function plan(place) { // distance from every crossing to a place that has .e and .off
+// A way along a road is e.i * 2, plus 1 when driving from a to b. A way matters, not only a crossing, because ramps are one-way and I-80 is left and joined only on the right.
+const plans = new Map(), way = (e, d) => e.i * 2 + (d > 0 ? 1 : 0); let before = null;
+const may = (e, d, q, qd) => { // may a truck that comes in on e go on along q?
+  if (q.bridge || (q.one && q.one !== qd)) return false; if (!(q.one && e.kind === 'interstate') && !(e.one === -1 && q.kind === 'interstate')) return true;
+  const b = bendOf(e, d, q, qd); return b < 0.1 && b > -1.6;
+};
+const bendOf = (e, d, q, qd) => { const inn = heading(e, d > 0 ? e.len : 0, d, -1), out = heading(q, qd > 0 ? 0 : q.len, qd, 1); return Math.atan2(Math.sin(out - inn), Math.cos(out - inn)); };
+export function plan(place) { // from the end of every way to a place that has .e and .off: the meters, the cost, and the way to take next
   if (plans.has(place.id)) return plans.get(place.id);
-  const cost = NODES.map(() => Infinity), dist = NODES.map(() => Infinity), via = NODES.map(() => null), todo = new Set();
-  const hard = { street: 1.35, lane: 1.8, local: 1.6 }, set = (n, c, d, e) => { if (c < cost[n.i]) { cost[n.i] = c; dist[n.i] = d; via[n.i] = e; todo.add(n); } };
-  set(place.e.a, place.off, place.off, place.e); set(place.e.b, place.e.len - place.off, place.e.len - place.off, place.e);
-  while (todo.size) { let n = null; for (const q of todo) if (!n || cost[q.i] < cost[n.i]) n = q; todo.delete(n); for (const e of n.edges) if (!e.bridge) set(e.a === n ? e.b : e.a, cost[n.i] + e.len * (hard[e.kind] || 1) + 18, dist[n.i] + e.len, e); }
+  if (!before) { before = EDGES.flatMap(() => [[], []]); for (const n of NODES) for (const e of n.edges) for (const q of n.edges) { const d = e.b === n ? 1 : -1, qd = q.a === n ? 1 : -1; if (may(e, d, q, qd)) before[way(q, qd)].push(way(e, d)); } } // which ways can lead into a way
+  const cost = before.map(() => Infinity), dist = before.map(() => Infinity), via = before.map(() => null), todo = new Set();
+  const hard = { street: 1.35, lane: 1.8, local: 1.6 }, set = (e, d, c, m) => { for (const w of before[way(e, d)]) if (c < cost[w]) { cost[w] = c; dist[w] = m; via[w] = { e, d }; if (!EDGES[w >> 1].bridge) todo.add(w); } };
+  set(place.e, 1, place.off, place.off); set(place.e, -1, place.e.len - place.off, place.e.len - place.off);
+  while (todo.size) { let n = -1; for (const w of todo) if (n < 0 || cost[w] < cost[n]) n = w; todo.delete(n); const e = EDGES[n >> 1]; set(e, n & 1 ? 1 : -1, cost[n] + e.len * (hard[e.kind] || 1) + 18, dist[n] + e.len); }
   const out = { dist, cost, via }; plans.set(place.id, out); return out;
 }
+// The closest point of one road, like nearestRoad.
+function onto(e, x, z) {
+  let out = null; for (let k = 1; k < e.pts.length; k++) { const a = e.pts[k - 1], b = e.pts[k], dx = b.x - a.x, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))), px = a.x + dx * u, pz = a.z + dz * u, d = Math.hypot(x - px, z - pz), l = Math.hypot(dx, dz) || 1; if (!out || d < out.d) out = { e, k, off: a.s + (b.s - a.s) * u, d, over: d - e.half, x: px, z: pz, dx: dx / l, dz: dz / l }; }
+  return out;
+}
+// A truck that has just reached an exit still counts as on I-80, so the exit is offered until it is clearly behind. Without this the sign would call it missed right as you take it.
+const BESIDE = 15;
+function taking(n, t, p) {
+  if (n.e.one && n.over > 2 && (n.off < 14 || n.e.len - n.off < 14)) { // half way around a corner a truck can line up with a ramp on the far side that it is not on: then it is on one of the other roads there
+    const c = n.off < 14 ? n.e.a : n.e.b; let best = n, score = 1e9; for (const e of c.edges) if (e !== n.e) { const q = onto(e, t.x, t.z), k = q.d + 25 * (1 - Math.abs(Math.sin(t.h) * q.dx + Math.cos(t.h) * q.dz)); if (k < score) { score = k; best = q; } } return best;
+  }
+  if (n.e.kind !== 'interstate') return n; const d = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz > 0 ? 1 : -1, from = d > 0 ? n.e.a : n.e.b, past = d > 0 ? n.off : n.e.len - n.off; if (past > 60) return n;
+  for (const e of from.edges) if (e.one === 1 && from.edges.some(q => q !== n.e && q.kind === 'interstate' && may(q, q.b === from ? 1 : -1, e, 1))) {
+    const q = onto(e, t.x, t.z); if (q.d < BESIDE && e.len - q.off + p.cost[way(e, 1)] < (d > 0 ? n.e.len - n.off : n.off) + p.cost[way(n.e, d)]) return q;
+  }
+  return n;
+}
 function start(t, place) { // where the truck is on the road, and which way to go from there
-  const { dist, cost, via } = plan(place), n = nearestRoad(t.x, t.z, t.h, 60), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => face * f < -0.35 ? 90 : 0;
-  const ways = [{ dir: -1, left: n.off + dist[n.e.a.i], cost: n.off + cost[n.e.a.i] + wrong(-1) }, { dir: 1, left: n.e.len - n.off + dist[n.e.b.i], cost: n.e.len - n.off + cost[n.e.b.i] + wrong(1) }];
+  const p = plan(place), { dist, cost, via } = p, n = taking(nearestRoad(t.x, t.z, t.h, 60), t, p), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => (face * f < -0.35 ? 90 : 0) + (n.e.one && n.e.one !== f ? 400 : 0), l = way(n.e, -1), r = way(n.e, 1); // the wrong way down a ramp only when there is hardly another
+  const ways = [{ dir: -1, left: n.off + dist[l], cost: n.off + cost[l] + wrong(-1) }, { dir: 1, left: n.e.len - n.off + dist[r], cost: n.e.len - n.off + cost[r] + wrong(1) }];
   if (n.e === place.e) { const gap = place.off - n.off, dir = Math.sign(gap) || 1; ways.push({ dir, left: Math.abs(gap), cost: Math.abs(gap) + wrong(dir), direct: true }); }
   ways.sort((a, b) => a.cost - b.cost);
-  return { n, via, ...ways[0], back: wrong(ways[0].dir) > 0 && n.over < 6, steady: n.over < 2 && Math.abs(face) > 0.85 };
+  return { n, via, ...ways[0], back: face * ways[0].dir < -0.35 && n.over < 6, steady: n.over < 2 && Math.abs(face) > 0.85 };
 }
-const onward = (e, d, node, via) => { // the road after this crossing, and how sharp the turn onto it is. Left is above zero
-  const nextE = via[node.i]; if (!nextE) return null; const nd = nextE.a === node ? 1 : -1, inn = heading(e, d > 0 ? e.len : 0, d, -1), out = heading(nextE, nd > 0 ? 0 : nextE.len, nd, 1);
-  return { e: nextE, d: nd, s: nd > 0 ? 0 : nextE.len, bend: Math.atan2(Math.sin(out - inn), Math.cos(out - inn)) };
-};
-const turnOf = (e, q, gone) => Math.abs(q.bend) > 0.45 ? { in: gone, side: q.bend > 0 ? 'Left' : 'Right', on: q.e.kind === 'ramp' && e.kind === 'interstate' ? 'Exit 56' : q.e.label, bend: q.bend } : null;
+const onward = (e, d, via) => { const q = via[way(e, d)]; return q && { ...q, s: q.d > 0 ? 0 : q.e.len, bend: bendOf(e, d, q.e, q.d) }; }; // the road after this crossing, and how sharp the turn onto it is. Left is above zero
+// An exit is always named, however gently it leaves.
+const turnOf = (e, q, gone) => Math.abs(q.bend) > 0.45 || (q.e.one && e.kind === 'interstate') ? { in: gone, side: q.bend > 0 ? 'Left' : 'Right', on: q.e.kind === 'ramp' && e.kind === 'interstate' ? 'Exit 56' : q.e.label, bend: q.bend } : null;
 export function route(t, place) {
   const { n, via, dir, left, direct, back } = start(t, place);
   // walk along the route to find the point to aim at and the next turn
@@ -149,7 +174,7 @@ export function route(t, place) {
     const last = direct || (hop && e === place.e && Math.abs(gone + Math.abs(place.off - s) - left) < 40), stop = last ? place.off : d > 0 ? e.len : 0, run = Math.abs(stop - s);
     if (!aim && gone + run >= AHEAD) aim = along(e, s + d * (AHEAD - gone));
     if (last) break;
-    gone += run; const q = onward(e, d, d > 0 ? e.b : e.a, via); if (!q) break;
+    gone += run; const q = onward(e, d, via); if (!q) break;
     turn ||= turnOf(e, q, gone); ({ e, d, s } = q);
     if (aim && (turn || gone > 900)) break;
   }
@@ -161,11 +186,11 @@ export function path(t, place) {
   for (let hop = 0; hop < 200; hop++) {
     const last = direct || (hop && e === place.e && Math.abs(gone + Math.abs(place.off - s) - left) < 40), stop = last ? place.off : d > 0 ? e.len : 0;
     legs.push({ e, d, from: s, to: stop }); if (last) break;
-    gone += Math.abs(stop - s); const q = onward(e, d, d > 0 ? e.b : e.a, via); if (!q) break;
+    gone += Math.abs(stop - s); const q = onward(e, d, via); if (!q) break;
     const turn = turnOf(e, q, gone); if (turn) turns.push(turn); ({ e, d, s } = q);
   }
   return { left, back, steady, road: n.e.label, turns, legs };
 }
 function along(e, s) { s = Math.max(0, Math.min(e.len, s)); let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < s) i++; const a = e.pts[i - 1], b = e.pts[i], k = (s - a.s) / (b.s - a.s || 1); return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }; }
 const heading = (e, s, d, side) => { const p = along(e, s), q = along(e, s + d * side * 14); return side > 0 ? Math.atan2(q.x - p.x, q.z - p.z) : Math.atan2(p.x - q.x, p.z - q.z); };
-export const distance = (a, b) => { const p = plan(b); return a.e === b.e ? Math.abs(a.off - b.off) : a.off + p.cost[a.e.a.i] < a.e.len - a.off + p.cost[a.e.b.i] ? a.off + p.dist[a.e.a.i] : a.e.len - a.off + p.dist[a.e.b.i]; };
+export const distance = (a, b) => { if (a.e === b.e) return Math.abs(a.off - b.off); const p = plan(b), l = way(a.e, -1), r = way(a.e, 1), on = a.e.len - a.off; return a.off + p.cost[l] < on + p.cost[r] ? a.off + p.dist[l] : on + p.dist[r]; };

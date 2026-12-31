@@ -5,8 +5,9 @@ export const far = m => { const ft = m * 4 * 3.28; return ft < 975 ? `${Math.max
 export function sign(w, name) { // big: the large words, sub: the street or place under them, bend: the arrow (0 straight, left above zero, null for turning around)
   if (w.back) return { bend: null, big: 'Turn around', sub: 'when safe', fill: 0, then: null };
   const [a, b] = w.turns; if (!a) return { bend: 0, big: w.left < 60 ? 'Almost there' : far(w.left), sub: name, fill: fill(w.left), then: null };
-  return { bend: a.bend, big: a.in < 15 ? 'Now' : far(a.in), sub: a.on, fill: fill(a.in), then: b && b.in - a.in < SOON ? { bend: b.bend, on: b.on } : null };
+  return { bend: round(a.bend), big: a.in < 15 ? 'Now' : far(a.in), sub: a.on, fill: fill(a.in), then: b && b.in - a.in < SOON ? { bend: round(b.bend), on: b.on } : null };
 }
+export const round = b => Math.abs(b) > 2.9 ? null : b; // coming back the same way: the arrow for turning around
 const fill = m => Math.max(0, Math.min(1, 1 - (m - 10) / NEAR));
 // The two pieces of an arrow that bends like the turn, in a 34 by 34 box: the line and the head.
 export function arrow(bend) {

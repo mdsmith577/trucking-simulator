@@ -12,7 +12,7 @@ export function far(m) { // the same distance the sign shows, the way people say
   if (mi < 0.38) return 'a quarter mile'; if (mi < 0.63) return 'half a mile'; if (mi < 0.88) return 'three quarters of a mile'; if (mi < 1.25) return 'one mile';
   const h = Math.round(mi * 2) / 2, n = Math.floor(h); return h === 1.5 ? 'a mile and a half' : `${n}${h > n ? ' and a half' : ''} miles`;
 }
-const way = b => (b > 0 ? 'left' : 'right'), turn = q => /^Exit/.test(q.on) ? `take ${q.on}` : q.on === 'I-80' ? 'merge onto I 80' : /^I-80 /.test(q.on) ? `take the ramp on the ${way(q.bend)} to ${words(q.on)}` : `${Math.abs(q.bend) < 0.8 ? 'bear ' + way(q.bend) : Math.abs(q.bend) > 2.2 ? 'take a sharp ' + way(q.bend) : 'turn ' + way(q.bend)} on ${words(q.on)}`;
+const way = b => (b > 0 ? 'left' : 'right'), turn = q => /^Exit/.test(q.on) ? `take ${q.on}` : q.on === 'I-80' && Math.abs(q.bend) < 2.9 ? 'merge onto I 80' : /^I-80 /.test(q.on) ? `take the ramp on the ${way(q.bend)} to ${words(q.on)}` : Math.abs(q.bend) > 2.9 ? 'turn around when it is safe' : `${Math.abs(q.bend) < 0.8 ? 'bear ' + way(q.bend) : Math.abs(q.bend) > 2.2 ? 'take a sharp ' + way(q.bend) : 'turn ' + way(q.bend)} on ${words(q.on)}`;
 const big = s => s[0].toUpperCase() + s.slice(1), AROUND = 'Turn around when it is safe.';
 export const QUIPS = {
   early: ['Plenty of time to finish that sandwich.', 'Go ahead and tell the trailer. It likes to be included.', 'No rush. Well, a little rush.', 'Get your blinker finger ready, good buddy.', 'The moose on the dash already knew that.', 'Sit up straight. People are watching.'],

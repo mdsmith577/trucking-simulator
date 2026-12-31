@@ -89,7 +89,8 @@ export class Traffic {
   route(c) { // picks the road after this one, and the curve that leads to it
     const n = end(c.e, c.dir), lane = laneOf(c.e, c.id), cut = cutOf(c.e), p = spot(c.e, c.dir, c.e.len - cut, lane), ways = []; c.to = null; c.waited = 0;
     for (const e of n.edges) {
-      if (e === c.e || !runs(e)) continue; const dir = e.a === n ? 1 : -1, r = cutOf(e), q = spot(e, dir, r, laneOf(e, c.id)), bend = wrap(q.h - p.h), slip = e.kind !== c.e.kind && (e.kind === 'interstate' || c.e.kind === 'interstate');
+      if (e === c.e || !runs(e)) continue; const dir = e.a === n ? 1 : -1; if (e.one && (e.one !== dir || (dir < 0 && c.id % 2 === 0))) continue; // ramps are one-way, and only cars for the outside lane join I-80
+      const r = cutOf(e), q = spot(e, dir, r, laneOf(e, c.id)), bend = wrap(q.h - p.h), slip = e.kind !== c.e.kind && (e.kind === 'interstate' || c.e.kind === 'interstate');
       if (Math.abs(bend) > 2.3 || (slip && (bend > 0.1 || bend < -1.4 || c.id % 2 === 0))) continue; // ramps only on the right, from the outside lane
       ways.push({ e, dir, r, q, bend, w: (Math.abs(bend) < 0.5 ? 4 : 1) * (slip ? 0.4 : RANK[e.kind] ** 3.5) });
     }
@@ -170,7 +171,7 @@ export class Traffic {
     for (let k = 0; k < (fresh ? 160 : 24) && n < most; k++) {
       const p = list[Math.floor(Math.random() * list.length)], dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz); if (d < from || d > far || near.some(q => Math.hypot(q.x - p.x, q.z - p.z) < from) || (p.e.kind === 'street' && Math.random() < 0.9)) continue; // most start on the bigger roads
       if (!fresh && t.v > 8 && dx * Math.sin(t.h) + dz * Math.cos(t.h) < 0 && Math.random() < 0.8) continue; // mostly ahead of a truck on the move
-      const id = this.next, dir = Math.random() < 0.5 ? 1 : -1, c = { id, e: p.e, dir, s: dir > 0 ? p.s : p.e.len - p.s, q: null, pace: 0.88 + Math.random() * 0.2, claim: false, waited: 0 }; c.at = spot(c.e, dir, c.s, laneOf(c.e, id));
+      const id = this.next, dir = p.e.one || (Math.random() < 0.5 ? 1 : -1); if (dir < 0 && p.e.one && id % 2 === 0) continue; const c = { id, e: p.e, dir, s: dir > 0 ? p.s : p.e.len - p.s, q: null, pace: 0.88 + Math.random() * 0.2, claim: false, waited: 0 }; c.at = spot(c.e, dir, c.s, laneOf(c.e, id));
       if (c.e.len - c.s < 26 && c.e.len > 70) continue; if (this.cars.some(o => Math.hypot(o.at.x - c.at.x, o.at.z - c.at.z) < 16) || this.solid.some(b => b.lines.some(l => lineGap(c.at, l) < 30))) continue;
       c.v = limit(c.e, p.x, p.z) * 0.8; this.next++; this.route(c); this.cars.push(c); n++; if (!fresh) break;
     }

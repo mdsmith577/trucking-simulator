@@ -5,6 +5,7 @@ import { LIGHTS, LINE, POLES } from './traffic.js';
 import { frost } from './storm.js';
 import { PAVED } from './wet.js';
 import { CURB, street } from './street.js';
+import { SIGNS } from './signs.js';
 import { BASINS, BED, COURT, DRIVES, HOMES, POOLS, TURN } from './ridge.js';
 
 const SIZE = 260, col = new Map();
@@ -151,8 +152,7 @@ export function buildWorld(scene, S, text) {
     f.box(0, 0, 70, 11, 34, 14, wall, 0xb8b3a5); f.box(0, 34, 72, 8, 7, 9, wall, 0x7a4a3c); for (const y of [36.5, 38.8]) for (const x of [-2.4, 0, 2.4]) f.box(x, y, 67.45, 1.1, 1.3, 0.12, 0x35505e); f.box(0, 0, 62.9, 4, 5, 0.2, 0x7a4a3c);
     text(['HOMESTEAD'], face(s, 0, 62.9), 0, 29.5, 0, 10.4, 2.6, '#dcd8cb', '#7a2f22'); text(['FARM', 'ELEVATOR'], face(s, 0, 62.9), 0, 25, 0, 8.4, 4.6, '#dcd8cb', '#7a2f22');
     for (const z of [38.6, 49.4]) f.box(0, 0, z, 0.8, 9, 0.8, 0xe0a51f); f.box(0, 8.6, 44, 0.8, 0.8, 11.6, 0xe0a51f); f.pipe([0, 24, 63], [0, 9.6, 44.6], 0.6, 0x8f989b, 8); f.tube(0, 6.6, 44, 0.42, 0.75, 3.2, 8, 0x6d7679);
-    f.box(-23.5, 0, 23, 6, 3.2, 7, 0xf3efe4); f.roof(-23.5, 3.2, 23, 6, 7, 1.6, 0x7a4a3c, 0xf3efe4); f.box(-23.5, 1.2, 19.45, 3, 1.3, 0.1, 0x35505e); f.box(-20.45, 0.2, 23, 0.1, 2.2, 1.1, 0x5b3a2c); text(['SCALE'], face(s, -23.5, 19.4), 0, 2.85, 0, 3, 0.6, '#7a2f22', '#ffffff');
-    sign(['HOMESTEAD', 'FARM ELEVATOR'], S.toWorld(s, 0, 7), s.h + Math.PI, 10, 3.4, 1.4, '#7a4a1f'); }
+    f.box(-23.5, 0, 23, 6, 3.2, 7, 0xf3efe4); f.roof(-23.5, 3.2, 23, 6, 7, 1.6, 0x7a4a3c, 0xf3efe4); f.box(-23.5, 1.2, 19.45, 3, 1.3, 0.1, 0x35505e); f.box(-20.45, 0.2, 23, 0.1, 2.2, 1.1, 0x5b3a2c); text(['SCALE'], face(s, -23.5, 19.4), 0, 2.85, 0, 3, 0.6, '#7a2f22', '#ffffff'); }
   /* the ethanol plant by the river at Hennepin */
   { const s = S.THRU[1], f = at(solid, s), steel = 0xd2d9dc, gray2 = 0x9aa5aa, blue = 0x1f5f8a, white = 0xeef1f0; lanes(s, 0xaaaea9); at(water, s).flat(0, 215, 1500, 170, 0x4d8fa0, 0.05);
     for (const z of [38, 50]) f.box(0, 0, z, 18, 1.3, 0.8, 0xe0a51f); at(lines, s).flat(0, S.LANE, 12, 4, 0x2f3437, 0.1); for (let x = -5.6; x <= 5.6; x += 0.8) at(lines, s).flat(x, S.LANE, 0.22, 4, 0x868f92, 0.12);
@@ -164,8 +164,7 @@ export function buildWorld(scene, S, text) {
     f.tube(47, 0, 78, 1.8, 1.3, 43, 12, 0xd9d5c8); for (const y of [33, 38]) f.tube(47, y, 78, 1.62, 1.56, 2.4, 12, 0xb5432f); f.box(47, 0, 84, 14, 9, 9, 0xb9c1c3);
     for (const x of [18, 38]) { f.tube(x, 0, 98, 8.6, 8.6, 8, 20, white); f.tube(x, 8, 98, 8.6, 1, 1.8, 20, 0xd5dad9); } text(['ETHANOL'], face(s, 38, 89.3), 0, 4.6, 0, 7, 1.6, '#eef1f0', '#1f5f8a');
     f.box(24, 0, 23, 7, 3.4, 7, white); f.box(24, 3.4, 23, 8, 0.4, 8, blue); f.box(24, 1.3, 19.45, 4, 1.4, 0.1, 0x35505e); text(['SCALE'], face(s, 24, 19.4), 0, 3, 0, 3, 0.6, '#1f5f8a', '#ffffff');
-    for (const x of [-44, 6]) { f.box(x, -0.2, 143, 44, 2.6, 10, 0x7a3f30, 0x5b3026); f.box(x, 2.4, 143, 38, 0.9, 7, 0xb9c1c3); } f.box(-14, 0, 127, 3, 8, 3, gray2); f.pipe([-31, 30, 80], [-14, 8, 127], 0.7, gray2);
-    sign(['BARON ETHANOL', 'Hennepin'], S.toWorld(s, 0, 7), s.h + Math.PI, 11, 3.6, 1.4, '#1f5f8a'); sign(['Welcome to', 'HENNEPIN'], { x: TOWN.x + 2700, z: TOWN.z + 2885 }, 0.95 + Math.PI, 8, 4, 1.4); }
+    for (const x of [-44, 6]) { f.box(x, -0.2, 143, 44, 2.6, 10, 0x7a3f30, 0x5b3026); f.box(x, 2.4, 143, 38, 0.9, 7, 0xb9c1c3); } f.box(-14, 0, 127, 3, 8, 3, gray2); f.pipe([-31, 30, 80], [-14, 8, 127], 0.7, gray2); }
 
   /* stoplights: poles, the backs of the lamps and the painted lines. The lamps themselves are in cars.js. Nothing here is solid */
   for (const p of POLES) { const f = at(solid, p), dark = 0x2a3034; f.tube(0, 0, 0, 0.24, 0.17, 7.4, 6, 0x8f989b); f.pipe([0, 7, 0], [-p.arm - 0.3, 7.25, 0], 0.1, 0x8f989b); for (const [x, y] of [[-p.arm, 6.1], [-0.1, 3.4]]) f.box(x, y - 1.35, 0, 1.05, 2.7, 0.5, dark); }
@@ -221,11 +220,7 @@ export function buildWorld(scene, S, text) {
   /* signs */
   function sign(rows, p, h, w, hh, up, color = '#0a6248') { const f = at(solid, { ...p, h }); for (const x of [-w * 0.36, w * 0.36]) f.box(x, 0, -0.15, 0.2, up + hh, 0.2, 0x55595c); f.box(0, up - 0.08, -0.1, w + 0.2, hh + 0.16, 0.1, 0xf4f4ee); text(rows, { ...p, h }, 0, up + hh / 2, 0, w, hh, color, '#ffffff'); }
   const W = (x, z) => ({ x: TOWN.x + x, z: TOWN.z + z }), PI = Math.PI;
-  sign(['Welcome to', 'PRINCETON', 'City of Elms'], W(920, -14), PI / 2, 9, 5, 1.4); sign(['Welcome to', 'PRINCETON', 'City of Elms'], W(-95, -1130), PI + 0.23, 9, 5, 1.4); sign(['Welcome to', 'PRINCETON', 'City of Elms'], W(-32, 560), 0.3, 9, 5, 1.4);
-  sign(['PRINCETON', '1 mile'], W(1320, -15), PI / 2, 8, 3, 1.6); sign(['EXIT 56', 'PRINCETON'], { x: OVERPASS.x + 430, z: OVERPASS.z - 68 }, PI / 2 + 0.1, 10, 4, 4);
-  sign(['I-80', 'EAST     WEST'], W(-108, -1330), PI + 0.23 + PI, 8, 3.4, 2.4); sign(['US 6', 'to Tamarack'], W(230, 12), -PI / 2, 6, 2.6, 1.8); sign(['US 6   Princeton', 'I-80   Exit 56'], { x: -455, z: 18 }, PI / 2, 9, 3.6, 1.8);
-  { const r = (x, y) => W(1964 + (x - 652) * 0.964, 2461 + (y - 487) * 0.964); for (const [p, h] of [[r(836, 472), -2.2], [r(660, 306), -2.2], [r(884, 497), 0.95]]) sign(['TIMBER RIDGE'], p, h, 8, 1.8, 1, '#6b4a2f'); }
-  sign(['Welcome to', 'PRINCETON', 'City of Elms'], W(1034, 830), 0.1, 9, 5, 1.4); sign(['IL 26 SOUTH', 'Timber Ridge  3 miles'], W(594, 40), PI, 8, 3, 1.8);
+  for (const q of SIGNS) sign(q.rows, q, q.h, q.w, q.tall, q.up, q.color); // where they stand is in signs.js
   for (const [name, x] of [['7th St', 680], ['8th St', 736], ['9th St', 792], ['10th St', 848], ['IL 26', 610]]) { const p = W(x - 8, 9.5), labels = [PI / 2, -PI / 2].map(h => text(name, { ...p, h }, 0, 3.3, 0.1, 3.6, 0.9, '#0a6248', '#ffffff')); posts.push({ ...p, h: 0, labels }); }
   for (const [name, z] of [['Thompson St', 414], ['Park Ave', 175], ['Marion St', 80], ['Peru St   US 6', 0], ['Crown St', -100], ['Central Ave', -198], ['Farnham St', -303], ['Washington St', -399], ['Hudson St', -550], ['Elm Pl   US 34', -701]]) { const p = W(10.5, z + 9.5), labels = [0, PI].map(h => text(name, { ...p, h }, 0, 3.3, 0.1, 4.4, 0.8, '#0a6248', '#ffffff')); posts.push({ ...p, h: 0, labels }); }
 

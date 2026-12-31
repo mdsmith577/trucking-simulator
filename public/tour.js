@@ -2,6 +2,7 @@
 // No page code and no graphics: main.js draws it and shows the buttons, tests/tour.mjs checks it. Nothing here is saved, sent or counted.
 import * as S from './sim.js';
 import { OVERPASS } from './roads.js';
+import { SIGNS } from './signs.js';
 const { clamp, wrap, EDGES } = S;
 export const PACE = 13, REST = 1.2, SHOW = 4; // PACE: m/s, about 29 mph. REST: seconds after the last touch before the truck carries on by itself. SHOW: seconds the wheel and pedals stay on the screen
 export const QUICK = 1.7; // small moments come this much sooner than in a game: about every 70 seconds
@@ -118,6 +119,4 @@ export class Tour {
         const e = this.place(p, this.offset(c, room)); for (const u of [1, 0.72, 0.45]) { const x = p.x + (e.x - p.x) * u, z = p.z + (e.z - p.z) * u; if (!clearAt(x, z, this.near, u === 1 ? 5 : 3)) { good = false; break; } } } if (good) return room; } return 0.15;
   }
 }
-// The big signs beside these roads, placed in world.js. A new one there needs a line here, or the camera can end up behind it.
-const W = (x, z) => [S.TOWN.x + x, S.TOWN.z + z], SIGNS = [W(920, -14), W(1320, -15), W(1034, 830), W(2700, 2885), W(2187, 2446), W(1972, 2286), W(2141, 2446), [-455, 18], [OVERPASS.x + 430, OVERPASS.z - 68]];
-const clearAt = (x, z, near, r) => { for (const q of near) if (Math.abs(q.x - x) < r + 3 && Math.hypot(q.x - x, q.z - z) < r + (q.size || 1)) return false; if (SIGNS.some(([a, b]) => Math.hypot(a - x, b - z) < r + 5)) return false; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) { if (S.scenery().solidAt(x + a, z + b, false)) return false; } return !S.nearLot(x, z, 9); }; // the signs, walls and poles of a yard
+const clearAt = (x, z, near, r) => { for (const q of near) if (Math.abs(q.x - x) < r + 3 && Math.hypot(q.x - x, q.z - z) < r + (q.size || 1)) return false; if (SIGNS.some(q => Math.hypot(q.x - x, q.z - z) < r + 5)) return false; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) { if (S.scenery().solidAt(x + a, z + b, false)) return false; } return !S.nearLot(x, z, 9); }; // the signs, walls and poles of a yard
