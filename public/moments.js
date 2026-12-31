@@ -19,7 +19,6 @@ export const MOMENTS = [
   { id: 'owl', name: 'Owl gliding past', at: [[19.8, 29.4]], secs: 11, sky: 'any' },
   { id: 'aurora', name: 'Northern lights', at: [[20.9, 28.4]], secs: 70, sky: 'clear', much: 0.3 }, // only seen when headed north, so rarer still
   { id: 'train', name: 'Far-off night train', at: [[20, 29]], secs: 34, sky: 'any' },
-  { id: 'campfire', name: 'Campfire in a far field', at: [[19.5, 27]], secs: 36, sky: 'dry' },
   { id: 'bats', name: 'Bats at dusk', at: [[18.9, 21], [4.6, 5.9]], secs: 14, sky: 'dry' },
 ];
 export const momentOf = id => MOMENTS.find(q => q.id === id);
@@ -43,7 +42,7 @@ export function clear(x, z, r) {
   for (let a = -r; a <= r; a += 2) for (let b = -r; b <= r; b += 2) if (S.solidAt(x + a, z + b, false)) return false; return true;
 }
 const from = (p, along, across) => ({ x: p.x + Math.sin(p.h) * along + Math.cos(p.h) * across, z: p.z + Math.cos(p.h) * along - Math.sin(p.h) * across });
-const FIELD = { flock: [24, 42, 12], deer: [30, 54, 6], tractor: [44, 80, 20], campfire: [34, 60, 6] }; // meters from the edge of the road: nearest and farthest, and how much room it needs
+const FIELD = { flock: [24, 42, 12], deer: [30, 54, 6], tractor: [44, 80, 20] }; // meters from the edge of the road: nearest and farthest, and how much room it needs
 // p: { x, z, h, v } of the truck it is for. Returns what nature.js needs, or null when this is not the place for it.
 export function place(id, p, seed, sun = null) {
   const r = chain(seed), side = r() < 0.5 ? 1 : -1, far = Math.max(130, Math.min(330, 90 + Math.abs(p.v) * 9)), base = { id, seed, side, x: p.x, z: p.z, h: p.h, v: Math.max(0, p.v), far };

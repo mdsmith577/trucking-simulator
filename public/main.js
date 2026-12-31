@@ -1837,7 +1837,7 @@ if (window.TAMARACK_PREVIEW) { // only in the private preview: plays every small
 }
 // Puts the truck where a moment can be seen and starts it. For the preview, the pictures and the tests.
 function tryMoment(id, v = 20) {
-  const q = momentOf(id), T0 = S.TOWN, west = !['tractor', 'balloon', 'fireflies'].includes(id), [a, b] = q.at.at(-1), hour = { rainbow: 7.6, aurora: 22, geese: 17.5, mist: 19.2, campfire: 21, stars: 22, train: 21.5, owl: 21, bats: 19.6, fireflies: 20.2, balloon: 18.2, deer: 18.3 }[id] ?? (a + b) / 2;
+  const q = momentOf(id), T0 = S.TOWN, west = !['tractor', 'balloon', 'fireflies'].includes(id), [a, b] = q.at.at(-1), hour = { rainbow: 7.6, aurora: 22, geese: 17.5, mist: 19.2, stars: 22, train: 21.5, owl: 21, bats: 19.6, fireflies: 20.2, balloon: 18.2, deer: 18.3 }[id] ?? (a + b) / 2;
   G.time = Math.floor(G.time / 1440) * 1440 + hour * 60; G.light = 'game'; tryWx = Wx.CLEAR; airAt = -1; readSky(); G.job = null; setTarget();
   const far = S.EDGES.filter(e => ['loop', 'main', 'highway'].includes(e.kind)).flatMap(e => [e.pts, [...e.pts].reverse()].flatMap(l => l.map(p => [p, l.find(n => Math.abs(n.s - p.s) > 50 && l.indexOf(n) > l.indexOf(p)), l.find(n => Math.abs(n.s - p.s) > 140 && l.indexOf(n) > l.indexOf(p))]))).filter(([p, n, m]) => m && (id !== 'aurora' || p.z - m.z > Math.abs(p.x - m.x) * 2) && Math.cos(Math.atan2(n.x - p.x, n.z - p.z) - Math.atan2(m.x - n.x, m.z - n.z)) > 0.995 && country(p.x, p.z) && country(m.x, m.z)); // straight pieces of other country roads
   for (let k = 0; k < 40; k++) {
