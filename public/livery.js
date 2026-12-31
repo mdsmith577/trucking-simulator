@@ -13,7 +13,7 @@ export function spotOf(x, y, z, nx, ny, nz, mid = z) { // mid: how far ahead the
 // low: where the color splits, at the back and at the nose. nose: how far ahead the paint goes. mid: the height of the lines on the side. hot: how high the flames start and end. far: how far back they reach
 const FITS = {
   tamarack: { low: [2, 1.45], nose: 6.1, mid: 2.05, hot: [0.95, 2.25], far: 2.35 }, long: { low: [1.95, 1.5], nose: 6.1, mid: 2.05, hot: [1.05, 2.5], far: 2.35 }, slope: { low: [1.95, 1.2], nose: 6.25, mid: 2.0, hot: [0.6, 2.2], far: 2.5 },
-  flat: { low: [2.05, 1.8], nose: 6.24, mid: 2.05, hot: [1.05, 2.35], far: 3.5 }, stubby: { low: [1.95, 1.55], nose: 6.05, mid: 2.05, hot: [1.05, 2.45], far: 3.1 }, sleeper: { low: [1.95, 1.25], nose: 6.2, mid: 2.05, hot: [0.8, 2.3], far: 2.4 },
+  flat: { low: [2.05, 1.8], nose: 6.24, mid: 2.05, hot: [1.05, 2.35], far: 3.5 }, stubby: { low: [1.95, 1.55], nose: 6.05, mid: 2.05, hot: [1.05, 2.45], far: 3.1 }, parcel: { low: [1.95, 1.4], nose: 6.05, mid: 2.05, hot: [0.95, 1.7], far: 2.4 }, sleeper: { low: [1.95, 1.25], nose: 6.2, mid: 2.05, hot: [0.8, 2.3], far: 2.4 },
 };
 const lighter = (c, k) => { const q = new T.Color(c).lerp(new T.Color(k > 0 ? 0xffffff : 0x000000), Math.abs(k)); return '#' + q.getHexString(); };
 const warm = c => '#' + new T.Color(c).lerp(new T.Color(['#c8322b', '#e8651a', '#e8a317'].includes(c) ? 0xffd23a : 0xffffff), 0.45).getHexString(); // the hot end of a flame
@@ -42,7 +42,7 @@ const JOBS = {
   },
 };
 // Where decals count from: the middle of the door name, [up, ahead], and how far ahead the middle of the hood is. The flat front has no hood, so its roof stands in
-const FROM = { tamarack: [1.75, 4.05, 5.35], long: [1.82, 3.73, 5.15], slope: [1.9, 3.85, 5.4], flat: [2, 3.95, 4.7], stubby: [1.85, 3.66, 5.2], sleeper: [1.95, 3.75, 5.45] };
+const FROM = { tamarack: [1.75, 4.05, 5.35], long: [1.82, 3.73, 5.15], slope: [1.9, 3.85, 5.4], flat: [2, 3.95, 4.7], stubby: [1.85, 3.66, 5.2], parcel: [1.42, 4.3, 5.5], sleeper: [1.95, 3.75, 5.45] };
 export const fromOf = type => FROM[typeOf(type)];
 // The picture for one truck, drawn on g. fine: points a meter is drawn with. art: the company's drawings
 function paintwork(g, type, look, paint, fine, art) {

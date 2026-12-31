@@ -7,6 +7,7 @@ export const FIRST = 'tamarack', TYPES = {
   flat: { name: 'Flatliner 86', short: 'Flatliner', kind: 'Flat front', cost: 36000, wear: 0.9, say: 'You sit right over the front bumper. Simple, square and hard to kill.', facts: ['10% less wear'] },
   slope: { name: 'Cornworth Anteater', short: 'Anteater', kind: 'Sloped nose', cost: 42000, burn: 0.9, say: 'That nose slips through the wind and sips fuel.', facts: ['10% less fuel'] },
   sleeper: { name: 'Snorvo Big Nap', short: 'Big Nap', kind: 'Big sleeper', cost: 50000, rest: 1.1, say: 'A bedroom with an engine. Food and naps go further.', facts: ['Food and naps last 10% longer'] },
+  parcel: { name: 'Parcel Van', short: 'Parcel Van', kind: 'Delivery van', cost: 20000, van: true, burn: 0.7, say: 'Six packages, six porches, no hurry. It pulls no trailer.', facts: ['Parcel routes', '30% less fuel', 'No trailer'] },
   long: { name: 'Pinebilt Longhorn', short: 'Longhorn', kind: 'Long nose', cost: 60000, zip: 1.05, fast: 2.235, burn: 1.08, say: 'A mile of hood, tall stacks and chrome all over. Fast, proud and thirsty.', facts: ['5% more pickup', '5 mph faster as just the cab', '8% more fuel'] },
 };
 export const typeOf = id => Object.hasOwn(TYPES, id || '') ? id : FIRST, about = id => TYPES[typeOf(id)];

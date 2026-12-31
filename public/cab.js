@@ -12,6 +12,7 @@ const STYLES = {
   flat: { dash: 0x5a4632, trim: 0xb98b3c, cloth: 0xc9b487, seat: 0x7a5a2c, post: true },
   slope: { dash: 0x3c4650, trim: 0x8fa3b3, cloth: 0xc3ccd2, seat: 0x3f5468 },
   sleeper: { dash: 0x6b665f, trim: 0xb99a72, cloth: 0xe0dacd, seat: 0x9a7f5f },
+  parcel: { dash: 0x5b5f58, trim: 0xb08a5a, cloth: 0xe6dfcd, seat: 0x6b5a46, post: true },
   long: { dash: 0x3a1f1c, trim: 0x9a5a2c, cloth: 0x8e3a32, seat: 0x5a1f1c, post: true },
 };
 const CABINS = { diner: { dash: 0xb3262a, trim: 0xe4e0d6, cloth: 0xf1ead8, seat: 0xc8322b }, lodge: { dash: 0x6b4226, trim: 0xc89a5c, cloth: 0xa8763f, seat: 0x2f5d50 }, lounge: { dash: 0x1c1e30, trim: 0x8a63e8, cloth: 0x2a2c48, seat: 0x55389a } }; // interiors from the shop

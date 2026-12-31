@@ -205,7 +205,9 @@ export function buildWorld(scene, S, text) {
     const a = C.RAIL[1], b = C.RAIL[2], h = Math.atan2(b.x - a.x, b.z - a.z), l = Math.hypot(b.x - a.x, b.z - a.z); let i = 0; for (let s = -330; s < 78; s += 17) { const g = at(solid, { x: b.x - (b.x - a.x) / l * (90 - s), z: b.z - (b.z - a.z) / l * (90 - s), h }); if (s < -160 && i > 9) break; const c = i > 21 ? 0xf0651f : [0x8a4a34, 0x9aa0a0, 0x6d7a55, 0x8a4a34, 0xc0a24a][i % 5]; g.box(2.6, 1, 0, 3, 3.6, 15.5, c); g.box(2.6, 0.3, 0, 2.2, 0.7, 14, 0x2b2b2b); i++; } }
 
   /* farms */
-  for (const q of C.FARMS) { const f = at(solid, q); f.box(0, 0, 0, 11, 6, 15, 0xa83c2e); f.roof(0, 6, 0, 11, 15, 3.8, 0xb9bec0, 0xa83c2e, true); f.box(0, 0, 7.55, 4, 4, 0.1, 0xf4f0e4); f.tube(11, 0, -4, 2.4, 2.4, 13, 10, 0xc6cdd0); f.tube(11, 13, -4, 2.4, 0.01, 1.8, 10, 0xaeb7ba); f.box(-17, 0, 6, 9, 5.6, 8, 0xf3efe4); f.roof(-17, 5.6, 6, 9, 8, 2.6, 0x54504c, 0xf3efe4); }
+  for (const q of C.FARMS) { const f = at(solid, q); f.box(0, 0, 0, 11, 6, 15, 0xa83c2e); f.roof(0, 6, 0, 11, 15, 3.8, 0xb9bec0, 0xa83c2e, true); f.box(0, 0, 7.55, 4, 4, 0.1, 0xf4f0e4); f.tube(11, 0, -4, 2.4, 2.4, 13, 10, 0xc6cdd0); f.tube(11, 13, -4, 2.4, 0.01, 1.8, 10, 0xaeb7ba); f.box(-17, 0, 6, 9, 5.6, 8, 0xf3efe4); f.roof(-17, 5.6, 6, 9, 8, 2.6, 0x54504c, 0xf3efe4);
+    f.box(-17, 0, 11, 6.4, 0.4, 2, 0xb9b2a4); f.box(-17, 2.6, 11, 6.8, 0.2, 2.2, 0x54504c); for (const x of [-19.9, -14.1]) f.box(x, 0.4, 11.8, 0.2, 2.2, 0.2, 0xf4f4ee); f.box(-17, 0.4, 10.03, 1, 2, 0.06, 0x7a2f28); for (const x of [-19.6, -14.4]) for (const y of [1.1, 3.9]) f.box(x, y, 10.03, 1.2, 1.3, 0.06, 0x3f5560); f.box(-17, 3.9, 10.03, 1.2, 1.3, 0.06, 0x3f5560); // the front of the farmhouse
+    const gate = f.p(-17, 0, 25), n = S.nearestRoad(gate[0], gate[2]); if (n.e.label === 'US 6') { const g = at(pads, q), far = 25 + n.over; g.flat(-17, (24 + far) / 2, 4.6, far - 24, 0xcdbf9f, 0.07); g.oval(-17, 23, 19, 19, 0xcdbf9f, 0.07); g.flat(-17, 14.2, 1.2, 4.5, 0xc9c5b8, 0.075); } } // a gravel lane with room to turn a van around
 
   /* trees */
   const c2 = new T.Color(), leaf = [];
