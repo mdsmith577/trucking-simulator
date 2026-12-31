@@ -47,7 +47,7 @@ import { COLORS, PARTS, SLOTS, cleanLook, cleanParts, lookKey, partsIn, secondOf
 import { Fade, ahead, country } from './fade.js';
 import { MOMENTS, Moments, hush, momentOf } from './moments.js';
 import { Windmills } from './windmills.js';
-import { EDGE } from './land.js';
+import { EDGE, shade } from './land.js';
 import { Nature } from './nature.js';
 import { pauseScreen } from './pause.js';
 import { Tint } from './tint.js';
@@ -1754,14 +1754,14 @@ function moveCamera(dt, t) {
     const E = inside.eye; camera.position.copy(mine.cab.localToWorld(seat.set(...E))); if (shake > 0) { camera.position.y += Math.sin(shake * 60) * shake * 0.08; shake = Math.max(0, shake - dt * 2); }
     const y = gaze.yaw, x = gaze.tilt - 0.16, d = Math.cos(x) * 10; look.set(E[0] - Math.sin(y) * d, E[1] + Math.sin(x) * 10, E[2] + Math.cos(y) * d); mine.cab.localToWorld(look); eye.copy(camera.position); camera.lookAt(look); wasEye.set(0, 0, 0); return;
   }
-  const yard = S.inYard(t.x, t.z), tall = camera.aspect < 0.9;
+  const yard = S.inYard(t.x, t.z), tall = camera.aspect < 0.9, low = shade(t.x, t.z, t.h); // low: under the bridge of I-80
   if (camMode === 'top' && blindSide()) { // from the driver's side. The trailer hides part of the bay, which is the hard part.
     const d = [Math.sin(t.h), Math.cos(t.h)], r = S.trailerAt(t, -S.TRAILER_REAR), out = tall ? 15 : 11; wantEye.set(t.x + d[1] * out + d[0] * 5, tall ? 13 : 9, t.z - d[0] * out + d[1] * 5); wantLook.set(r.x, 1, r.z);
   } else if (camMode === 'top' && t.solo) { // close up on the hitch
     const r = S.nearHitch(t, lot(), 35), gap = r ? Math.hypot(t.x - r.x, t.z - r.z) : 14, y = S.clamp(13 + gap * 1.15, 14, 44) * (tall ? 1.35 : 1), k = r ? 0.42 : 0, d = [Math.sin(t.h), Math.cos(t.h)], c = { x: t.x + (r ? (r.x - t.x) * k : -d[0] * 4), z: t.z + (r ? (r.z - t.z) * k : -d[1] * 4) };
     wantLook.set(c.x, 0, c.z); wantEye.set(c.x - d[0] * y * 0.12, y, c.z - d[1] * y * 0.12);
-  } else if (camMode === 'top') { const c = S.trailerAt(t, t.gear < 0 ? (tall ? -9 : -13) : -3), d = [Math.sin(t.th), Math.cos(t.th)], y = tall ? 54 : 50; wantLook.set(c.x, 0, c.z); wantEye.set(c.x - d[0] * 7, y, c.z - d[1] * 7); }
-  else { const mid = t.th + S.wrap(t.h - t.th) * 0.6, b = [Math.sin(mid), Math.cos(mid)], back = yard ? 21 : tall ? 25 : 21, up = yard ? 21 : 8.6; wantEye.set(t.x - b[0] * back, up, t.z - b[1] * back); wantLook.set(t.x + b[0] * (yard ? 6 : 13), 1, t.z + b[1] * (yard ? 6 : 13)); }
+  } else if (camMode === 'top' && low < 0.3) { const c = S.trailerAt(t, t.gear < 0 ? (tall ? -9 : -13) : -3), d = [Math.sin(t.th), Math.cos(t.th)], y = tall ? 54 : 50; wantLook.set(c.x, 0, c.z); wantEye.set(c.x - d[0] * 7, y, c.z - d[1] * 7); }
+  else { const mid = t.th + S.wrap(t.h - t.th) * 0.6, b = [Math.sin(mid), Math.cos(mid)], back = yard ? 21 : tall ? 25 : 21, up = yard ? 21 : 8.6; wantEye.set(t.x - b[0] * back, up, t.z - b[1] * back); wantLook.set(t.x + b[0] * (yard ? 6 : 13), 1, t.z + b[1] * (yard ? 6 : 13)); if (low) { wantEye.y += (3.7 - wantEye.y) * low; wantLook.y += 0.9 * low; } }
   if (unloading()) { // watching the cars roll off: from the road side, or down the lane when the phone is upright
     const s = siteOf(G.job.to), d = rolls.get('me').way, c = S.carAt(s, d), x = c.x - d * S.CARS.x, z = c.z - S.CARS.z, e = S.toWorld(s, x + d * (tall ? -50 : -8.5), z + (tall ? 26 : -8)), l = S.toWorld(s, x + d * -8.5, z + (tall ? 16 : 20)); wantEye.set(e.x, tall ? 22 : 11.5, e.z); wantLook.set(l.x, tall ? -1 : 3, l.z);
   }

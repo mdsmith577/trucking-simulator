@@ -1,7 +1,7 @@
 // What stands on the land west of Princeton: trees, farms, rows of trees between fields, and what is solid there. No graphics: prairie.js draws it. The same on every phone.
 // It is worked out one map square at a time, when somebody first comes near. Every square has its own chain of random numbers, so changing one never moves anything in another, or in Princeton.
-import { EDGE, END, FLAT, LEVEL, SIDE, bedGap, beside, hill, level, offset, wideAt } from './land.js';
-import { EXIT33, EXIT45, STREAMS as RUNS } from './west.js';
+import { DECK, EDGE, END, FLAT, BANK, LEVEL, SIDE, bedGap, beside, foot, hill, inGap, level, median, offset, rise, wideAt } from './land.js';
+import { EXIT27, EXIT33, EXIT45, OVER6, STREAMS as RUNS } from './west.js';
 import { COAL } from './towns.js';
 export const STREAMS = [...RUNS, COAL];
 export const CELL = 260, FIELD = [260, 173.34]; // how big a field is, east to west and north to south: the land there is laid out square to the compass
@@ -38,11 +38,14 @@ export function treesNear(x, z, r) { const out = []; if (x - r < EDGE) around(x,
 export const farmsNear = (x, z, r) => { const out = []; if (x - r < EDGE) around(x, z, r, c => { for (const t of c.farms) if (Math.hypot(t.x - x, t.z - z) < r) out.push(t); }); return out; };
 /* guard rails, where I-80 stands on a high bank */
 export const RAILING = FLAT - 0.6;
-export const railed = (x, side) => { if (x > EDGE - 30 || LEVEL.some(q => x > q.x + q.lanes[0] && x < q.x + q.lanes[1])) return false; const a = beside(x, side * FLAT), b = beside(x, side * (SIDE - 6)); return hill(a.x, a.z, false) - hill(b.x, b.z, false) > 3.2; };
+export const railed = (x, side) => { if (rise(x) > 1.4) return !inGap(x); if (x > EDGE - 30 || LEVEL.some(q => x > q.x + q.lanes[0] && x < q.x + q.lanes[1])) return false; const a = beside(x, side * FLAT), b = beside(x, side * (SIDE - 6)); return hill(a.x, a.z, false) - hill(b.x, b.z, false) > 3.2; };
 // What is solid here: a farm, a tree or a guard rail. Null for nothing
-export function solid(x, z) {
+export function solid(x, z, up = false) {
   if (x >= EDGE) return null; let hit = null; around(x, z, 12, c => { for (const b of c.boxes) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.w && Math.abs(dx * b.s + dz * b.c) < b.d) hit = 'building'; } if (!hit) for (const t of c.trees) if (Math.abs(t.x - x) < 0.8 && Math.abs(t.z - z) < 0.8) hit = 'tree'; }); if (hit) return hit;
-  const o = offset(x, z); return Math.abs(Math.abs(o) - RAILING) < 0.45 && railed(x, Math.sign(o)) ? 'rail' : null;
+  const o = offset(x, z), a = Math.abs(o);
+  // The bridge of I-80 itself: its rails, the barrier in the grass in front of the hole between the decks, and the walls for a truck down on US 6
+  if (a < FLAT + BANK && rise(x) + rise(x + 40) + rise(x - 40) > 0) { const f = foot(x, z, o), d = Math.abs(f - OVER6.x) - OVER6.half; if (rise(f) > 0) { if (d < 0) return up && (Math.abs(a - DECK) < 0.5 || Math.abs(a - median(f) + 1.4) < 0.5) ? 'bank' : null; if (d < 1.6 && (up ? a < median(f) - 0.9 : true)) return 'bank'; return a > RAILING - 0.45 && a < RAILING + 0.45 && railed(f, 1) ? 'bank' : null; } }
+  return Math.abs(Math.abs(o) - RAILING) < 0.45 && railed(x, Math.sign(o)) ? 'rail' : null;
 }
 // How far a truck may go: the fields beside I-80, more room at an exit, the towns, and the fields beside the other roads.
-export const past = (x, z) => x < END + 3 || !(Math.abs(offset(x, z)) < ([EXIT45, EXIT33].some(q => Math.abs(x - q.x) < 400) ? 350 : 215) || level(x, z) > 0.3 || bedGap(x, z) < 80);
+export const past = (x, z) => x < END + 3 || !(Math.abs(offset(x, z)) < ([EXIT45, EXIT33, EXIT27].some(q => Math.abs(x - q.x) < 400) ? 350 : 215) || level(x, z) > 0.3 || bedGap(x, z) < 80);

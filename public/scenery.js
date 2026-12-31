@@ -1,6 +1,6 @@
 // Everything beside the road: houses, shops, landmarks and trees. The same on every phone.
-import { BRIDGES, TOWN, EDGES, NODES, OVERPASS, median, nearestRoad } from './roads.js';
-import { COAL, MARKS, ROWS, TRACK, townAt } from './towns.js';
+import { BRIDGES, TOWN, EDGES, NODES, OVERPASS, PIERS, median, nearestRoad } from './roads.js';
+import { COAL, MARKS, ROWS, TRACK, WEST6, townAt } from './towns.js';
 import * as Plains from './plains.js';
 import { EDGE } from './land.js';
 import { BASINS, HOMES, POOLS, RIDGE_AREA, TURN, WOODS } from './ridge.js';
@@ -32,7 +32,7 @@ function block(x, z, h, w, d, tag = 'building', low = null) {
 }
 // What is solid at this spot? `up` is true when the point belongs to a truck on the overpass.
 export function solidAt(x, z, up) {
-  if (x < EDGE) { const hit = Plains.solid(x, z); if (hit && hit !== 'tree' && !(up && hit === 'rail')) return hit; }
+  if (x < EDGE) { const hit = Plains.solid(x, z, up); if (hit === 'bank') return 'rail'; if (hit && hit !== 'tree' && !(up && hit === 'rail')) return hit; }
   const list = solid.get(key(x, z)); if (!list) return null;
   for (const b of list) { if (b.low !== null && b.low === up) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.w && Math.abs(dx * b.s + dz * b.c) < b.d) return b.tag; }
   return null;
@@ -112,6 +112,7 @@ export function build(SITES, toLocal, PUMPS = []) {
   // overpass sides, road ends and the covered bridge height bar. The first numbers are where the bridge itself ends and the bank begins
   for (const O of BRIDGES) { const B = O.bank; const h = Math.atan2(O.ux, O.uz), len = O.end - B - 14, mid = B + len / 2, at = (s, o) => [O.x + O.ux * s + O.uz * o, O.z + O.uz * s - O.ux * o];
   for (const k of [1, -1]) { for (const o of [8.6, -8.6]) block(...at(k * mid, o), h, 1.2, len, 'rail'); for (const o of [8.3, -8.3]) block(...at(0, o), h, 0.7, B * 2 + 2, 'rail', false); block(...at(k * (B + 1), 0), h, 16, 1.6, 'rail', true); } if (B > 14) block(O.x, O.z, h, 16, 1.6, 'rail', true); /* the pillars in the grass */ }
+  for (const p of PIERS) block(p.x, p.z, p.h, 1.8, 1.8, 'rail', true); // under the bridge of I-80
   for (const n of NODES) if (n.edges.length === 1) { const e = n.edges[0], q = e.a === n ? e.pts[2] : e.pts.at(-3), f = Math.atan2(n.x - q.x, n.z - q.z); if (e.bridge || e.kind === 'local') continue; const s = { x: n.x - Math.sin(f) * 4, z: n.z - Math.cos(f) * 4, h: f, half: e.half + (e.kind === 'interstate' ? median(n.x) : 0), name: e.label }; STOPS.push(s); block(s.x, s.z, f, s.half * 2 + 3, 1.4, 'closed'); }
   const b = EDGES.find(e => e.bridge), a = b.a.edges.length > 1 ? b.pts : [...b.pts].reverse(), q = a[Math.round(70 / 4)], q2 = a[Math.round(74 / 4)], f = Math.atan2(q2.x - q.x, q2.z - q.z);
   PLACES.bar = { x: q.x, z: q.z, h: f }; block(q.x, q.z, f, 13, 1.2, 'bridge');
@@ -121,7 +122,7 @@ export function build(SITES, toLocal, PUMPS = []) {
   trees.clear(); for (const k of [...TREES, ...TOWNS.TREES]) { const c = key(k.x, k.z); (trees.get(c) || trees.set(c, []).get(c)).push(k); }
 }
 
-/* ---------- Sheffield and Annawan ---------- */
+/* ---------- the small towns: Sheffield, Annawan and Atkinson ---------- */
 // Every place has dice of its own, thrown from where it is, so changing one street never moves a house on another, and nothing here touches the chain Princeton comes from.
 export const TOWNS = { HOUSES: [], SHOPS: [], TREES: [] };
 function settle(SITES, toLocal) {
@@ -131,7 +132,7 @@ function settle(SITES, toLocal) {
   for (const [[x, z], h, n] of ROWS) for (let i = 0, o = 0; i < n; i++) { const w = 10 + roll(x + i * 31, z, 1) * 3.5, a = o + w / 2 - n * 6; o += w + 0.4; const p = { x: x + Math.cos(h) * a, z: z - Math.sin(h) * a }; SHOPS.push({ ...p, h, w, d: 18, ht: roll(x + i * 31, z, 2) < 0.6 ? 8.2 + roll(x + i * 31, z, 3) * 2 : 5.2, c: of(brick, roll(x + i * 31, z, 4)), aw: of(awn, roll(x + i * 31, z, 5)) }); block(p.x, p.z, h, w, 18); }
   const marked = (x, z, r) => MARKS.some(q => { const [w, d] = Math.abs(Math.sin(q.h)) > 0.7 ? [q.cz, q.cx] : [q.cx, q.cz]; return Math.abs(q.x - x) < w + r && Math.abs(q.z - z) < d + r; });
   const free = (x, z, r, road = r) => !marked(x, z, r) && nearestRoad(x, z).over > road && !SITES.some(s => { const p = toLocal(s, x, z); return p.x > -(s.w || 42) - 5 - r && p.x < (s.w || 42) + (s.side || 0) + 5 + r && p.z > -22 - r && p.z < (s.d || 88) + 5 + r; }) && lineGap(track, x, z) > 11 + r && lineGap(creek, x, z) > 9 + r && !SHOPS.some(q => Math.abs(q.x - x) < 11 + r && Math.abs(q.z - z) < 11 + r);
-  const tree = (x, z, size, kind) => TREES.push({ x, z, size, kind, tint: roll(x * 7, z * 7, 9) }), homes = EDGES.filter(e => e.town || (['US 6', 'IL 78', 'Lathrop St'].includes(e.name) && townAt(e.pts[e.pts.length >> 1].x, e.pts[e.pts.length >> 1].z)));
+  const tree = (x, z, size, kind) => TREES.push({ x, z, size, kind, tint: roll(x * 7, z * 7, 9) }), homes = EDGES.map(e => { if (e.name !== 'US 6' || !(Math.max(e.a.x, e.b.x) > WEST6[0] + 9 && Math.min(e.a.x, e.b.x) < WEST6[0] - 9)) return e; const flip = e.a.x < e.b.x, l = flip ? [...e.pts].reverse() : e.pts, i = l.findIndex(p => p.x < WEST6[0]), from = l[0].s, pts = [...l.slice(0, i), { x: WEST6[0], z: WEST6[1], s: 0 }].map(p => ({ x: p.x, z: p.z, s: Math.abs(p.s - from) })), p = pts.at(-2); pts.at(-1).s = p.s + Math.hypot(p.x - WEST6[0], p.z - WEST6[1]); return { ...e, a: flip ? e.b : e.a, b: pts.at(-1), pts, len: pts.at(-1).s }; }).filter(e => e.town || (['US 6', 'IL 78', 'Lathrop St'].includes(e.name) && townAt(e.pts[e.pts.length >> 1].x, e.pts[e.pts.length >> 1].z)));
   for (const e of homes) for (const side of [1, -1]) {
     const at = s => { let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < s) i++; const a = e.pts[i - 1], b = e.pts[i], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, k = (s - a.s) / l; return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l }; }, key = [e.a.x + e.b.x, e.a.z + e.b.z + side];
     const n = Math.max(1, Math.floor((e.len - 26) / 21)); for (let i = 0; i < n; i++) {

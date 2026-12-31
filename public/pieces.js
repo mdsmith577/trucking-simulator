@@ -22,6 +22,8 @@ class Sketch {
   oval(...a) { this.note('oval', a, [[a[0], a[1]]]); }
   // A flat or an oval on top of everything flat around it, like the pavement of a crossing. Every square near it gets a copy, because the next square may be painted later.
   over(m, ...a) { this.round('cover', [m, a], a[0], a[1], Math.hypot(a[2], a[3]) / 2 + 6); }
+  // Several of them that lie on each other, like a pond in the grass. list: ['flat' or 'oval', ...], the lowest first. Every square near them gets all of them, so none is painted without what lies on it
+  group(list) { const r = Math.max(...list.map(([, x, z, w, d]) => Math.hypot(x, z) + Math.hypot(w, d) / 2)) + 6; this.round('covers', [list], 0, 0, r); }
 }
 
 // One side of a strip at point i of a line, o meters from its middle.

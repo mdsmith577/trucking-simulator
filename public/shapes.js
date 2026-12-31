@@ -47,5 +47,6 @@ export class Spot {
   }
   flat(x, z, w, d, color, y = 0.05) { this.l.quad(this.p(x - w / 2, y, z + d / 2), this.p(x + w / 2, y, z + d / 2), this.p(x + w / 2, y, z - d / 2), this.p(x - w / 2, y, z - d / 2), color); }
   cover(m, a) { this.l.all = !!this.l.only; this[m](...a); this.l.all = false; } // see over in pieces.js
+  covers(list) { for (const [m, ...a] of list) this.cover(m, a); }
   oval(x, z, w, d, color, y) { for (let i = 0; i < 20; i++) { const q = k => this.p(x + Math.sin(k / 10 * Math.PI) * w / 2, y, z + Math.cos(k / 10 * Math.PI) * d / 2); this.l.tri(this.p(x, y, z), q(i), q(i + 1), color); } }
 }

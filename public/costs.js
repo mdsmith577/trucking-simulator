@@ -39,6 +39,7 @@ export const FOOD = { snack: { cost: 60, miles: 9, name: 'Snack' }, meal: { cost
 export const MENU = { // what each truck stop serves
   lug: { snack: 'Loose Lug Nuggets', meal: 'Lug Nut Chili Mac' }, elm: { snack: 'Elm Bark Jerky', meal: 'Courthouse Square Pizza' },
   rat: { snack: 'Rat Tail Fries', meal: 'Muddy Catfish Platter' }, moose: { snack: 'Moose Juice Float', meal: 'Moose Juice Chili' },
+  wind: { snack: 'Second Wind Sunflower Seeds', meal: 'Hot Beef Sandwich with Gravy' },
   frank: { snack: 'Full Tank Franks', meal: 'Frank\'s Pork Chop Plate' },
   resteast: { snack: 'Machine Row B Peanuts' }, restwest: { snack: 'Machine Row D Pretzels' }, // vending machines only
 };

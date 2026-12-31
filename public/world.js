@@ -51,7 +51,7 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
   const parts = []; for (const e of EDGES) { let l = null; if (!(e.a.x < EDGE) || e.kind === 'interstate' || e.kind === 'ramp') { parts.push([e, e.pts]); continue; } for (const p of e.pts) { if (level(p.x, p.z) > 0.999) { if (!l) parts.push([e, l = []]); l.push(p); } else l = null; } } // out in the hills a road is drawn with its bank, in prairie.js
   for (const [e, own] of parts) {
     const big = e.kind === 'interstate', pts = big ? e.pts.filter(p => p.x > EDGE - 5) : e.kind === 'ramp' ? e.pts.filter(p => Math.abs(from80(p.x, p.z)) > median(p.x) + 16) : own; if (e.kind === 'ramp') apron(e); if (pts.length < 2) continue; // west of there I-80 is drawn in prairie.js
-    const west = !big && e.a.x < EDGE, high = own.some(p => bridge(p.x, p.z) > 0) && ['Main St', 'IL 40', 'IL 78'].includes(e.name), lift = high || (west && hill), L = high ? solid : west ? road2 : road, M = high ? solid : west ? lines2 : lines, lit = high ? 0.05 : 0;
+    const west = !big && e.a.x < EDGE, high = own.some(p => bridge(p.x, p.z) > 0) && ['Main St', 'IL 40', 'IL 78', 'S State St'].includes(e.name), lift = high || (west && hill), L = high ? solid : west ? road2 : road, M = high ? solid : west ? lines2 : lines, lit = high ? 0.05 : 0;
     strip(L, high ? [...pts].reverse() : pts, high ? e.half : -e.half, high ? -e.half : e.half, 0.09, ['street', 'lane', 'local'].includes(e.kind) ? 0x62676a : gray, lift);
     const gap = n => n.edges.length > 1 && !n.edges.some(q => q.kind === 'interstate') ? wide(n) + 5 : 0, ga = gap(e.a), gb = e.len - gap(e.b), mid = pts.filter(p => p.s >= ga && p.s <= gb), rev = high ? [...mid].reverse() : mid, flip = high ? -1 : 1; if (mid.length < 2) continue;
     const mark = (a, b, c) => strip(M, rev, a * flip, b * flip, 0.13 + lit, c, lift);
@@ -64,7 +64,7 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
   for (const n of C.BULBS) at(road, n).oval(0, 0, 38, 38, 0x62676a, 0.09);
   for (const s of C.STOPS) { const f = at(solid, s); for (let i = -Math.ceil(s.half / 2); i <= s.half / 2; i++) f.box(i * 2, 0.7, 0, 2, 0.9, 0.3, i % 2 ? 0xf0651f : 0xf4f4ee); for (const x of [-s.half, 0, s.half]) f.box(x, 0, 0, 0.2, 1.7, 0.6, 0x444444); }
 
-  /* Main Street over I-80, IL 40 at Exit 45 and IL 78 at Exit 33. B: how far from the middle the bank begins, G: the ground */
+  /* Main Street over I-80, IL 40 at Exit 45, IL 78 at Exit 33 and State St at Exit 27. I-80's own bridge is in prairie.js. B: how far from the middle the bank begins, G: the ground */
   for (const O of BRIDGES) { const B = O.bank, h = Math.atan2(O.ux, O.uz), G = hill(O.x, O.z + (B > 14 ? 40 : 0));
     // The end of each bank that faces I-80 is closed by a concrete wall of its own shape. It was open until version 47: you looked into hollows beside the bridge (the owner's screenshot)
     { const y = bridge(O.x + O.ux * B, O.z + O.uz * B), w = 8.4 + y * 1.3; for (const k of [1, -1]) for (const g of [1, -1]) for (const [s, c] of [[B - 0.05, 0xb9b8b0], [B + 0.6, 0xa9a89f]]) { const q = (o, up) => [O.x + O.ux * k * s + O.uz * o * g, G + up, O.z + O.uz * k * s - O.ux * o * g], a = q(7.9, -1.5), b = q(w + 2, -1.5), d = q(w + 2, 0.02), e = q(8.4, y + 0.45), f = q(7.9, y + 0.45); for (const t of [[a, b, d], [a, d, e], [a, e, f]]) { solid.tri(...t, c); solid.tri(t[0], t[2], t[1], c); } }
