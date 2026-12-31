@@ -1,13 +1,15 @@
 // What stands on the land west of Princeton: trees, farms, rows of trees between fields, and what is solid there. No graphics: prairie.js draws it. The same on every phone.
 // It is worked out one map square at a time, when somebody first comes near. Every square has its own chain of random numbers, so changing one never moves anything in another, or in Princeton.
-import { EDGE, FLAT, LEVEL, SIDE, beside, hill, offset, wideAt } from './land.js';
-import { EXIT45, STREAMS } from './west.js';
+import { EDGE, END, FLAT, LEVEL, SIDE, bedGap, beside, hill, level, offset, wideAt } from './land.js';
+import { EXIT33, EXIT45, STREAMS as RUNS } from './west.js';
+import { COAL } from './towns.js';
+export const STREAMS = [...RUNS, COAL];
 export const CELL = 260, FIELD = [260, 173.34]; // how big a field is, east to west and north to south: the land there is laid out square to the compass
 const gapTo = (L, x, z) => { let d = 1e9; for (let i = 1; i < L.length; i++) { const [ax, az] = L[i - 1], [bx, bz] = L[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return d; };
 export const stream = (x, z) => Math.min(...STREAMS.map(s => gapTo(s, x, z)));
 export const dice = (a, b, c = 0) => { let h = Math.imul(a ^ 0x5bd1e995, 0x9e3779b1) ^ Math.imul(b ^ 0x2545f491, 0x85ebca6b) ^ Math.imul(c + 1, 0xc2b2ae35); h ^= h >>> 13; h = Math.imul(h, 0x9e3779b1); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-// Clear of I-80 and its ramps, the leveled ground around them, and IL 40
-const open = (x, z, r) => { const o = Math.abs(offset(x, z)); return x < EDGE - r && o > Math.max(FLAT + 24, wideAt(x) > 1 ? wideAt(x) + 14 : 0) + r && Math.abs(x - EXIT45.x) > 22 + r; };
+// Clear of I-80 and its ramps, the leveled ground around them, the towns, and the other roads, the railroad and the canal
+const open = (x, z, r) => { const o = Math.abs(offset(x, z)); return x < EDGE - r && o > Math.max(FLAT + 24, wideAt(x) > 1 ? wideAt(x) + 14 : 0) + r && bedGap(x, z) > 9 + r && level(x, z) < 0.6; };
 let rail = []; export const track = l => { rail = l.map(p => [p.x, p.z]); }; // the railroad, handed over by scenery.js
 const cells = new Map();
 export function cell(i, j) {
@@ -36,11 +38,11 @@ export function treesNear(x, z, r) { const out = []; if (x - r < EDGE) around(x,
 export const farmsNear = (x, z, r) => { const out = []; if (x - r < EDGE) around(x, z, r, c => { for (const t of c.farms) if (Math.hypot(t.x - x, t.z - z) < r) out.push(t); }); return out; };
 /* guard rails, where I-80 stands on a high bank */
 export const RAILING = FLAT - 0.6;
-export const railed = (x, side) => { if (x > EDGE - 30 || LEVEL.some(q => Math.abs(x - q.x) < q.ramps)) return false; const a = beside(x, side * FLAT), b = beside(x, side * (SIDE - 6)); return hill(a.x, a.z, false) - hill(b.x, b.z, false) > 3.2; };
+export const railed = (x, side) => { if (x > EDGE - 30 || LEVEL.some(q => x > q.x + q.lanes[0] && x < q.x + q.lanes[1])) return false; const a = beside(x, side * FLAT), b = beside(x, side * (SIDE - 6)); return hill(a.x, a.z, false) - hill(b.x, b.z, false) > 3.2; };
 // What is solid here: a farm, a tree or a guard rail. Null for nothing
 export function solid(x, z) {
   if (x >= EDGE) return null; let hit = null; around(x, z, 12, c => { for (const b of c.boxes) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.w && Math.abs(dx * b.s + dz * b.c) < b.d) hit = 'building'; } if (!hit) for (const t of c.trees) if (Math.abs(t.x - x) < 0.8 && Math.abs(t.z - z) < 0.8) hit = 'tree'; }); if (hit) return hit;
   const o = offset(x, z); return Math.abs(Math.abs(o) - RAILING) < 0.45 && railed(x, Math.sign(o)) ? 'rail' : null;
 }
-// How far a truck may go: the fields beside I-80, and more room at Exit 45.
-export const past = (x, z) => x < -7745 || Math.abs(offset(x, z)) > (Math.abs(x - EXIT45.x) < 330 ? 350 : 215);
+// How far a truck may go: the fields beside I-80, more room at an exit, the towns, and the fields beside the other roads.
+export const past = (x, z) => x < END + 3 || !(Math.abs(offset(x, z)) < ([EXIT45, EXIT33].some(q => Math.abs(x - q.x) < 400) ? 350 : 215) || level(x, z) > 0.3 || bedGap(x, z) < 80);

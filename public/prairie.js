@@ -1,32 +1,46 @@
 // Draws the land west of Princeton: hills with fields, I-80 with its shoulders, ditches and the grass in the middle, trees and farms. The height of the ground is in land.js, what stands on it in plains.js.
 // Everything here is worked out for one map square at a time, only when pieces.js builds that square. So a longer road costs nothing at the start.
-import { EDGE, END, FLAT, beside, hill, line, median, offset, wideAt } from './land.js';
-import { EXIT45, REST, STREAMS } from './west.js';
-import { CELL, FIELD, RAILING, cell, dice, railed, stream } from './plains.js';
+import { BEDS, EDGE, END, FLAT, bedGap, beside, hill, level, line, median, offset, wideAt } from './land.js';
+import { EXIT33, EXIT45, REST } from './west.js';
+import { CELL, FIELD, RAILING, STREAMS, cell, dice, railed, stream } from './plains.js';
 import { OVERPASS } from './roads.js';
+import { townAt } from './towns.js';
 import { SIZE, Spot } from './shapes.js';
 
 const CROPS = [0xd9bf62, 0xc4a94f, 0xa9b95c, 0x8fae58, 0xd2b75a, 0xb7a865, 0x7fa04e], GRASS = 0x8db05a, ROAD = 0x565b5f, WHITE = 0xf4f4ee, YELLOW = 0xf2c230, PAVED = 0x74797b;
 const shade = (hex, k) => [16, 8, 0].reduce((s, b) => s | Math.min(255, Math.round((hex >> b & 255) * k)) << b, 0), TONES = new Map(), tone = (hex, n) => { let l = TONES.get(hex); if (!l) TONES.set(hex, l = [0.97, 0.99, 1.008, 1.025].map(k => shade(hex, k))); return l[n]; };
 // Is there an exit lane beside I-80 here? The same on both sides, see ramps in roads.js. The painted edge is a broken line there.
-export const lane80 = x => [[OVERPASS.x, 215, 400], [EXIT45.x, 215, 392], [REST, 155, 296]].some(([c, a, b]) => Math.abs(x - c) > a && Math.abs(x - c) < b);
+export const lane80 = x => [[OVERPASS.x, 215, 400], [EXIT33.x, 215, 392], [REST, 155, 296]].some(([c, a, b]) => Math.abs(x - c) > a && Math.abs(x - c) < b) || [[-707, -520], [-205, -58]].some(([a, b]) => x - EXIT45.x > a && x - EXIT45.x < b);
+const SOUTH = [[EDGE, -430], [-6900, -200], [-8000, 330], [-8900, 330], [-11300, -640], [END, -640]], south = x => { for (let i = 1; i < SOUTH.length; i++) { const [a, z] = SOUTH[i - 1], [b, y] = SOUTH[i]; if (x >= b) return z + (y - z) * Math.min(1, Math.max(0, (a - x) / (a - b))); } return -640; }; // how far south there is something to drive to
 const FINE = SIZE / 13, SLAB = SIZE / 40; // meters between two points of the land, and between two of I-80
 
 export class Prairie {
   // land: Pieces. solid: the layer for all of it. farm and plant: how world.js draws those
   constructor(land, solid, farm, plant) { this.land = land; this.solid = solid; this.farm = farm; this.plant = plant; }
   note() { // one small note for each part of each square. The order in time matters little, because all of it has depth
-    for (let i = Math.floor((END - 860) / SIZE); (i + 1) * SIZE <= EDGE + 1; i++) { const z = line(Math.max(END, Math.min(EDGE, (i + 0.5) * SIZE))); for (let j = Math.floor((z - 980) / SIZE); j <= Math.floor((z + 980) / SIZE); j++) for (const part of ['ground', 'road', 'things']) this.land.note(this.solid, this, 'draw', [part, i, j], [`${i},${j}`]); }
+    for (let i = Math.floor((END - 860) / SIZE); (i + 1) * SIZE <= EDGE + 1; i++) { const z = line(Math.max(END, Math.min(EDGE, (i + 0.5) * SIZE))); for (let j = Math.floor((z - 980) / SIZE); j <= Math.floor(Math.max(z + 980, south((i + 0.5) * SIZE) + 780) / SIZE); j++) for (const part of ['ground', 'road', 'beds', 'things']) this.land.note(this.solid, this, 'draw', [part, i, j], [`${i},${j}`]); }
   }
   // A triangle belongs to the square of its first corner, so each square draws a little past its edges and keeps only its own.
   draw(part, i, j) { const L = this.solid.real, lit = L.lit, was = [L.only, lit.only]; L.only = lit.only = `${i},${j}`; this[part](L, i, j); [L.only, lit.only] = was; }
   // Under I-80 the land is pushed down, out of sight below the road that is drawn there
-  low(x, z) { const o = Math.abs(offset(x, z)); return hill(x, z) - (x > END - 6 && o < 41 ? 2.6 * (1 - Math.max(0, Math.min(1, (o - 27) / 14))) : 0); }
+  low(x, z) { const o = Math.abs(line(x) - z) < 160 ? Math.abs(offset(x, z)) : 999; let down = x > END - 6 && o < 41 ? 2.6 * (1 - Math.max(0, Math.min(1, (o - 27) / 14))) : 0; const g = bedGap(x, z); if (g < 28) down = Math.max(down, 2.6 * (1 - Math.max(0, (g - 13) / 15)) * Math.min(1, (1 - level(x, z)) * 6) * Math.min(1, Math.max(0, (o - 47) / 30))); return hill(x, z) - down; }
+  // The other roads, the canal and the bare part of the railroad: like I-80, each is one strip of touching colors with a grass bank on both sides. In the towns and at the exits the ground is level, and world.js paints them on it
+  beds(L, i, j) {
+    if (!this.where) { this.where = new Map(); BEDS.forEach((b, n) => b.pts.forEach((p, k) => { if (k) for (const a of [-60, 60]) for (const c of [-60, 60]) { const s = Math.floor((p.x + a) / SIZE) + ',' + Math.floor((p.z + c) / SIZE); let m = this.where.get(s); if (!m) this.where.set(s, m = new Map()); (m.get(n) || m.set(n, new Set()).get(n)).add(k); } })); } // which parts of which bed are near a square
+    for (const [n, list] of this.where.get(`${i},${j}`) || []) {
+      const b = BEDS[n], h = b.half, p = b.pts, water = b.kind === 'canal', rows = new Map(), high = (m, i, w, side) => { const key = i * 1000 + w * 10 + side; let q = rows.get(key); if (!q) { const x = m.x + m.u * w * side, z = m.z + m.v * w * side; rows.set(key, q = [x, hill(x, z), z]); } return q; }; for (const k of list) { const q = p[k - 1], r = p[k]; if (level(q.x, q.z) > 0.999 && level(r.x, r.z) > 0.999) continue; if (water && Math.min(Math.abs(offset(q.x, q.z)), Math.abs(offset(r.x, r.z))) < 58) continue;
+        if (b.rides) continue; // beside US 6 it lies on the bank of the road
+        const dash = k % 2, edge = [[h + 1.6, PAVED, 0.06]], cut = (b.kind === 'road' ? [[dash ? 0.14 : 0, YELLOW, 0.09], [h - 0.72, ROAD, 0.09], [h - 0.5, WHITE, 0.09], [h, ROAD, 0.09], ...edge] : water ? [[8, 0x5f9fae, -0.7], [11, 0x8f9a72, 0.35], [13, 0xb9ad8c, 0.4]] : [[4.4, 0x8d877c, 0.24], [6, 0x8d877c, 0.1]]).concat([[h + 8, GRASS, 0.05], [h + 15, GRASS, 0.05], [h + 23, GRASS, 0.05], [h + 30, GRASS, -0.5]]);
+        for (const side of [1, -1]) { let o1 = 0, up1 = cut[0][2]; for (const [o, color, up] of cut) { if (o <= o1) { up1 = up; continue; } const at = (m, i, w, y) => { const p = high(m, i, w < h ? 0 : w, side); return w < h ? [m.x + m.u * w * side, p[1] + y, m.z + m.v * w * side] : [p[0], p[1] + y, p[2]]; }, a = at(q, k - 1, o1, up1), c = at(q, k - 1, o, up), d = at(r, k, o, up), e = at(r, k, o1, up1), t = color === GRASS ? tone(GRASS, 1 + (dice(k, o | 0, side + 5) * 3 | 0)) : color; side > 0 ? L.quad(a, c, d, e, t) : L.quad(c, a, e, d, t); o1 = o; up1 = up; } }
+      }
+      if (water) for (const k of list) { const q = p[k - 1], r = p[k], a = Math.abs(offset(q.x, q.z)), c = Math.abs(offset(r.x, r.z)); if ((a < 58) === (c < 58) || a > 200) continue; const m = a > c ? q : r, f = new Spot(L, { x: m.x, z: m.z, h: Math.atan2(r.x - q.x, r.z - q.z), y: hill(m.x, m.z) }); f.box(0, -2, a > c ? 1.2 : -1.2, 24, 4, 1, 0xb9b8b0); f.box(0, -1, a > c ? 0.65 : -0.65, 15, 1.9, 0.2, 0x2f3a38); } // the concrete tunnel under I-80
+    }
+  }
   ground(L, i, j) {
     const n = 13, P = []; for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) { const x = i * SIZE + a * FINE, z = j * SIZE + b * FINE; P.push([x, this.low(x, z), z]); }
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
       const p = P[a * (n + 1) + b], q = P[(a + 1) * (n + 1) + b], r = P[(a + 1) * (n + 1) + b + 1], s = P[a * (n + 1) + b + 1], x = p[0] + FINE / 2, z = p[2] + FINE / 2, o = Math.abs(offset(x, z)), fi = Math.floor(x / FIELD[0]), fj = Math.floor(z / FIELD[1]);
-      const near = o < 56 || Math.min(190, wideAt(x)) > o - 16, wet = stream(x, z) < 26, edge = (z - fj * FIELD[1] < 9 || x - fi * FIELD[0] < 9) && dice(fi, fj, 5) < 0.6, c = near || edge ? GRASS : wet ? 0x7ba052 : CROPS[Math.floor(dice(fi, fj, 3) * 7)], row = near || wet || edge ? Math.floor(dice(a + i * 13, b + j * 13, 9) * 4) : (dice(fi, fj, 4) < 0.5 ? a : b) % 2 ? 1 : 2;
+      const near = o < 56 || Math.min(Math.abs(x - EXIT45.x + 180) < 230 ? 235 : 190, wideAt(x)) > o - 16 || bedGap(x, z) < 24 || townAt(x, z), wet = stream(x, z) < 26, edge = (z - fj * FIELD[1] < 9 || x - fi * FIELD[0] < 9) && dice(fi, fj, 5) < 0.6, c = near || edge ? GRASS : wet ? 0x7ba052 : CROPS[Math.floor(dice(fi, fj, 3) * 7)], row = near || wet || edge ? Math.floor(dice(a + i * 13, b + j * 13, 9) * 4) : (dice(fi, fj, 4) < 0.5 ? a : b) % 2 ? 1 : 2;
       L.quad(p, s, r, q, tone(c, row)); // p first: it is always inside this square. Starting at s left out the last row of every square (fixed in version 46)
     }
   }
@@ -43,7 +57,7 @@ export class Prairie {
   things(L, i, j) {
     for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const c = cell(a, b), far = (p, r) => p.x < i * CELL - r || p.x > (i + 1) * CELL + r || p.z < j * CELL - r || p.z > (j + 1) * CELL + r; for (const k of c.trees) if (!far(k, 7)) this.plant(new Spot(L, { ...k, h: k.tint * 6, y: hill(k.x, k.z) - 0.25 }), k); for (const q of c.farms) if (!far(q, 34)) this.farm(new Spot(L, { ...q, y: hill(q.x, q.z) }), q); }
     // the streams: a strip of water in the lowest ground, and a concrete tunnel where I-80 crosses
-    for (const S of STREAMS) for (let s = 1; s < S.length; s++) { const [ax, az] = S[s - 1], [bx, bz] = S[s], n = 5; for (let k = 0; k < n; k++) { const at = t => { const x = ax + (bx - ax) * t, z = az + (bz - az) * t, l = Math.hypot(bx - ax, bz - az), u = (bz - az) / l, v = -(bx - ax) / l; return [1, -1].map(o => { const X = x + u * o * 4.2, Z = z + v * o * 4.2; return [X, this.flat(x, z) + 0.22, Z]; }); }, p = at(k / n), q = at((k + 1) / n); if (Math.abs(offset(p[0][0], p[0][2])) < 50 || p[0][0] > EDGE - 60) continue; L.quad(p[1], p[0], q[0], q[1], 0x5f9fae); L.quad(q[1], q[0], p[0], p[1], 0x5f9fae); } }
+    for (const S of STREAMS) for (let s = 1; s < S.length; s++) { const [ax, az] = S[s - 1], [bx, bz] = S[s], n = 5; for (let k = 0; k < n; k++) { const at = t => { const x = ax + (bx - ax) * t, z = az + (bz - az) * t, l = Math.hypot(bx - ax, bz - az), u = (bz - az) / l, v = -(bx - ax) / l; return [1, -1].map(o => { const X = x + u * o * 4.2, Z = z + v * o * 4.2; return [X, this.flat(x, z) + 0.22, Z]; }); }, p = at(k / n), q = at((k + 1) / n); if (Math.abs(offset(p[0][0], p[0][2])) < 50 || bedGap(p[0][0], p[0][2]) < 34 || bedGap(q[0][0], q[0][2]) < 34 || p[0][0] > EDGE - 60) continue; L.quad(p[1], p[0], q[0], q[1], 0x5f9fae); L.quad(q[1], q[0], p[0], p[1], 0x5f9fae); } }
   }
   // The land as it is drawn, straight between its points. Something thin lying on it needs this
   flat(x, z) { const a = Math.floor(x / FINE), b = Math.floor(z / FINE), u = x / FINE - a, v = z / FINE - b, h = (i, j) => this.low((a + i) * FINE, (b + j) * FINE); return Math.max(h(0, 0) * (1 - u) * (1 - v) + h(1, 0) * u * (1 - v) + h(0, 1) * (1 - u) * v + h(1, 1) * u * v, hill(x, z) - 0.1); }

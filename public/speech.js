@@ -5,8 +5,8 @@ export const RATE = 0.8, PITCH = 1, LANG = 'en-US'; // picked by the owner on hi
 export const ODDS = 0.25; // how often a trucker line follows. Never on the call right before a turn
 export const ASK = { id: 'spoken', name: 'Spoken directions', ask: 'Want spoken directions?', on: 'A voice calls out your turns, with some trucker talk mixed in. Music from another app gets quieter while it talks.', off: 'You get the green sign and the map, like before.', no: 'No, just the sign' };
 export const HELLO = 'Directions are on. Keep the shiny side up, driver.';
-const SAY = { Ave: 'Avenue', St: 'Street', Dr: 'Drive', Ln: 'Lane', Rd: 'Road', Blvd: 'Boulevard', Pl: 'Place', E: 'East', US: 'U S', IL: 'Illinois' };
-export const words = name => name.replace(/^I-(\d)/, 'I $1').replace(/\b(Ave|St|Dr|Ln|Rd|Blvd|Pl|E|US|IL)\b/g, q => SAY[q]);
+const SAY = { Ave: 'Avenue', St: 'Street', Dr: 'Drive', Ln: 'Lane', Rd: 'Road', Blvd: 'Boulevard', Pl: 'Place', E: 'East', S: 'South', US: 'U S', IL: 'Illinois' };
+export const words = name => name.replace(/^I-(\d)/, 'I $1').replace(/\b(Ave|St|Dr|Ln|Rd|Blvd|Pl|E|S|US|IL)\b/g, q => SAY[q]);
 export function far(m) { // the same distance the sign shows, the way people say it
   const ft = m * 4 * 3.28, mi = m * 4 / 1609; if (ft < 975) return `${Math.max(1, Math.round(ft / 100)) * 100} feet`;
   if (mi < 0.38) return 'a quarter mile'; if (mi < 0.63) return 'half a mile'; if (mi < 0.88) return 'three quarters of a mile'; if (mi < 1.25) return 'one mile';

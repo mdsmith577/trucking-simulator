@@ -71,7 +71,7 @@ export function ending(j) {
   return j.kind === 'drop' || j.kind === 'empty' ? 'Back into the bay, then unhitch.' : 'Back into the bay. Keep the trailer.';
 }
 // Meters still to drive by road, corn by way of the elevator.
-export function toGo(j, t) { const s = goalOf(j); return (S.inYard(t.x, t.z) === s ? 0 : S.route(t, s).left) + (j.kind === 'corn' && !j.full ? S.roadBetween(siteOf('farm'), siteOf('plant')) : 0); }
+export function toGo(j, t) { const s = goalOf(j); return (S.inYard(t.x, t.z) === s ? 0 : S.route(t, s).left) + (j.kind === 'corn' && !j.full ? S.roadBetween(siteOf('farm'), siteOf(j.to)) : 0); }
 // Everything on the card, as words. left: meters to go. split: a teammate hauled part of the way and shares the pay.
 export function card(j, left, split = false) {
   const used = Math.round(j.used || 0), health = j.health ?? 100, p = payFor(j, health, { side: 9, angle: 90 }, used, Math.round(j.rough || 0)), waits = j.kind === 'corn' && !j.full, from = siteOf(j.from), to = siteOf(j.to);

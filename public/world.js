@@ -1,12 +1,14 @@
 // Draws the roads and everything beside them. Nothing is built here right away: every shape is noted down, and pieces.js builds the map squares near the truck.
 import * as T from './three.module.min.js';
 import { BRIDGES, EDGES, NODES, OVERPASS, TOWN, bridge, deck, from80, hill, median, on80 } from './roads.js';
-import { EDGE } from './land.js';
+import { BEDS, EDGE, level } from './land.js';
+import { hamlets } from './hamlet.js';
 import { Prairie, lane80, restArea } from './prairie.js';
 import { LIGHTS, LINE, POLES } from './traffic.js';
 import { Pieces } from './pieces.js';
 export { Layer, Spot } from './shapes.js';
 import { PAVED } from './wet.js';
+import { CROSSINGS, WATERS } from './towns.js';
 import { CURB, street } from './street.js';
 import { SIGNS } from './signs.js';
 import { BASINS, BED, COURT, DRIVES, HOMES, POOLS, TURN } from './ridge.js';
@@ -19,7 +21,7 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
   // West of EDGE the ground has hills, so what lies flat on it needs depth to be hidden behind them. These lie a hair closer to you than the land, and are still painted one over the other
   const over = n => ({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 * n }), pads2 = land.layer(0.1, false, [0.9, 0.5], over(1)), road2 = land.layer(0.2, false, [0.2, 1], over(2)), lines2 = land.layer(0.3, false, [0, 0.4], over(3));
   solid.real.lit = windows.real;
-  const at = (L, f) => land.at(L, f.x < EDGE ? { ...f, y: (f.y || 0) + hill(f.x, f.z) } : f), P = C.PLACES;
+  const at = (L, f) => land.at(L, f.x < EDGE ? { ...f, y: (f.y || 0) + hill(f.x, f.z) } : f), P = C.PLACES, [padsAt, roadAt, linesAt] = [[pads, pads2], [road, road2], [lines, lines2]].map(([a, b]) => q => at(q.x < EDGE ? b : a, q)); // the flat layers that fit the ground at q
 
   /* prairie: a patchwork of fields with a green town in the middle */
   { let r = 11; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647), crops = [0xd9bf62, 0xc4a94f, 0xa9b95c, 0x8fae58, 0xd2b75a, 0xb7a865, 0x7fa04e];
@@ -35,6 +37,10 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
   { const fine = []; for (let i = 1; i < C.RAIL.length; i++) { const a = C.RAIL[i - 1], b = C.RAIL[i], n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 20); for (let k = 0; k < n; k++) fine.push({ x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n }); } fine.push(C.RAIL.at(-1)); const all = fine.splice(0), up = all.filter(p => p.x < EDGE + 20); fine.push(...all.filter(p => p.x > EDGE - 20)); strip(pads, fine, -5.5, 5.5, 0.06, 0x8d877c); for (const o of [-2.6, 2.6]) { strip(lines, fine, o - 0.85, o - 0.65, 0.16, 0x5a4038); strip(lines, fine, o + 0.65, o + 0.85, 0.16, 0x5a4038); }
     strip(solid, up, 5.5, -5.5, 0.35, 0x8d877c, hill); for (const o of [-2.6, 2.6]) for (const k of [-0.75, 0.75]) strip(solid, up, o + k + 0.1, o + k - 0.1, 0.5, 0x5a4038, hill); }
 
+  // The railroad and the canal west of there. On level ground they are painted on it, and prairie.js gives them a bank everywhere else
+  { const runs = (b, f, more) => { let l = []; const end = () => { if (l.length > 1) f(l); l = []; }; b.pts.forEach((p, i) => { const on = level(p.x, p.z) > 0.999 === more; if (on) { if (!l.length && i) l.push(b.pts[i - 1]); l.push(p); } else { if (l.length && more) l.push(p); end(); } }); end(); };
+    for (const b of BEDS) if (b.kind === 'canal') runs(b, l => { strip(pads2, l, -12, -8, 0.05, 0x9aa378, hill); strip(pads2, l, 8, 12, 0.05, 0x9aa378, hill); strip(pads2, l, -8, 8, 0.05, 0x5f9fae, hill); }, true); else if (b.kind === 'rail') { runs(b, l => strip(pads2, l, -5.5, 5.5, 0.06, 0x8d877c, hill), true); runs(b, l => strip(solid, l, 5.5, -5.5, 0.3, 0x8d877c, hill), false); for (const o of [-2.6, 2.6]) for (const k of [-0.75, 0.75]) { runs(b, l => strip(lines2, l, o + k - 0.1, o + k + 0.1, 0.16, 0x5a4038, hill), true); runs(b, l => strip(solid, l, o + k + 0.1, o + k - 0.1, 0.45, 0x5a4038, hill), false); } } }
+
   /* roads */
   const gray = 0x565b5f, wide = n => Math.max(...n.edges.map(e => e.half));
   // An exit lane beside I-80, and the wedge at both ends of it: only what sticks out past the white line, so the lines of I-80 stay in sight
@@ -42,9 +48,10 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
     const L = e.a.x < EDGE ? road2 : road, M = L === road ? lines : lines2; let was = null, last = 99; e.pts.forEach((p, i) => { const c = from80(p.x, p.z), m = median(p.x), k = Math.sign(c), near = Math.abs(c) < m + 17.5 && i && i < e.pts.length - 1; if (!near) { was = null; return; }
       const n = e.pts[Math.min(i + 1, e.pts.length - 2)], q = e.pts[Math.max(i - 1, 1)], l = Math.hypot(n.x - q.x, n.z - q.z) || 1, u = [(n.z - q.z) / l, -(n.x - q.x) / l], out = Math.sign(from80(p.x + u[0] * 5, p.z + u[1] * 5) - c) === k ? 1 : -1, side = (o, y) => { const [x, z] = Math.abs(c) > m + 9 ? [p.x + u[0] * out * o, p.z + u[1] * out * o] : on80(p.x, k * Math.max(m + 10.7, Math.abs(c) + o)); return [x, hill(x, z) + y, z]; }, a = on80(p.x, k * (m + 10.6)), now = [[a[0], hill(...a) + 0.09, a[1]], side(5.5, 0.09), side(4.78, 0.13), side(5, 0.13)]; if (was) { L.quad(was[0], was[1], now[1], now[0], gray); if (Math.abs(c) > m + 9 && Math.min(last, Math.abs(c)) < m + 16.01) M.quad(was[2], was[3], now[3], now[2], 0xf4f4ee); } was = now; last = Math.abs(c); }); // up to the first point of the ramp itself, so the white line has no gap
   }
-  for (const e of EDGES) {
-    const big = e.kind === 'interstate', pts = big ? e.pts.filter(p => p.x > EDGE - 5) : e.kind === 'ramp' ? e.pts.filter(p => Math.abs(from80(p.x, p.z)) > median(p.x) + 16) : e.pts; if (e.kind === 'ramp') apron(e); if (pts.length < 2) continue; // west of there I-80 is drawn in prairie.js
-    const west = !big && e.a.x < EDGE, high = e.pts.some(p => bridge(p.x, p.z) > 0) && ['Main St', 'IL 40'].includes(e.name), lift = high || (west && hill), L = high ? solid : west ? road2 : road, M = high ? solid : west ? lines2 : lines, lit = high ? 0.05 : 0;
+  const parts = []; for (const e of EDGES) { let l = null; if (!(e.a.x < EDGE) || e.kind === 'interstate' || e.kind === 'ramp') { parts.push([e, e.pts]); continue; } for (const p of e.pts) { if (level(p.x, p.z) > 0.999) { if (!l) parts.push([e, l = []]); l.push(p); } else l = null; } } // out in the hills a road is drawn with its bank, in prairie.js
+  for (const [e, own] of parts) {
+    const big = e.kind === 'interstate', pts = big ? e.pts.filter(p => p.x > EDGE - 5) : e.kind === 'ramp' ? e.pts.filter(p => Math.abs(from80(p.x, p.z)) > median(p.x) + 16) : own; if (e.kind === 'ramp') apron(e); if (pts.length < 2) continue; // west of there I-80 is drawn in prairie.js
+    const west = !big && e.a.x < EDGE, high = own.some(p => bridge(p.x, p.z) > 0) && ['Main St', 'IL 40', 'IL 78'].includes(e.name), lift = high || (west && hill), L = high ? solid : west ? road2 : road, M = high ? solid : west ? lines2 : lines, lit = high ? 0.05 : 0;
     strip(L, high ? [...pts].reverse() : pts, high ? e.half : -e.half, high ? -e.half : e.half, 0.09, ['street', 'lane', 'local'].includes(e.kind) ? 0x62676a : gray, lift);
     const gap = n => n.edges.length > 1 && !n.edges.some(q => q.kind === 'interstate') ? wide(n) + 5 : 0, ga = gap(e.a), gb = e.len - gap(e.b), mid = pts.filter(p => p.s >= ga && p.s <= gb), rev = high ? [...mid].reverse() : mid, flip = high ? -1 : 1; if (mid.length < 2) continue;
     const mark = (a, b, c) => strip(M, rev, a * flip, b * flip, 0.13 + lit, c, lift);
@@ -57,19 +64,24 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
   for (const n of C.BULBS) at(road, n).oval(0, 0, 38, 38, 0x62676a, 0.09);
   for (const s of C.STOPS) { const f = at(solid, s); for (let i = -Math.ceil(s.half / 2); i <= s.half / 2; i++) f.box(i * 2, 0.7, 0, 2, 0.9, 0.3, i % 2 ? 0xf0651f : 0xf4f4ee); for (const x of [-s.half, 0, s.half]) f.box(x, 0, 0, 0.2, 1.7, 0.6, 0x444444); }
 
-  /* Main Street over I-80, and IL 40 at Exit 45. B: how far from the middle the bank begins, G: the ground */
-  for (const [O, B] of [[OVERPASS, 14], [BRIDGES[1], 21]]) { const h = Math.atan2(O.ux, O.uz), G = hill(O.x, O.z + (B > 14 ? 40 : 0));
+  /* Main Street over I-80, IL 40 at Exit 45 and IL 78 at Exit 33. B: how far from the middle the bank begins, G: the ground */
+  for (const O of BRIDGES) { const B = O.bank, h = Math.atan2(O.ux, O.uz), G = hill(O.x, O.z + (B > 14 ? 40 : 0));
+    // The end of each bank that faces I-80 is closed by a concrete wall of its own shape. It was open until version 47: you looked into hollows beside the bridge (the owner's screenshot)
+    { const y = bridge(O.x + O.ux * B, O.z + O.uz * B), w = 8.4 + y * 1.3; for (const k of [1, -1]) for (const g of [1, -1]) for (const [s, c] of [[B - 0.05, 0xb9b8b0], [B + 0.6, 0xa9a89f]]) { const q = (o, up) => [O.x + O.ux * k * s + O.uz * o * g, G + up, O.z + O.uz * k * s - O.ux * o * g], a = q(7.9, -1.5), b = q(w + 2, -1.5), d = q(w + 2, 0.02), e = q(8.4, y + 0.45), f = q(7.9, y + 0.45); for (const t of [[a, b, d], [a, d, e], [a, e, f]]) { solid.tri(...t, c); solid.tri(t[0], t[2], t[1], c); } }
+      // the top of that wall, and the underside of the bridge: boxes have none, so you looked up into the bank
+      const put = (s, o, up) => [O.x + O.ux * s + O.uz * o, G + up, O.z + O.uz * s - O.ux * o], both = (a, b, c, d, col) => { solid.quad(a, b, c, d, col); solid.quad(d, c, b, a, col); }; for (const k of [1, -1]) for (const g of [1, -1]) { const s1 = k * (B - 0.05), s2 = k * (B + 0.6), l = [[7.9, y + 0.45], [8.4, y + 0.45], [w + 2, 0.02]]; for (let i = 0; i < 2; i++) both(put(s1, l[i][0] * g, l[i][1]), put(s2, l[i][0] * g, l[i][1]), put(s2, l[i + 1][0] * g, l[i + 1][1]), put(s1, l[i + 1][0] * g, l[i + 1][1]), 0xc4c3bb); }
+      both(put(-B, -8.5, O.top - 1.1), put(B, -8.5, O.top - 1.1), put(B, 8.5, O.top - 1.1), put(-B, 8.5, O.top - 1.1), 0xd9dcf4); }
     for (const k of [1, -1]) for (let s = B; s < O.end; s += 7) { const s2 = Math.min(s + 7, O.end), c = q => ({ x: O.x + O.ux * k * q, z: O.z + O.uz * k * q }), a = c(s), b = c(s2), ya = G + bridge(a.x, a.z), yb = G + bridge(b.x, b.z), nx = O.uz * k, nz = -O.ux * k, pt = (q, o, y) => [q.x + nx * o, y, q.z + nz * o];
       for (const g of [1, -1]) { const A = pt(a, g * 8.4, ya + 0.02), B = pt(b, g * 8.4, yb + 0.02), D = pt(a, g * (8.4 + (ya - G) * 1.3), G), F = pt(b, g * (8.4 + (yb - G) * 1.3), G); solid.quad(A, D, F, B, 0x86a85e); solid.quad(B, F, D, A, 0x86a85e); const u = 0.95; for (const [y0, y1] of [[0.55, u]]) { const R1 = pt(a, g * 8, ya + y0), R2 = pt(b, g * 8, yb + y0), R3 = pt(b, g * 8, yb + y1), R4 = pt(a, g * 8, ya + y1); solid.quad(R1, R2, R3, R4, 0xcfd6da); solid.quad(R2, R1, R4, R3, 0xcfd6da); } }
       const l = pt(a, 8.4, ya + 0.02), r = pt(a, -8.4, ya + 0.02), r2 = pt(b, -8.4, yb + 0.02), l2 = pt(b, 8.4, yb + 0.02); solid.quad(r, l, l2, r2, 0x9a9f9c); solid.quad(l, r, r2, l2, 0x9a9f9c); } // both ways around: the bank is built from the middle to either end, and one of them would be open on top
     const f = land.at(solid, { x: O.x, z: O.z, h, y: G }), W = B * 2 + 1; f.box(0, O.top - 1.1, 0, 17, 1.1, W, 0xb9b8b0); for (const x of [-8.3, 8.3]) f.box(x, O.top, 0, 0.4, 1, W, 0xcfcfc8); for (const x of [-6, 0, 6]) f.box(x, 0, 0, 1, O.top - 1, 1, 0xc9c8c0); for (const z of [-B - 0.4, B + 0.4]) f.box(0, 0, z, 17, O.top - 1, 1, 0xb9b8b0); }
 
   /* homes */
-  for (const q of C.HOUSES) {
+  for (const q of [...C.HOUSES, ...C.TOWNS.HOUSES]) {
     const f = at(solid, q); f.box(0, 0, 0, q.w, q.ht, q.d, q.c); f.roof(0, q.ht, 0, q.w, q.d, 2.6, q.roof, q.c, q.turn);
     f.box(0, 0, q.d / 2 + 1, q.w * 0.6, 0.4, 2, 0xb9b2a4); f.box(0, 2.5, q.d / 2 + 1, q.w * 0.64, 0.2, 2.2, q.roof); for (const x of [-1, 1]) f.box(x * q.w * 0.28, 0.4, q.d / 2 + 1.8, 0.2, 2.1, 0.2, 0xf4f4ee);
     f.box(0, 0.4, q.d / 2 + 0.03, 1, 2, 0.06, 0x5b3a2c); for (let y = 1.1; y < q.ht - 1; y += 2.9) for (const x of [-1, 1]) f.box(x * q.w * 0.33, y, q.d / 2 + 0.03, 1.2, 1.3, 0.06, 0x3f5560);
-    at(pads, q).flat(q.w * 0.32, q.d / 2 + 6, 1.1, 10, 0xc9c5b8, 0.06);
+    padsAt(q).flat(q.w * 0.32, q.d / 2 + 6, 1.1, 10, 0xc9c5b8, 0.06);
   }
   /* Timber Ridge: the real homes, driveways and pools, see ridge.js. The colors of the walls are made up */
   { const here = (x, z, h = 0) => ({ x: TOWN.x + x, z: TOWN.z + z, h }), lawn = 0x7fae5c, stone = 0xcfcabd, blue = 0x58b3cf;
@@ -97,10 +109,10 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
     { const q = here(...COURT, TURN), f = at(lines, q); at(pads, q).flat(0, 0, 9, 14, 0x4f8a5a, 0.07); for (const x of [-3, 3]) f.flat(x, 0, 0.14, 11, 0xf4f4ee, 0.1); for (const z of [-5.5, -2.8, 2.8, 5.5]) f.flat(0, z, 6, 0.14, 0xf4f4ee, 0.1); at(solid, q).box(0, 0.1, 0, 6.6, 0.8, 0.06, 0xf4f4ee); }
     { const f = at(solid, here(...BED)); f.oval(0, 0, 5, 5, lawn, 0.12); f.tube(0, 0, 0, 1.1, 1.1, 0.45, 12, stone, blue); f.tube(0, 0.4, 0, 0.18, 0.12, 0.9, 6, stone); } }
   /* storefronts */
-  for (const q of C.SHOPS) {
+  for (const q of [...C.SHOPS, ...C.TOWNS.SHOPS]) {
     const f = at(solid, q), z = q.d / 2; f.box(0, 0, 0, q.w, q.ht, q.d, q.c, 0x77736c); f.box(0, q.ht, z - 0.25, q.w, 0.7, 0.8, 0xe4dccb); f.box(0, 0.5, z + 0.03, q.w - 1.6, 2.4, 0.08, 0x35505e); f.box(0, 3, z + 0.7, q.w - 0.8, 0.35, 1.5, q.aw); f.box(0, 0, z + 0.05, 1.2, 2.8, 0.1, 0x3b2a22);
     if (q.ht > 7) { const n = Math.max(2, Math.floor(q.w / 3)); for (let i = 0; i < n; i++) f.box((i - (n - 1) / 2) * (q.w - 2) / n, 4.8, z + 0.03, 1.1, 2, 0.08, 0x3f5560); }
-    at(pads, q).flat(0, z + 3.5, q.w + 0.6, 7, 0xc4c0b4, 0.07);
+    padsAt(q).flat(0, z + 3.5, q.w + 0.6, 7, 0xc4c0b4, 0.07);
   }
 
   /* landmarks */
@@ -120,25 +132,25 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
   { const g = at(pads, P.park), f = at(solid, P.park); g.flat(0, 0, 176, 128, 0x7fae5c, 0.055); g.flat(-48, 10, 44, 60, 0x4e8fa0, 0.06); for (const x of [-60, -48, -36]) at(lines, P.park).flat(x, 10, 0.3, 56, 0xf4f4ee, 0.1); g.oval(38, 8, 74, 74, 0xc79a6b, 0.06); g.oval(38, 14, 62, 60, 0x6fa552, 0.065); f.box(0, 3, -36, 12, 0.3, 8, 0x7a4a3c); for (const x of [-5.4, 5.4]) for (const z of [-3.5, 3.5]) f.box(x, 0, z - 36, 0.3, 3, 0.3, 0xf4f4ee); sign(['ZEARING PARK'], S.toWorld(P.park, 0, -58), Math.PI, 7, 1.4, 1, '#6b4a2f'); }
 
   /* the farm elevator on US 6 */
-  const face = (s, x, z) => ({ ...S.toWorld(s, x, z), h: s.h + Math.PI }), lanes = (s, lot) => { at(pads, s).flat(0, s.d / 2, s.w * 2 - 4, s.d - 2, lot, 0.055); const g = at(road, s); for (const x of [-38, 38]) g.flat(x, 24, 12, 50, 0x7d8183, 0.07); g.flat(0, S.LANE, 88, 11.5, 0x7d8183, 0.07); };
+  const face = (s, x, z) => ({ ...S.toWorld(s, x, z), h: s.h + Math.PI }), lanes = (s, lot) => { padsAt(s).flat(0, s.d / 2, s.w * 2 - 4, s.d - 2, lot, 0.055); const g = roadAt(s); for (const x of [-38, 38]) g.flat(x, s.west ? 27.6 : 24, 12, s.west ? 42.8 : 50, 0x7d8183, 0.07); g.flat(0, S.LANE, 88, 11.5, 0x7d8183, 0.07); };
   { const s = S.THRU[0], f = at(solid, s), tin = 0xc9d0d3, roof = 0xaeb7ba, wall = 0xdcd8cb; lanes(s, 0xb7ab90);
     for (const [x, z, r, h] of [[-39, 67, 8.6, 17], [-20, 67, 8.6, 17], [20, 67, 8.6, 17], [39, 67, 8.6, 17], [-30, 87, 8.4, 23], [30, 87, 8.4, 23]]) { f.tube(x, 0, z, r + 0.4, r + 0.4, 0.8, 18, 0x9a968a); for (let y = 0; y < h; y += h / 6) { f.tube(x, y + 0.8, z, r, r, h / 6 - 0.3, 18, tin); f.tube(x, y + 0.5 + h / 6, z, r + 0.12, r + 0.12, 0.3, 18, roof); } f.tube(x, h + 0.8, z, r + 0.3, 1.2, 4.2, 18, roof); f.box(x, h + 4.8, z, 2, 1.2, 2, 0x8f989b); f.pipe([0, 36, z > 80 ? 82 : 68], [x, h + 5.4, z], 0.45, 0x8f989b); }
     f.box(0, 0, 70, 11, 34, 14, wall, 0xb8b3a5); f.box(0, 34, 72, 8, 7, 9, wall, 0x7a4a3c); for (const y of [36.5, 38.8]) for (const x of [-2.4, 0, 2.4]) f.box(x, y, 67.45, 1.1, 1.3, 0.12, 0x35505e); f.box(0, 0, 62.9, 4, 5, 0.2, 0x7a4a3c);
     text(['HOMESTEAD'], face(s, 0, 62.9), 0, 29.5, 0, 10.4, 2.6, '#dcd8cb', '#7a2f22'); text(['FARM', 'ELEVATOR'], face(s, 0, 62.9), 0, 25, 0, 8.4, 4.6, '#dcd8cb', '#7a2f22');
     for (const z of [38.6, 49.4]) f.box(0, 0, z, 0.8, 9, 0.8, 0xe0a51f); f.box(0, 8.6, 44, 0.8, 0.8, 11.6, 0xe0a51f); f.pipe([0, 24, 63], [0, 9.6, 44.6], 0.6, 0x8f989b, 8); f.tube(0, 6.6, 44, 0.42, 0.75, 3.2, 8, 0x6d7679);
     f.box(-23.5, 0, 23, 6, 3.2, 7, 0xf3efe4); f.roof(-23.5, 3.2, 23, 6, 7, 1.6, 0x7a4a3c, 0xf3efe4); f.box(-23.5, 1.2, 19.45, 3, 1.3, 0.1, 0x35505e); f.box(-20.45, 0.2, 23, 0.1, 2.2, 1.1, 0x5b3a2c); text(['SCALE'], face(s, -23.5, 19.4), 0, 2.85, 0, 3, 0.6, '#7a2f22', '#ffffff'); }
-  /* the ethanol plant by the river at Hennepin */
-  { const s = S.THRU[1], f = at(solid, s), steel = 0xd2d9dc, gray2 = 0x9aa5aa, blue = 0x1f5f8a, white = 0xeef1f0; lanes(s, 0xaaaea9); at(water, s).flat(0, 215, 1500, 170, 0x4d8fa0, 0.05);
-    for (const z of [38, 50]) f.box(0, 0, z, 18, 1.3, 0.8, 0xe0a51f); at(lines, s).flat(0, S.LANE, 12, 4, 0x2f3437, 0.1); for (let x = -5.6; x <= 5.6; x += 0.8) at(lines, s).flat(x, S.LANE, 0.22, 4, 0x868f92, 0.12);
+  /* the ethanol plants: one by the river at Hennepin, one in the fields east of Annawan */
+  for (const s of S.THRU.slice(1)) { const river = s.id === 'plant', f = at(solid, s), name = s.name.toUpperCase(), steel = 0xd2d9dc, gray2 = 0x9aa5aa, blue = s.color, hex = '#' + new T.Color(blue).getHexString(), white = 0xeef1f0; lanes(s, 0xaaaea9); if (river) at(water, s).flat(0, 215, 1500, 170, 0x4d8fa0, 0.05);
+    for (const z of [38, 50]) f.box(0, 0, z, 18, 1.3, 0.8, 0xe0a51f); linesAt(s).flat(0, S.LANE, 12, 4, 0x2f3437, 0.1); for (let x = -5.6; x <= 5.6; x += 0.8) linesAt(s).flat(x, S.LANE, 0.22, 4, 0x868f92, 0.12);
     for (const x of [-9, 9]) { for (const z of [37.4, 50.6]) f.box(x, 0, z, 0.6, 7, 0.6, blue); f.box(x, 6.6, 44, 0.7, 0.9, 13.8, blue); }
     for (const x of [-50, -31]) { f.tube(x, 0, 71, 9, 9, 32, 20, 0xdedacd); f.box(x, 32, 71, 5, 3, 5, 0xc9c4b5); } f.box(-40.5, 33.4, 71, 24, 2, 2.4, gray2); f.pipe([-31, 34.5, 71], [-9, 15, 79], 0.6, gray2);
-    f.box(-4, 0, 86, 26, 15, 22, white, 0xc4cac9); f.box(-4, 12.4, 74.95, 26.1, 1.6, 0.2, blue); for (const y of [2, 6.4]) for (let x = -14; x <= 6; x += 4) f.box(x, y, 74.95, 2.4, 1.6, 0.12, 0x35505e); text(['BARON ETHANOL'], face(s, -4, 74.9), 0, 10.4, 0, 20, 2.6, '#eef1f0', '#1f5f8a');
+    f.box(-4, 0, 86, 26, 15, 22, white, 0xc4cac9); f.box(-4, 12.4, 74.95, 26.1, 1.6, 0.2, blue); for (const y of [2, 6.4]) for (let x = -14; x <= 6; x += 4) f.box(x, y, 74.95, 2.4, 1.6, 0.12, 0x35505e); text([name], face(s, -4, 74.9), 0, 10.4, 0, 20, 2.6, '#eef1f0', hex);
     for (const x of [16, 28, 40]) { f.tube(x, 1.6, 67, 5, 5, 12, 16, steel); f.tube(x, 13.6, 67, 5, 0.6, 2.2, 16, gray2); for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) f.box(x + a, 0, 67 + b, 0.5, 1.8, 0.5, 0x6d7679); } f.box(28, 14.6, 67, 26, 0.6, 1.4, 0xe0a51f);
     for (const [x, h, r] of [[16, 40, 1.7], [22, 34, 1.4], [28, 27, 1.9]]) { f.tube(x, 0, 80, r, r, h, 12, steel); for (let y = 6; y < h; y += 7) f.tube(x, y, 80, r + 0.8, r + 0.8, 0.4, 12, 0xe0a51f); f.pipe([x, h - 1, 80], [x + 6, h - 8, 80], 0.35, gray2); }
     f.tube(47, 0, 78, 1.8, 1.3, 43, 12, 0xd9d5c8); for (const y of [33, 38]) f.tube(47, y, 78, 1.62, 1.56, 2.4, 12, 0xb5432f); f.box(47, 0, 84, 14, 9, 9, 0xb9c1c3);
-    for (const x of [18, 38]) { f.tube(x, 0, 98, 8.6, 8.6, 8, 20, white); f.tube(x, 8, 98, 8.6, 1, 1.8, 20, 0xd5dad9); } text(['ETHANOL'], face(s, 38, 89.3), 0, 4.6, 0, 7, 1.6, '#eef1f0', '#1f5f8a');
-    f.box(24, 0, 23, 7, 3.4, 7, white); f.box(24, 3.4, 23, 8, 0.4, 8, blue); f.box(24, 1.3, 19.45, 4, 1.4, 0.1, 0x35505e); text(['SCALE'], face(s, 24, 19.4), 0, 3, 0, 3, 0.6, '#1f5f8a', '#ffffff');
-    for (const x of [-44, 6]) { f.box(x, -0.2, 143, 44, 2.6, 10, 0x7a3f30, 0x5b3026); f.box(x, 2.4, 143, 38, 0.9, 7, 0xb9c1c3); } f.box(-14, 0, 127, 3, 8, 3, gray2); f.pipe([-31, 30, 80], [-14, 8, 127], 0.7, gray2); }
+    for (const x of [18, 38]) { f.tube(x, 0, 98, 8.6, 8.6, 8, 20, white); f.tube(x, 8, 98, 8.6, 1, 1.8, 20, 0xd5dad9); } text(['ETHANOL'], face(s, 38, 89.3), 0, 4.6, 0, 7, 1.6, '#eef1f0', hex);
+    f.box(24, 0, 23, 7, 3.4, 7, white); f.box(24, 3.4, 23, 8, 0.4, 8, blue); f.box(24, 1.3, 19.45, 4, 1.4, 0.1, 0x35505e); text(['SCALE'], face(s, 24, 19.4), 0, 3, 0, 3, 0.6, hex, '#ffffff');
+    if (!river) continue; for (const x of [-44, 6]) { f.box(x, -0.2, 143, 44, 2.6, 10, 0x7a3f30, 0x5b3026); f.box(x, 2.4, 143, 38, 0.9, 7, 0xb9c1c3); } f.box(-14, 0, 127, 3, 8, 3, gray2); f.pipe([-31, 30, 80], [-14, 8, 127], 0.7, gray2); }
 
   /* stoplights: poles, the backs of the lamps and the painted lines. The lamps themselves are in cars.js. Nothing here is solid */
   for (const p of POLES) { const f = at(solid, p), dark = 0x2a3034; f.tube(0, 0, 0, 0.24, 0.17, 7.4, 6, 0x8f989b); f.pipe([0, 7, 0], [-p.arm - 0.3, 7.25, 0], 0.1, 0x8f989b); for (const [x, y] of [[-p.arm, 6.1], [-0.1, 3.4]]) f.box(x, y - 1.35, 0, 1.05, 2.7, 0.5, dark); }
@@ -146,8 +158,8 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
 
   /* truck stops: a store and a repair shop behind two lanes of pumps under a roof */
   for (const s of S.PUMPS) {
-    const f = at(solid, s), g = at(road, s), l = at(lines, s), c = s.color, hex = '#' + new T.Color(c).getHexString(), cream = 0xf1ece0, tin = 0xc3cacd; at(pads, s).flat(0, s.d / 2 + 3, s.w * 2 - 4, s.d - 8, 0xb4b1a7, 0.055);
-    for (const x of [-38, 38]) g.flat(x, 24, 13, 50, 0x7d8183, 0.07); g.flat(0, S.LANE, 89, 27, 0x7d8183, 0.07);
+    const f = at(solid, s), g = roadAt(s), l = linesAt(s), c = s.color, hex = '#' + new T.Color(c).getHexString(), cream = 0xf1ece0, tin = 0xc3cacd; padsAt(s).flat(0, s.d / 2 + 3, s.w * 2 - 4, s.d - 8, 0xb4b1a7, 0.055);
+    for (const x of [-38, 38]) g.flat(x, s.west ? 27.6 : 24, 13, s.west ? 42.8 : 50, 0x7d8183, 0.07); g.flat(0, S.LANE, 89, 27, 0x7d8183, 0.07);
     for (const z of S.PUMP_LANES) for (const k of [-1, 1]) l.flat(0, z + k * 2.6, 18, 0.22, 0xf2c230, 0.1);
     f.box(0, 0, 44, 10, 0.35, 1.6, 0xd8d5ca); for (const x of [-3, 3]) { f.box(x, 0.35, 44, 1.5, 2.3, 0.9, c); for (const k of [-1, 1]) { f.box(x, 1.6, 44 + k * 0.46, 1, 0.7, 0.04, 0x35505e); f.box(x + 0.55, 0.7, 44 + k * 0.5, 0.14, 1.1, 0.1, 0x22262a); } } // pumps
     for (const x of [-4.6, 4.6]) f.box(x, 0, 44, 0.5, 6, 0.5, cream); f.box(0, 6, 44, 13, 0.9, 25, c, 0xe6e2d6); f.box(0, 5.9, 44, 12.4, 0.12, 24.4, cream);
@@ -174,7 +186,8 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
     for (const x of [-4.55, 4.55]) f.box(x, 0, 11.5, 0.5, 4.7, 0.5, dark); f.box(0, 1.7, 11.5, 8.6, 3, 0.4, cream); f.box(0, 4.7, 11.5, 10, 0.3, 0.8, green); } // the sign by the road
 
   /* rail crossing on Main Street */
-  { const z = C.RAIL[3].z; for (const [x, dz, h] of [[-9.5, 9, 0], [9.5, -9, Math.PI]]) { const f = at(solid, { x: TOWN.x + x, z: z + dz, h }); f.box(0, 0, 0, 0.25, 4.4, 0.25, 0xcfd6da); f.box(0, 3.4, 0.2, 2.6, 0.4, 0.1, 0xf4f4ee); f.box(0, 2.6, 0.2, 0.4, 2, 0.1, 0xf4f4ee); for (const k of [-0.8, 0.8]) f.tube(k, 2.1, 0.1, 0.35, 0.35, 0.5, 8, 0xc8322b); f.box(1.2, 1, 0, 0.4, 6.5, 0.3, 0xf4f4ee); }
+  function crossbuck(q) { const f = at(solid, q); f.box(0, 0, 0, 0.25, 4.4, 0.25, 0xcfd6da); f.box(0, 3.4, 0.2, 2.6, 0.4, 0.1, 0xf4f4ee); f.box(0, 2.6, 0.2, 0.4, 2, 0.1, 0xf4f4ee); for (const k of [-0.8, 0.8]) f.tube(k, 2.1, 0.1, 0.35, 0.35, 0.5, 8, 0xc8322b); f.box(1.2, 1, 0, 0.4, 6.5, 0.3, 0xf4f4ee); }
+  { const z = C.RAIL[3].z; for (const [x, dz, h] of [[-9.5, 9, 0], [9.5, -9, Math.PI]]) crossbuck({ x: TOWN.x + x, z: z + dz, h });
     const f = at(pads, { x: TOWN.x, z }); f.over('flat', 0, 0, 16, 12, 0x7a7d7c, 0.085);
     const a = C.RAIL[1], b = C.RAIL[2], h = Math.atan2(b.x - a.x, b.z - a.z), l = Math.hypot(b.x - a.x, b.z - a.z); let i = 0; for (let s = -330; s < 78; s += 17) { const g = at(solid, { x: b.x - (b.x - a.x) / l * (90 - s), z: b.z - (b.z - a.z) / l * (90 - s), h }); if (s < -160 && i > 9) break; const c = i > 21 ? 0xf0651f : [0x8a4a34, 0x9aa0a0, 0x6d7a55, 0x8a4a34, 0xc0a24a][i % 5]; g.box(2.6, 1, 0, 3, 3.6, 15.5, c); g.box(2.6, 0.3, 0, 2.2, 0.7, 14, 0x2b2b2b); i++; } }
 
@@ -193,8 +206,11 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
     if (k.kind === 'pine') { f.tube(0, 0, 0, 0.45 * s, 0.35 * s, 2.2 * s, 4, 0x8a6a48, null); f.tube(0, 1.5 * s, 0, 2.7 * s, 0, 5.5 * s, 6, leaf[i]); f.tube(0, 5.2 * s, 0, 1.9 * s, 0, 4.8 * s, 6, leaf[i]); }
     else { f.tube(0, 0, 0, 0.4 * s, 0.3 * s, 4.4 * s, 4, 0x7a5f45, null); f.tube(0, 3.4 * s, 0, 1.5 * s, 3.5 * s, 2.3 * s, 6, elm[i], null); f.tube(0, 5.7 * s, 0, 3.5 * s, 2.6 * s, 1.9 * s, 6, elm[i], null); f.tube(0, 7.6 * s, 0, 2.6 * s, 0, 1.4 * s, 6, elm[i]); }
   }
-  for (const k of C.TREES) plant(at(solid, { x: k.x, z: k.z, h: k.tint * 6 }), k);
-  restArea.plant = plant; new Prairie(land, solid, farm, plant).note(); for (const s of S.RESTS) restArea(s, { solid, road: road2, lines: lines2, pads: pads2, at, S, face, text });
+  for (const k of [...C.TREES, ...C.TOWNS.TREES]) plant(at(solid, { x: k.x, z: k.z, h: k.tint * 6 }), k);
+  restArea.plant = plant; new Prairie(land, solid, farm, plant).note(); hamlets({ at, solid, pads: pads2, lines: lines2, text, plant });
+  for (const [x, z, h] of CROSSINGS) for (const k of [0, 1]) crossbuck({ x: x + (k ? 1 : -1) * (Math.cos(h) * 9.5 + Math.sin(h) * 11), z: z + (k ? 1 : -1) * (Math.cos(h) * 11 - Math.sin(h) * 9.5), h: h + (k ? 0 : Math.PI) }); // where a road crosses the tracks
+  for (const [x, z] of WATERS) for (const k of [-1, 1]) { const f = at(solid, { x: x + k * 7.6, z }); f.box(0, 0, 0, 0.4, 0.95, 22, 0xcfcfc8); f.box(0, -0.2, 0, 0.7, 0.4, 22.6, 0xb9b8b0); } // the low walls where a road crosses the canal
+  for (const s of S.RESTS) restArea(s, { solid, road: road2, lines: lines2, pads: pads2, at, S, face, text });
 
   /* signs */
   function sign(rows, p, h, w, hh, up, color = '#0a6248') { const f = at(solid, { ...p, h }); for (const x of [-w * 0.36, w * 0.36]) f.box(x, 0, -0.15, 0.2, up + hh, 0.2, 0x55595c); f.box(0, up - 0.08, -0.1, w + 0.2, hh + 0.16, 0.1, 0xf4f4ee); text(rows, { ...p, h }, 0, up + hh / 2, 0, w, hh, color, '#ffffff'); }

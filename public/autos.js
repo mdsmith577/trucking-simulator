@@ -34,9 +34,9 @@ const height = (z, deck) => z > REAR ? deck : z > FOOT ? FLOOR + (deck - FLOOR) 
 
 export class Rolloff {
   constructor(s, t, job, age = 0) { // s: the depot, t: the truck standing in the spot
-    this.id = job.id; this.age = age; this.at = { x: t.x, z: t.z, th: t.th }; this.gone = 0; this.fold = 0; const d = this.way = S.carSpot(t, s).d, p = z => S.trailerAt(this.at, z), foot = p(FOOT), back = [-Math.sin(t.th), -Math.cos(t.th)];
+    this.id = job.id; this.age = age; this.at = { x: t.x, z: t.z, th: t.th }; this.gone = 0; this.fold = 0; const d = this.way = S.carSpot(t, s).d, mid = S.carAt(s, d), p = z => S.trailerAt(this.at, z), foot = p(FOOT), back = [-Math.sin(t.th), -Math.cos(t.th)];
     this.cars = carsOn(job.cargo).map((q, i) => { // the way of each car over the ground: a bend from the foot of the ramps, backward into its place
-      const x = ROW.x + (5 - i) * ROW.gap, end = S.toWorld(s, -d * x, ROW.z), side = S.toWorld(s, -d * x, S.CARS.z), reach = Math.max(2, Math.hypot(side.x - foot.x, side.z - foot.z) - 1), c = { x: foot.x + back[0] * reach, z: foot.z + back[1] * reach }, e = { x: end.x + Math.sin(s.h) * 6, z: end.z + Math.cos(s.h) * 6 };
+      const x = ROW.x + (5 - i) * ROW.gap, at = mid.x - d * (S.CARS.x + x), end = S.toWorld(s, at, ROW.z), side = S.toWorld(s, at, mid.z), reach = Math.max(2, Math.hypot(side.x - foot.x, side.z - foot.z) - 1), c = { x: foot.x + back[0] * reach, z: foot.z + back[1] * reach }, e = { x: end.x + Math.sin(s.h) * 6, z: end.z + Math.cos(s.h) * 6 };
       const way = [{ x: foot.x, z: foot.z, s: 0 }]; for (let k = 1; k <= 48; k++) { const u = k / 48, v = 1 - u, m = n => v * v * v * foot[n] + 3 * v * v * u * c[n] + 3 * v * u * u * e[n] + u * u * u * end[n], a = way.at(-1), o = { x: m('x'), z: m('z') }; o.s = a.s + Math.hypot(o.x - a.x, o.z - a.z); way.push(o); }
       const far = q.z - FOOT + way.at(-1).s; return { ...q, way, far, from: STARTS[i], until: STARTS[i] + lasts(far) };
     });

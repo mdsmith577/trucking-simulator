@@ -37,7 +37,7 @@ export const BADGES = [
   { id: 'corn1', name: 'Corn Fed', say: 'Haul your first load of corn', of: 'corn', n: 1, rank: 1, art: 'corn' }, { id: 'corn10', name: 'Corn King', say: 'Haul 10 loads of corn', of: 'corn', n: 10, rank: 2, art: 'corn' },
   { id: 'rush5', name: 'Lead Foot', say: 'Make 5 rush deliveries on time', of: 'rush', n: 5, rank: 2, art: 'clock' }, { id: 'hard5', name: 'Tight Squeeze', say: 'Make 5 hard deliveries', of: 'hard', n: 5, rank: 2, art: 'box' }, { id: 'blind3', name: 'Blind Faith', say: 'Make 3 blind side deliveries', of: 'blind', n: 3, rank: 3, art: 'eye' },
   { id: 'care3', name: 'Soft Hands', say: 'Deliver 3 fragile loads with no damage', of: 'care', n: 3, rank: 2, art: 'egg' }, { id: 'weird3', name: 'No Questions Asked', say: 'Deliver 3 weird loads', of: 'weird', n: 3, rank: 2, art: 'duck' },
-  { id: 'night5', name: 'Night Owl', say: 'Deliver 5 loads after dark', of: 'night', n: 5, rank: 2, art: 'moon' }, { id: 'spots', name: 'Been Everywhere', say: 'Deliver to all 7 depots and the ethanol plant', of: 'spots', n: 8, rank: 2, art: 'pin' },
+  { id: 'night5', name: 'Night Owl', say: 'Deliver 5 loads after dark', of: 'night', n: 5, rank: 2, art: 'moon' }, { id: 'spots', name: 'Been Everywhere', say: 'Deliver to 8 different places', of: 'spots', n: 8, rank: 2, art: 'pin' },
   { id: 'race1', name: 'Quick Draw', say: 'Win a daily race', of: 'wins', n: 1, rank: 2, art: 'flag' }, { id: 'team1', name: 'Pulling Together', say: 'Help finish a weekly goal', of: 'team', n: 1, rank: 2, art: 'star' },
 ];
 

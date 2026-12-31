@@ -107,17 +107,18 @@ const target = new T.Group(); scene.add(target);
 }
 const yardLamps = []; // where the lights of the yards and truck stops hang
 function buildDepots() {
-  Object.assign(frost(M.lot, 0.4, 0.9), PAVED); frost(M.wall, 0.92, 0.2);
+  Object.assign(frost(M.lot, 0.4, 0.9), PAVED); M.lot2 = Object.assign(frost(mat(0x8b8f8e, { depthWrite: false }), 0.4, 0.9), PAVED, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }); // lot2: for yards in the hills, where the ground has depth frost(M.wall, 0.92, 0.2);
   const pool = shine(new T.MeshBasicMaterial({ map: spark, color: 0xffc98a, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })), bulb = new T.MeshBasicMaterial({ color: 0x8b8f8e }), dim = new T.Color(0x8b8f8e), warm = new T.Color(0xffe6b0); sky.glow.push(n => { pool.opacity = n * 0.4; pool.visible = n > 0; bulb.color.copy(dim).lerp(warm, n); });
-  for (const s of S.THRU) for (const x of [-34, 0, 34]) { const p = new T.Mesh(new T.PlaneGeometry(56, 60), pool), q = S.toWorld(s, x, 42); p.rotation.x = -Math.PI / 2; p.position.set(q.x, 0.16, q.z); p.renderOrder = -2; scene.add(p); if (x) { const g = new T.Group(); g.position.set(q.x, 0, q.z); g.rotation.y = s.h; scene.add(g); box(0.3, 10, 0.3, M.dark, 0, 5, 12, g); box(0.5, 0.3, 2.4, M.dark, 0, 10, 11, g, false); box(1, 0.25, 0.8, bulb, 0, 9.8, 10, g, false); } }
+  for (const s of S.THRU) for (const x of [-34, 0, 34]) { const p = new T.Mesh(new T.PlaneGeometry(56, 60), pool), q = S.toWorld(s, x, 42); p.rotation.x = -Math.PI / 2; p.position.set(q.x, S.hill(s.x, s.z) + 0.16, q.z); p.renderOrder = -2; scene.add(p); if (x) { const g = new T.Group(); g.position.set(q.x, S.hill(s.x, s.z), q.z); g.rotation.y = s.h; scene.add(g); box(0.3, 10, 0.3, M.dark, 0, 5, 12, g); box(0.5, 0.3, 2.4, M.dark, 0, 10, 11, g, false); box(1, 0.25, 0.8, bulb, 0, 9.8, 10, g, false); } }
   for (const s of S.PUMPS) { // lights under the roof over the pumps and along the building
-    const g = new T.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = s.h; scene.add(g); for (const [x, z, w, d] of [[0, 44, 46, 50], [-20, 58, 44, 26], [22, 58, 44, 26]]) { const p = new T.Mesh(new T.PlaneGeometry(w, d), pool); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.16, z); p.renderOrder = -2; g.add(p); }
+    const g = new T.Group(); g.position.set(s.x, S.hill(s.x, s.z), s.z); g.rotation.y = s.h; scene.add(g); for (const [x, z, w, d] of [[0, 44, 46, 50], [-20, 58, 44, 26], [22, 58, 44, 26]]) { const p = new T.Mesh(new T.PlaneGeometry(w, d), pool); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.16, z); p.renderOrder = -2; g.add(p); }
     for (const z of [...S.PUMP_LANES]) for (const x of [-3.5, 3.5]) box(1.6, 0.1, 0.8, bulb, x, 5.88, z, g, false); for (const x of [-27, -7, 15, 31]) box(1.1, 0.25, 0.6, bulb, x, 4.3, 62.5, g, false);
   }
   { const s = S.BASE, g = new T.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = s.h; scene.add(g); for (const [x, z, w, d] of [[0, 44, 62, 48], [-10, 60, 30, 20], [22, 58, 36, 22], [43, 69, 26, 24]]) { const p = new T.Mesh(new T.PlaneGeometry(w, d), pool); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.16, z); p.renderOrder = -2; g.add(p); } for (const x of [16, 28]) box(1, 0.25, 0.6, bulb, x, 5.3, 63.2, g, false); for (const x of [-16, -4]) box(0.35, 0.5, 0.35, bulb, x, 3.6, 63.9, g, false); } // the headquarters
   for (const s of S.SITES) {
-    const g = new T.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = s.h; scene.add(g);
-    const lot = new T.Mesh(new T.PlaneGeometry(83, 86), M.lot); lot.rotation.x = -Math.PI / 2; lot.position.set(0, 0.07, 45); lot.receiveShadow = true; lot.renderOrder = -4; lot.material.depthWrite = false; g.add(lot);
+    const west = s.x < EDGE, g = new T.Group(); g.position.set(s.x, S.hill(s.x, s.z), s.z); g.rotation.y = s.h; scene.add(g);
+    for (const [w, d, x, z] of [[83, 86, 0, 45], ...(s.side ? [[s.side, 38, 41.5 + s.side / 2, 21]] : [])]) { const lot = new T.Mesh(new T.PlaneGeometry(w, d), west ? M.lot2 : M.lot); lot.rotation.x = -Math.PI / 2; lot.position.set(x, 0.07, z); lot.receiveShadow = true; lot.renderOrder = west ? 0.15 : -4; g.add(lot); }
+    if (s.car) { const { x, z } = s.car; for (const k of [-1, 1]) box(27, 0.03, 0.2, M.white, x, 0.1, z + k * 2.1, g, false); for (const k of [-1, 1]) box(0.2, 0.03, 4.2, M.white, x + k * 13.4, 0.1, z, g, false); for (let i = 0; i < 7; i++) for (const k of [-1, 1]) box(0.14, 0.03, 4.6, M.white, x + k * (18.6 + i * 3.1), 0.1, 14.6, g, false); box(s.side, 2, 0.15, M.chrome, 41.5 + s.side / 2, 1.2, 41, g, false); box(0.15, 2, 30, M.chrome, 106, 1.2, 26, g, false); for (let k = 0; k < 6; k++) box(0.3, 2.6, 0.3, M.dark, 45 + k * 12, 1.3, 41, g); for (const k of [12, 26, 41]) box(0.3, 2.6, 0.3, M.dark, 106, 1.3, k, g); for (const k of [52, 90]) box(1.1, 0.3, 0.7, bulb, k, 7.4, 39.6, g, false), box(0.3, 7.4, 0.3, M.dark, k, 3.7, 40.4, g); const p = new T.Mesh(new T.PlaneGeometry(66, 40), pool); p.rotation.x = -Math.PI / 2; p.position.set(x + 6, 0.16, 24); p.renderOrder = -2; g.add(p); } // the painted spot for car haulers, in a part of the yard of its own
     const c = frost(mat(s.color), 0.92, 0.2);
     box(60, 9, 24, M.wall, 0, 4.5, 74, g); box(60.6, 1.6, 24.6, c, 0, 9, 74, g);
     for (const x of S.BAYS) {
@@ -127,16 +128,16 @@ function buildDepots() {
     for (const x of [-24, -12, 0, 12, 24]) box(1.1, 0.3, 0.7, bulb, x, 7.4, 61.6, g, false); // yard lights and the light they throw
     { const p = new T.Mesh(new T.PlaneGeometry(80, 84), pool); p.rotation.x = -Math.PI / 2; p.position.set(0, 0.16, 44); p.renderOrder = -2; g.add(p); }
     for (const x of [-18, 18]) { box(2.6, 2.8, 13, x < 0 ? M.white : c, x, 2.6, 55.2, g); box(2.2, 0.9, 2.4, M.tire, x, 0.55, 58, g); box(0.3, 1.1, 0.3, M.dark, x, 0.6, 50, g); }
-    for (const x of [-41.5, 41.5]) { box(0.15, 2, 78, M.chrome, x, 1.2, 48.5, g, false); for (let z = 10; z <= 88; z += 13) box(0.3, 2.6, 0.3, M.dark, x, 1.3, z, g); }
+    for (const x of [-41.5, 41.5]) { const from = s.side && x > 0 ? 41 : 9.5; box(0.15, 2, 87.5 - from, M.chrome, x, 1.2, (87.5 + from) / 2, g, false); for (let z = from + 0.5; z <= 88; z += 13) box(0.3, 2.6, 0.3, M.dark, x, 1.3, z, g); }
     box(4, 3, 5, M.wall, -37, 1.5, 16.5, g); box(4.6, 0.4, 5.6, c, -37, 3.2, 16.5, g); box(0.1, 1.2, 3, M.glass, -34.95, 1.9, 16.5, g, false);
     for (const { x, back } of S.PLACES.slice(S.SPOT)) { // painted spots beside the building, with a concrete stop
       for (const e of [-1.75, 1.75]) box(0.2, 0.03, 15, M.white, x + e, 0.1, back - 6.7, g, false); box(3.7, 0.03, 0.2, M.white, x, 0.1, back + 0.7, g, false); box(3, 0.45, 0.45, M.chrome, x, 0.3, back + 1.45, g);
     }
     const sign = labelTexture(1024, 160, (x, w, h) => { x.fillStyle = '#' + c.color.getHexString(); x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; fitText(x, s.name, w - 60, 110); x.fillText(s.name, w / 2, h / 2 + 8); });
     const board = new T.Mesh(new T.PlaneGeometry(26, 4), new T.MeshBasicMaterial({ map: sign })); board.position.set(0, 10.8, 61.4); board.rotation.y = Math.PI; g.add(board); box(26.4, 4.4, 0.4, M.dark, 0, 10.8, 61.7, g);
-    for (const x of [-46, 46]) { const m = new T.Mesh(new T.PlaneGeometry(9, 1.6), new T.MeshBasicMaterial({ map: sign, side: T.FrontSide })); for (const r of [Math.PI / 2, -Math.PI / 2]) { const q = m.clone(); q.position.set(x + (r > 0 ? 0.12 : -0.12), 4.4, 14); q.rotation.y = r; g.add(q); } for (const z of [10.5, 17.5]) box(0.25, 5.4, 0.25, M.dark, x, 2.7, z, g); }
+    for (const x of [-46, 46 + (s.side || 0)]) { const m = new T.Mesh(new T.PlaneGeometry(9, 1.6), new T.MeshBasicMaterial({ map: sign, side: T.FrontSide })); for (const r of [Math.PI / 2, -Math.PI / 2]) { const q = m.clone(); q.position.set(x + (r > 0 ? 0.12 : -0.12), 4.4, 14); q.rotation.y = r; g.add(q); } for (const z of [10.5, 17.5]) box(0.25, 5.4, 0.25, M.dark, x, 2.7, z, g); }
   }
-  scene.updateMatrixWorld(true); scene.traverse(o => { if (o.material === bulb) { const v = o.getWorldPosition(new T.Vector3()); yardLamps.push({ x: v.x, y: v.y, z: v.z }); } });
+  scene.updateMatrixWorld(true); scene.traverse(o => { if (o.material === bulb) { const v = o.getWorldPosition(new T.Vector3()); if (Math.abs(S.hill(v.x, v.z)) < 0.5) yardLamps.push({ x: v.x, y: v.y, z: v.z }); /* reflections work only at the height of Princeton */ } });
 }
 
 /* ---------- trucks: yours and your teammates' ---------- */
@@ -261,7 +262,7 @@ function drawPin(t) {
 const box0 = new T.Group(); scene.add(box0);
 { const m = new T.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.85, depthWrite: false }), side = (w, d, x, z) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.rotation.x = -Math.PI / 2; o.position.set(x, 0.21, z); box0.add(o); };
   for (const x of [-2.6, 2.6]) side(0.35, 25, x, -3.5); for (const z of [-16, 9]) side(5.55, 0.35, 0, z); for (const k of [-1, 1]) { const o = new T.Mesh(new T.PlaneGeometry(0.4, 2.6), m); o.rotation.set(-Math.PI / 2, 0, k * 0.75); o.position.set(k * 0.85, 0.21, 6.6); box0.add(o); } }
-function drawBox() { drawChute(); drawCarSpot(); const j = G.job, on = j?.hard === 'blind' && !j.set; box0.visible = on; target.visible = !!j && !on && !bayless(j); if (on) { const b = S.boxAt(j); box0.position.set(b.x, 0, b.z); box0.rotation.y = b.h; } }
+function drawBox() { drawChute(); drawCarSpot(); const j = G.job, on = j?.hard === 'blind' && !j.set; box0.visible = on; target.visible = !!j && !on && !bayless(j); if (on) { const b = S.boxAt(j); box0.position.set(b.x, S.hill(b.x, b.z), b.z); box0.rotation.y = b.h; } }
 
 /* corn hauls: the green lane through the elevator or the plant, falling corn, and steam over the plant */
 const chuteMark = new T.Mesh(new T.PlaneGeometry(62, 5), new T.MeshBasicMaterial({ color: 0x2bd07f, transparent: true, opacity: 0.4, depthWrite: false })); chuteMark.rotation.order = 'YXZ'; chuteMark.rotation.x = -Math.PI / 2; scene.add(chuteMark);
@@ -271,7 +272,7 @@ const steam = [0, 1, 2, 3, 4, 5, 6, 7].map(() => { const o = new T.Sprite(new T.
 const carSpot = new T.Group(); scene.add(carSpot);
 { const flat = (w, d, x, z, m, y = 0.21, turn = 0) => { const o = new T.Mesh(new T.PlaneGeometry(w, d), m); o.rotation.set(-Math.PI / 2, 0, turn); o.position.set(x, y, z); carSpot.add(o); }, green = new T.MeshBasicMaterial({ color: 0x2bd07f, transparent: true, opacity: 0.42, depthWrite: false }), white = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false });
   flat(3.6, 27, 0, 0.6, green, 0.2); for (const x of [-1.9, 1.9]) flat(0.22, 19, x, 3, white); for (const z of [-6.6, 12.6]) flat(4, 0.22, 0, z, white); for (const z of [-10.5, -8.4]) for (const k of [-1, 1]) flat(0.3, 1.9, k * 0.6, z, white, 0.22, k * 0.75); }
-function drawCarSpot() { const j = G.job; carSpot.visible = j?.kind === 'cars'; if (!carSpot.visible) return; const s = siteOf(j.to), d = S.carWay(t, s), p = S.toWorld(s, d * S.CARS.x, S.CARS.z); carSpot.position.set(p.x, 0, p.z); carSpot.rotation.y = s.h + d * Math.PI / 2; }
+function drawCarSpot() { const j = G.job; carSpot.visible = j?.kind === 'cars'; if (!carSpot.visible) return; const s = siteOf(j.to), d = S.carWay(t, s), q = S.carAt(s, d), p = S.toWorld(s, q.x, q.z); carSpot.position.set(p.x, S.hill(p.x, p.z), p.z); carSpot.rotation.y = s.h + d * Math.PI / 2; }
 // Cars rolling off a car hauler, yours ('me') and every teammate's, by driver. Each phone starts one when it sees the truck standing in its spot.
 const rolls = new Map();
 const unloading = () => G.job?.kind === 'cars' && rolls.get('me')?.id === G.job.id; // your cars are on their way off, so the brakes are set
@@ -288,7 +289,7 @@ function moveRolls(dt) { // every frame: the cars on the ground, yours and your 
     if (r) { if (j?.id === r.id && Math.hypot(q.now.x - r.at.x, q.now.z - r.at.z) > 3) rolls.delete(id); else rollOn(r, dt, q.now); }
   }
   for (const id of rolls.keys()) if (id !== 'me' && !mates.has(id)) rolls.delete(id);
-  for (const r of rolls.values()) cars.still.push(...r.list());
+  for (const r of rolls.values()) { const floor = S.hill(r.at.x, r.at.z), l = r.list(); for (const q of l) q.at.y += floor; cars.still.push(...l); }
 }
 const rollFor = (id, job, solo) => { const r = rolls.get(id); return r && !solo && (!job || job.id === r.id) ? r : null; }; // the trailer stays the empty car hauler until the next load
 function rollOn(r, dt, at) { const was = r.age; r.step(dt, at); const near = Math.hypot(at.x - t.x, at.z - t.z); if (near < 90) for (const k of [r.OUT, ...r.SINKS]) if (was < k && r.age >= k) blip(k === r.OUT ? 95 : 70, 0.18, 0.14 * (1 - near / 100), 'square'); }
@@ -346,13 +347,13 @@ function moveErrands(dt) { // every frame: yours and your teammates' walks, and 
 }
 function drawChute() {
   const j = G.job, s = j?.kind === 'corn' ? goalOf(j) : null; chuteMark.visible = !!s; kernelsFall.visible = !!s && playing && pouring;
-  if (s) { const p = S.toWorld(s, 0, S.LANE); chuteMark.position.set(p.x, 0.2, p.z); chuteMark.rotation.y = s.h; }
+  if (s) { const p = S.toWorld(s, 0, S.LANE); chuteMark.position.set(p.x, S.hill(p.x, p.z) + 0.2, p.z); chuteMark.rotation.y = s.h; }
   if (kernelsFall.visible) {
-    const c = S.trailerAt(t, -5.5), spout = S.toWorld(s, 0, S.LANE), top = j.full ? 1 : 6.4, low = j.full ? 0.1 : 2 + cornLevel() * 2;
-    for (let i = 0; i < KERNELS; i++) { const k = (clock * (j.full ? 2.2 : 1.7) + i * 0.618) % 1, a = i * i * 1.7, r = (0.06 + i * 13 % 17 * 0.02) * (1 + k * 0.8), at = j.full ? S.trailerAt(t, i % 2 ? -2.7 : -8.3) : spout; ob.position.set(at.x + Math.sin(a) * r, top + (low - top) * k * k, at.z + Math.cos(a) * r); ob.rotation.set(a, clock * 5 + i, 0); ob.updateMatrix(); kernelsFall.setMatrixAt(i, ob.matrix); }
+    const c = S.trailerAt(t, -5.5), spout = S.toWorld(s, 0, S.LANE), top = j.full ? 1 : 6.4, low = j.full ? 0.1 : 2 + cornLevel() * 2, floor = S.hill(c.x, c.z);
+    for (let i = 0; i < KERNELS; i++) { const k = (clock * (j.full ? 2.2 : 1.7) + i * 0.618) % 1, a = i * i * 1.7, r = (0.06 + i * 13 % 17 * 0.02) * (1 + k * 0.8), at = j.full ? S.trailerAt(t, i % 2 ? -2.7 : -8.3) : spout; ob.position.set(at.x + Math.sin(a) * r, floor + top + (low - top) * k * k, at.z + Math.cos(a) * r); ob.rotation.set(a, clock * 5 + i, 0); ob.updateMatrix(); kernelsFall.setMatrixAt(i, ob.matrix); }
     ob.rotation.set(0, 0, 0); kernelsFall.instanceMatrix.needsUpdate = true;
   }
-  const plant = siteOf('plant'), near = Math.hypot(plant.x - t.x, plant.z - t.z) < 900; steam.forEach((o, i) => { o.visible = near; if (!near) return; const k = (clock * 0.09 + i / 8) % 1, p = S.toWorld(plant, 47 + k * 16, 78); o.position.set(p.x, 44 + k * 26, p.z); o.scale.setScalar(5 + k * 15); o.material.opacity = Math.min(1, k * 8) * (1 - k) * 0.75; o.material.color.setScalar(1 - sky.night * 0.65); });
+  const plant = ['plant', 'mud'].map(siteOf).reduce((a, b) => Math.hypot(a.x - t.x, a.z - t.z) < Math.hypot(b.x - t.x, b.z - t.z) ? a : b), near = Math.hypot(plant.x - t.x, plant.z - t.z) < 900, up = S.hill(plant.x, plant.z); steam.forEach((o, i) => { o.visible = near; if (!near) return; const k = (clock * 0.09 + i / 8) % 1, p = S.toWorld(plant, 47 + k * 16, 78); o.position.set(p.x, up + 44 + k * 26, p.z); o.scale.setScalar(5 + k * 15); o.material.opacity = Math.min(1, k * 8) * (1 - k) * 0.75; o.material.color.setScalar(1 - sky.night * 0.65); });
 }
 
 /* the blue marker on the spot picked on the map */
@@ -492,7 +493,7 @@ const sheets = ['home', 'fresh', 'manage', 'setup', 'join', 'board', 'pause', 'c
 function show(id) { if (inBay && !BAY.includes(id)) { leaveBay(); } if (indoors && !INSIDE.includes(id)) { indoors = false; hqAt = null; sendRoom(null); } if (id === null && slot && unasked()) return askWorld(); if (id !== 'nap' && nap) { if (camMode !== nap.cam) { camMode = nap.cam; snap = true; } nap = null; report(true); } document.body.classList.toggle('driving', !id); for (const s of sheets) $(s).hidden = s !== id; playing = !id; $('hud').hidden = !!id; fade.wake(); showFade(); $('cbs').hidden = true; if (id) { hideFacts(); $('toast').classList.remove('on'); } letGo(); before = null; if (!id) last = 0; else cutVoice(); }
 const nextCam = () => { const o = ['chase', 'cab', 'top']; camMode = o[(o.indexOf(camMode) + 1) % 3]; if (camMode !== 'top' && !G.seen.look) { G.seen.look = 1; toast(touch ? 'Drag the open part of the screen to look around' : 'Drag the view to look around', 4000); } };
 
-function setTarget() { const j = G.job; target.visible = !!j && !bayless(j); if (j && !bayless(j)) { const s = siteOf(j.to), { x, back } = S.PLACES[j.bay], p = S.toWorld(s, x, back - S.DOCK_Z); target.position.set(p.x, 0, p.z); target.rotation.y = s.h; } }
+function setTarget() { const j = G.job; target.visible = !!j && !bayless(j); if (j && !bayless(j)) { const s = siteOf(j.to), { x, back } = S.PLACES[j.bay], p = S.toWorld(s, x, back - S.DOCK_Z); target.position.set(p.x, S.hill(p.x, p.z), p.z); target.rotation.y = s.h; } }
 
 // The next pickup can be held at any depot. In a shared game the load stays on its board with by: the driver's id, in a solo game it is G.hold.
 const held = () => C ? Object.values(C.offers).flat().find(o => o.by === G.me) || null : G.hold, isMine = j => !!j.by && (!C || j.by === G.me);
@@ -1529,13 +1530,13 @@ function drawAtlas() {
   if (!seek || seek === 'pump') for (const s of S.PUMPS) { const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 12, '#17231f'); }
   if (!seek || seek === 'rest') { const s = S.RESTS[0], p = S.toWorld(s, 0, 25); put('Rest area', X(p.x), Y(p.z) + 24 * d, 12, '#2c5a8a'); }
   if (!seek || seek === 'hq') { const p = S.toWorld(S.BASE, 0, 25); put('Headquarters', X(p.x), Y(p.z) + 24 * d, 13, '#a3261f'); }
-  if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'), put('HENNEPIN', X(S.TOWN.x + 2900), Y(S.TOWN.z + 2900), 14, '#17231f'), put('EXIT 45', X(-7289), Y(-1330), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
+  if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'), put('HENNEPIN', X(S.TOWN.x + 2900), Y(S.TOWN.z + 2900), 14, '#17231f'), put('SHEFFIELD', X(-8372), Y(480), 14, '#17231f'), put('ANNAWAN', X(-11864), Y(-560), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
   $('aZoom').textContent = wide ? 'Zoom in' : 'Whole region'; drawPick();
 }
 /* the full map: drag, pinch, and tap a place for directions */
 let chart = null, sel = null, redraw = 0; // chart: the middle of the map and its zoom, in screen pixels per meter. sel: what was tapped
 const fit = (w, h) => { const el = $('atlasMap'); return Math.min(el.clientWidth / w, el.clientHeight / h) * 0.94; };
-const near = () => ({ x: t.x, z: t.z, k: fit(840, 660) }), whole = () => ({ x: -3500, z: 1010, k: fit(8500, 5900) });
+const near = () => ({ x: t.x, z: t.z, k: fit(840, 660) }), whole = () => ({ x: -5850, z: 600, k: fit(13700, 6600) });
 const soon = () => { cancelAnimationFrame(redraw); redraw = requestAnimationFrame(drawAtlas); };
 function openAtlas() { sel = null; chart = null; seek = ''; endSure = false; drawKinds(); show('atlas'); if (myRound()) { const l = houses().map(s => s.step), far = Math.min(...l.map(p => Math.hypot(p.x - t.x, p.z - t.z))); showOnMap(far < 500 ? [t, ...l] : l, 2.4); } else drawAtlas(); }
 const roadTo = p => { const s = S.spotPlace(p); return S.inLot(t.x, t.z) === s ? 0 : S.route(t, s).left; }; // meters by road
@@ -1559,7 +1560,7 @@ function found(kind) { // every place of a kind: what a tap on it would pick, a 
   const yard = (s, pick, sub) => add(S.toWorld(s, 0, 25), pick, s.name, sub, S.spotAt(s.ix, s.iz));
   if (kind === 'pump') for (const s of S.PUMPS) yard(s, { kind: 'pump', id: s.id }, s.place);
   if (kind === 'rest') for (const s of S.RESTS) yard(s, { kind: 'rest', id: s.id }, `For trucks on ${s.place}`);
-  if (kind === 'depot' || kind === 'corn') for (const s of S.ALL) if (kindOf(s) === kind) yard(s, { kind: 'depot', id: s.id }, s.id === job ? 'Your delivery' : s.id === next ? 'Your next pickup' : s.id === 'farm' ? 'Fills corn trailers' : s.id === 'plant' ? 'Buys the corn' : s.place || 'Tamarack Loop');
+  if (kind === 'depot' || kind === 'corn') for (const s of S.ALL) if (kindOf(s) === kind) yard(s, { kind: 'depot', id: s.id }, s.id === job ? 'Your delivery' : s.id === next ? 'Your next pickup' : s.id === 'farm' ? 'Fills corn trailers' : s.thru ? 'Buys the corn' : s.place || 'Tamarack Loop');
   if (kind === 'hq') yard(S.BASE, { kind: 'hq' }, S.BASE.place);
   if (kind === 'trailer') for (const r of lot()) if (r.id !== 'left' && (r.job || !S.inYard(r.x, r.z))) { const s = S.inLot(r.x, r.z); add(S.trailerAt(S.asParked(r), -5.5), { kind: 'trailer', id: r.id }, cargoOf(r), `${s ? 'At ' + s.name : 'On ' + S.nearestRoad(r.x, r.z).e.label}`, S.spotAt(r.x, r.z)); }
   if (kind === 'mate') for (const q of mates.values()) if (q.now && live(q)) { const p = S.spotAt(q.now.x, q.now.z); add(q.now, { kind: 'mate', id: q.d.id }, q.d.name, p ? `On ${S.spotPlace(p).name}`.replace(/^On (?=Headquarters)/, 'At ') : '', p); }
@@ -1660,7 +1661,7 @@ function quietly(dt) {
 function guideCars(to) {
   const s = siteOf(G.job.to); $('dock').hidden = true; if (S.inYard(t.x, t.z) !== s) return lead(to);
   const r = unloading() && rolls.get('me'), q = S.carSpot(t, s), near = q.lined && Math.abs(q.go) < 24, ft = Math.round(Math.abs(q.go) * 3.28), c = S.trailerAt(t, -5.5), p = S.toLocal(s, c.x, c.z);
-  point(near || r ? null : S.toWorld(s, q.d * (p.x * q.d < -14 ? -6 : S.CARS.x + 5), S.CARS.z), s.name, r ? r.left ? `Cars to go: ${r.left}` : 'All cars off' : q.ok ? Math.abs(t.v) < 0.3 ? 'Hold it there' : 'Stop here' : near ? q.go < 0 ? `Too far. Back up ${ft} ft` : `Roll ahead ${ft} ft` : Math.abs(q.go) < 12 ? 'Straighten out in the green lane' : 'Pull into the green lane', near && q.go < -2.4 ? 180 : 0);
+  point(near || r ? null : S.toWorld(s, S.carAt(s, q.d).x + q.d * ((p.x - S.carAt(s, q.d).x) * q.d < -22 ? -14 : 5), S.carAt(s, q.d).z), s.name, r ? r.left ? `Cars to go: ${r.left}` : 'All cars off' : q.ok ? Math.abs(t.v) < 0.3 ? 'Hold it there' : 'Stop here' : near ? q.go < 0 ? `Too far. Back up ${ft} ft` : `Roll ahead ${ft} ft` : Math.abs(q.go) < 12 ? 'Straighten out in the green lane' : 'Pull into the green lane', near && q.go < -2.4 ? 180 : 0);
 }
 // Directions for a corn haul: to the elevator, through its lane, then the same at the plant.
 function guideCorn(to) {

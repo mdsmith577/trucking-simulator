@@ -1,8 +1,9 @@
 // The road network: every road is drawn as a line, and crossings are found automatically.
 // Princeton follows the real street layout at half scale (from OpenStreetMap data).
 import { RIDGE_ROADS } from './ridge.js';
-import { hill, lay, median } from './land.js';
-import { EXIT45, REST, ROAD } from './west.js';
+import { hill, lay, lie, median } from './land.js';
+import { EXIT33, EXIT45, REST, ROAD } from './west.js';
+import { CANAL, LATHROP, STREETS, TRACK, US6 } from './towns.js';
 export { hill, median };
 export const TOWN = { x: -2600, z: 35 };            // Main St and Peru St, Princeton
 const P = (x, z) => [TOWN.x + x, TOWN.z + z];       // east, south, in game meters
@@ -28,22 +29,29 @@ const unit = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); return 
 const cut = (a, b, c, d) => { const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], k = r[0] * s[1] - r[1] * s[0]; if (Math.abs(k) < 1e-9) return null; return { t: ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / k, u: ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / k }; };
 const X = cut(m1, m2, i1, i2).t;
 const uM = unit(m1, m2), uI = unit(i1, i2);
-export const OVERPASS = { x: m1[0] + (m2[0] - m1[0]) * X, z: m1[1] + (m2[1] - m1[1]) * X, ux: uM[0], uz: uM[1], top: 6.4, flat: 22, end: 140 };
+export const OVERPASS = { x: m1[0] + (m2[0] - m1[0]) * X, z: m1[1] + (m2[1] - m1[1]) * X, ux: uM[0], uz: uM[1], top: 6.4, flat: 22, end: 140, bank: 14 }; // bank: how far from the middle the bridge ends and the grass bank begins
 // IL 40 over I-80 at Exit 45. It runs straight north and south there, as in life. flat is longer, because I-80 has grass in the middle here
-export const OVER45 = { ...EXIT45, ux: 0, uz: -1, top: 6.4, flat: 27, end: 150 }, BRIDGES = [OVERPASS, OVER45];
+export const OVER45 = { ...EXIT45, ux: 0, uz: -1, top: 6.4, flat: 27, end: 150, bank: 21 };
 const O = OVERPASS, onM = s => [O.x + uM[0] * s, O.z + uM[1] * s], onI = s => [O.x + uI[0] * s, O.z + uI[1] * s];
 // I-80 as it is drawn, with its bends. on80: the point where x crosses it, o meters to its south (north is below 0)
 const I80 = [...ROAD, i1, i2, P(1100, -1480), P(1700, -1010), P(2050, -500), P(2203, -275)], LINE80 = round(I80, 260, false);
 lay(LINE80.filter(p => p[0] < -3000)); // the land follows it, see land.js
 export const on80 = (x, o = 0) => { let i = 1; while (i < LINE80.length - 1 && LINE80[i][0] < x) i++; const a = LINE80[i - 1], b = LINE80[i], u = unit(a, b), k = (x - a[0]) / (b[0] - a[0]); return [x - u[1] * o, a[1] + (b[1] - a[1]) * k + u[0] * o]; };
+// IL 78 over I-80 at Exit 33. I-80 runs on the slant there, so the bridge is longer
+export const OVER33 = { x: EXIT33.x, z: on80(EXIT33.x)[1], ux: 0, uz: -1, top: 6.4, flat: 33, end: 158, bank: 27 }, BRIDGES = [OVERPASS, OVER45, OVER33];
 // How far south of the middle of I-80 a point is, anywhere along it
 export const from80 = (x, z) => { const a = on80(x - 2), b = on80(x + 2); return (z - (a[1] + b[1]) / 2) * 4 / Math.hypot(4, b[1] - a[1]); };
 // Ramps on I-80 have a lane of their own beside it first (the owner chose real exit lanes, December 31, 2026). LANE: from the middle of I-80 to the middle of that lane
 const LANE = 13.7, ramp = (i, m) => { const a = onI(i), b = onM(m), s = Math.sign(i), k = Math.sign(m); return [on80(O.x + s * 440), on80(O.x + s * 340, -k * LANE), on80(O.x + s * 225, -k * LANE), [a[0] * 0.4 + b[0] * 0.4 + O.x * 0.2, a[1] * 0.4 + b[1] * 0.4 + O.z * 0.2], b]; };
 // The exit for trucks coming from the Loop. It meets Main St squarely, because the way into town is a left turn there and a trailer cannot make a sharper one.
 const at80 = (i, m) => [O.x + uI[0] * i + uM[0] * m, O.z + uI[1] * i + uM[1] * m], square = (i, m) => { const s = Math.sign(i), k = Math.sign(m); return [on80(O.x + s * 440), on80(O.x + s * 340, -k * LANE), on80(O.x + s * 230, -k * LANE), at80(s * 150, k * 58), at80(s * 82, m), onM(m)]; }; // square: it meets Main St squarely, for left turns there
-// The same four corners at Exit 45. e: meters to the east, m: to the north
-const at45 = (e, m) => [EXIT45.x + e, EXIT45.z - m], ramp45 = (e, m) => { const s = Math.sign(e), k = Math.sign(m), l = -k * (LANE + median(EXIT45.x)), x = EXIT45.x; return [on80(x + s * 430), on80(x + s * 330, l), on80(x + s * 225, l), at45(s * 140, k * 62), at45(s * 78, m), at45(0, m)]; };
+// Exit 45 as it is in life: all four ramps are west of IL 40. On each side a loop close to the bridge and a longer ramp around it. The north side is the way off and onto I-80 West, the south side the same, mirrored, for I-80 East.
+// All of them from I-80 to IL 40. k: 1 north, -1 south. e: meters east of IL 40, o: meters from the middle of I-80
+const X45 = EXIT45.x, L45 = LANE + median(X45), TURN45 = 86, p45 = (k, e, o) => on80(X45 + e, -k * o), arc = (k, r, from, to) => { const l = []; for (let a = from; a <= to; a += 15) { const t = a * Math.PI / 180; l.push(p45(k, -215 - r * Math.sin(t), L45 + TURN45 - r * Math.cos(t))); } return l; };
+const loop45 = k => [p45(k, -20, 0), p45(k, -120, L45), p45(k, -200, L45), ...arc(k, TURN45, 10, 170), p45(k, -200, L45 + 2 * TURN45), p45(k, 0, L45 + 2 * TURN45)];
+const long45 = k => [p45(k, -745, 0), p45(k, -645, L45), p45(k, -530, L45), p45(k, -440, 27), p45(k, -385, 45), p45(k, -346, 76), ...arc(k, TURN45 + 19, 90, 175), p45(k, 0, L45 + 2 * TURN45 + 19)];
+// Exit 33 is a plain diamond on the slant, as in life. e: to the east, m: to the north
+const X33 = EXIT33.x, ramp33 = (e, m) => { const s = Math.sign(e), k = Math.sign(m), l = -k * (LANE + median(X33)); return [on80(X33 + s * 430), on80(X33 + s * 330, l), on80(X33 + s * 225, l), on80(X33 + s * 145, -k * 60), [X33 + s * 76, OVER33.z - m], [X33, OVER33.z - m]]; };
 // The rest areas: off I-80, past the parking, and back on. side: 1 south, for trucks going east, -1 north, for trucks going west
 export const AWAY = 52, rest = side => [[-330, 0], [-240, 1], [-165, 1], [-100, 2], [100, 2], [165, 1], [240, 1], [330, 0]].map(([a, o]) => on80(REST + a * side, side * [0, LANE + median(REST), AWAY][o]));
 // Height of a bridge above the ground, under a truck at x,z facing h. Zero anywhere else, including on I-80 below it.
@@ -95,9 +103,15 @@ const roads = [
   street('Church St', [P(103, 414), P(103, -701)]), street('Euclid Ave', [P(205, 414), P(205, -701)]), street('5th St', [P(410, 414), P(410, -198)]),
 ];
 // West of Princeton. These come last, so every road before them keeps its place in the list.
-roads.push(street('IL 40', [at45(0, 335), at45(0, -335)], 'highway', { over: 'I-80' }),
-  ...[[330, 165], [-330, -165], [-330, 165], [330, -165]].map(([e, m]) => street('I-80 ramp', ramp45(e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 45', label: e > 0 ? 'I-80 East' : 'I-80 West' })),
-  ...[1, -1].map(side => street('Rest area', rest(side), 'ramp', { r: 60, one: 1, exit: 'Rest Area', rest: true, label: 'Rest Area' })));
+roads.push(street('IL 40', [[X45, EXIT45.z - 335], [X45, US6[0][1]]], 'highway', { over: 'I-80' }),
+  ...[1, -1].flatMap(k => [[loop45, k], [long45, -k]].map(([f, one]) => street('I-80 ramp', f(k), 'ramp', { r: 24, one, exit: 'Exit 45', label: k > 0 ? 'I-80 West' : 'I-80 East' }))),
+  ...[1, -1].map(side => street('Rest area', rest(side), 'ramp', { r: 60, one: 1, exit: 'Rest Area', rest: true, label: 'Rest Area' })),
+  // Exit 33, US 6 and the two small towns, see towns.js
+  street('IL 78', [[X33, OVER33.z - 335], [X33, -737]], 'highway', { over: 'I-80' }), ...[[330, 177], [-330, -177], [-330, 177], [330, -177]].map(([e, m]) => street('I-80 ramp', ramp33(e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 33', label: e > 0 ? 'I-80 East' : 'I-80 West' })),
+  street('US 6', US6, 'highway', { r: 34 }), street('Lathrop St', LATHROP, 'highway'), ...STREETS.map(([name, kind, pts, town]) => street(name, pts, kind, { town })));
+// They lie on beds of their own through the hills, see land.js. half: to the edge of what is on it, flat: level this far
+{ const by = name => roads.findLast(r => r.name === name), way = (name, flat) => { const r = by(name); return { kind: 'road', name, line: round(r.pts, r.r), half: KIND[r.kind], flat, grade: 0.07 }; };
+  lie([way('US 6', 34), way('IL 40', 13), way('IL 78', 13), way('Lathrop St', 13), { kind: 'canal', line: round(CANAL, 90), half: 13, flat: 17, grade: 0.012 }, { kind: 'rail', line: round(TRACK.slice(0, 8), 120), half: 6, flat: 9, grade: 0.03 }, { kind: 'rail', line: round(TRACK.slice(6), 120), half: 6, flat: 9, grade: 0.03, rides: true }]); }
 
 /* ---------- find crossings and split the roads into a network ---------- */
 export const NODES = [], EDGES = [];
@@ -127,7 +141,7 @@ export const NODES = [], EDGES = [];
       for (let k = 0; k <= n; k++) pts.push(at(s0 + (s1 - s0) * k / n));
       pts[0] = { x: a.x, z: a.z }; pts[n] = { x: b.x, z: b.z };
       let s = 0; pts.forEach((q, k) => { if (k) s += Math.hypot(q.x - pts[k - 1].x, q.z - pts[k - 1].z); q.s = s; });
-      const e = { i: EDGES.length, a, b, pts, len: s, name: l.r.name, label: l.r.label || l.r.name, kind: l.r.kind, half: KIND[l.r.kind], bridge: l.r.bridge, ridge: l.r.ridge, one: l.r.one, exit: l.r.exit, rest: l.r.rest };
+      const e = { i: EDGES.length, a, b, pts, len: s, name: l.r.name, label: l.r.label || l.r.name, kind: l.r.kind, half: KIND[l.r.kind], bridge: l.r.bridge, ridge: l.r.ridge, town: l.r.town, one: l.r.one, exit: l.r.exit, rest: l.r.rest };
       EDGES.push(e); a.edges.push(e); b.edges.push(e);
     }
   }

@@ -9,6 +9,8 @@ const CARGO = {
   dist: ['Appliances', 'Bicycles', 'Canned goods', 'Truck tires'],
   market: ['Antiques', 'Baked goods', 'Garden supplies', 'Hardware'],
   timber: ['Firewood', 'Roof trusses', 'Landscape stone', 'Log siding'],
+  creek: ['Livestock feed', 'Fence posts', 'Tractor parts', 'Seed corn'],
+  canal: ['Canned goods', 'Paper rolls', 'Appliances', 'Boat parts'],
 };
 export const named = cargo => cargo === 'Empty trailer' ? 'an empty trailer' : cargo.toLowerCase();
 export const siteOf = id => S.ALL.find(s => s.id === id);
@@ -26,7 +28,7 @@ export const TYPES = {
   heavy: { name: 'Extra heavy', note: 'Slow to get going and slow to stop.', rate: 1.3, cargo: ['Steel coils', 'Bank vaults', 'Concrete beams', 'Bulldozer parts', 'Anvils'] },
   weird: { name: 'Weird', note: 'Do not ask. Just drive.', rate: 1.1, cargo: ['Bouncy castles', 'Garden gnomes', 'A giant chili pot', 'Rubber ducks', 'Disco balls', 'Inflatable dinosaurs', 'Used mannequins'] },
 };
-export const ALL_CARGO = [...Object.values(CARGO), ...Object.values(TYPES).map(q => q.cargo), CARS].flat(); // each one has its look in cargo.js
+export const ALL_CARGO = [...new Set([...Object.values(CARGO), ...Object.values(TYPES).map(q => q.cargo), CARS].flat())]; // each one has its look in cargo.js
 // hard: a delivery that takes more skill. squeeze: trailers stand close on both sides of the bay. spot: a painted spot beside the building. blind: set up in a yellow box and back in toward the blind side.
 export const HARD = {
   squeeze: { name: 'Hard: between two trailers', note: 'Trailers are parked close on both sides of your bay.', rate: 1.25 },
@@ -34,9 +36,10 @@ export const HARD = {
   blind: { name: 'Hard: blind side', note: 'Stop in the yellow box, then back in from there. No overhead view.', rate: 1.4 },
 };
 // A corn haul: from the board to the elevator with an empty grain trailer, then on to the plant. full: it has been filled.
-function cornLoad(from, n) {
-  const f = siteOf('farm'), p = siteOf('plant'), dist = (from === 'farm' ? 0 : S.roadBetween(siteOf(from), f)) + S.roadBetween(f, p);
-  return { id: `${from}-${n}`, from, to: 'plant', role: 'corn', kind: 'corn', cargo: 'Corn', bay: 0, pay: Math.round((350 + dist * 0.55 + n * 37 % 90) / 10) * 10, weight: 38 + n % 5, dist: Math.round(dist), par: Math.round((100 + dist / 14) / 5) * 5 };
+// to: which of the two plants takes it.
+function cornLoad(from, n, to = 'plant') {
+  const f = siteOf('farm'), p = siteOf(to), dist = (from === 'farm' ? 0 : S.roadBetween(siteOf(from), f)) + S.roadBetween(f, p);
+  return { id: `${from}-${n}`, from, to, role: 'corn', kind: 'corn', cargo: 'Corn', bay: 0, pay: Math.round((350 + dist * 0.55 + n * 37 % 90) / 10) * 10, weight: 38 + n % 5, dist: Math.round(dist), par: Math.round((100 + dist / 14) / 5) * 5 };
 }
 // A car haul: six cars on two levels, for 20% more than a plain load.
 function carLoad(from, to, n) {
@@ -47,7 +50,7 @@ export const goalOf = j => siteOf(j.kind === 'corn' && !j.full ? 'farm' : j.to);
 export const isLoaded = j => !!j && (j.kind !== 'corn' || !!j.full);
 const pickBy = (list, n, salt) => list[((n * 2654435761 + salt * 40503) >>> 9) % list.length];
 export function makeLoad(from, to, n, role = 'easy') {
-  if (role === 'corn') return cornLoad(from, n); if (role === 'cars') return carLoad(from, to, n);
+  if (role === 'corn') return cornLoad(from, n, siteOf(to)?.thru && to !== 'farm' ? to : 'plant'); if (role === 'cars') return carLoad(from, to, n);
   const dist = S.roadBetween(siteOf(from), siteOf(to)), at = S.SITES.findIndex(s => s.id === from), empty = role === 'empty';
   const type = role === 'special' ? pickBy(Object.keys(TYPES), n, at) : null, hard = role === 'hard' ? pickBy(Object.keys(HARD), n, at + 9) : null, list = type ? TYPES[type].cargo : CARGO[from];
   const kind = empty ? 'empty' : role === 'plain' || hard === 'spot' ? 'drop' : 'reload', rate = (empty ? 0.55 : kind === 'drop' ? 1.15 : 1) * (TYPES[type]?.rate || 1) * (HARD[hard]?.rate || 1);
@@ -76,10 +79,19 @@ export function payFor(job, health, dock, used = 0, rough = 0) {
   return { grade, lost, thaw, early, rush, care, traffic, weather, late: !!job.rush && !rush, total: Math.max(0, job.pay - lost - thaw) + early + rush + care + traffic + weather + grade.bonus };
 }
 export const label = s => s.place ? `${s.name}, ${s.place}` : s.name;
-// Eight loads for a depot's board, one for each role. The ones for a bay each go to a different place, the car haul to one of the same places. The elevator and the plant only have corn.
-export const freshBoard = (from, n) => { const to = others(from), corn = cornLoad(from, n + 6); return siteOf(from).thru ? [corn] : [...DOCK_ROLES.map((role, i) => makeLoad(from, to[(n + i) % to.length], n + i, role)), corn, carLoad(from, to[(n + 3) % to.length], n + 7)]; };
-// Fills the gap on a board with the role that is missing. No more than two loads go to the same place.
-export const nextLoad = (from, board, n) => { const free = others(from).filter(id => board.filter(o => o.to === id).length < 2); return makeLoad(from, pickBy(free, n, 3), n, siteOf(from).thru ? 'corn' : ROLES.find(r => !board.some(o => o.role === r)) || 'easy'); };
+// Long hauls. The small towns on I-80 west are 4 to 6 minutes away, so the board always mixes near and far: about 3 of 8 loads at a Princeton depot go there (the owner, December 31, 2026), and one or two of 8 from one town to another.
+const far = id => !!siteOf(id).west, FAR = from => far(from) ? 1 : 3, longs = board => board.filter(o => far(o.to)).length;
+// Eight loads for a depot's board, one for each role. The ones for a bay each go to a different place, the car haul to one of the same places. The elevator and the plants only have corn.
+export function freshBoard(from, n) {
+  const all = others(from), near = all.filter(id => !far(id)), away = all.filter(far), last = n % 2, corn = cornLoad(from, n + 6, !far(from) && last ? 'mud' : 'plant'); if (siteOf(from).thru) return [corn];
+  const at = away.map((_, i) => (n + i * 3) % DOCK_ROLES.length), to = i => { const k = at.indexOf(i); return k < 0 ? near[(n + i) % near.length] : away[k]; }; // which of the loads for a bay go far
+  return [...DOCK_ROLES.map((role, i) => makeLoad(from, to(i), n + i, role)), corn, carLoad(from, !far(from) && !last ? away[(n >> 1) % away.length] : near[(n + 3) % near.length], n + 7)];
+}
+// Fills the gap on a board with the role that is missing. No more than two loads go to the same place, and the number of long hauls stays about the same.
+export const nextLoad = (from, board, n) => {
+  if (siteOf(from).thru) return cornLoad(from, n, n % 2 ? 'mud' : 'plant'); const role = ROLES.find(r => !board.some(o => o.role === r)) || 'easy', go = longs(board) < FAR(from); if (role === 'corn') return cornLoad(from, n, go ? 'mud' : 'plant');
+  const free = others(from).filter(id => board.filter(o => o.to === id).length < 2), good = free.filter(id => far(id) === go); return makeLoad(from, pickBy(good.length ? good : free, n, 3), n, role);
+};
 // Puts a held load back on a new board, in place of the one going to the same depot.
 export const keepHeld = (board, h) => { const i = Math.max(0, h.role === 'cars' ? board.findIndex(o => o.role === 'cars') : board.findIndex(o => o.to === h.to && o.role !== 'cars')); board[i] = { ...h, role: board[i].role }; return board; };
 // Splits the pay for a load by how far each driver hauled it. legs: { driver: meters }. The one who delivers gets any rounding, and all of it if nobody went far.

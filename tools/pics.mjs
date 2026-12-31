@@ -7,6 +7,8 @@ const keep = async (p, name) => { await p.screenshot({ path: '/tmp/pic.png' }); 
 // each one places the truck, then draws a single frame. eye and at: the camera, [across, up, ahead] of the truck. Without them the game's own view is used
 const SHOTS = {
   west: { road: -6330, light: 'sunset', cam: 'chase' },
+  sheffield: { at0: [-5775.5, -190, 0], time: 15, cam: 'free', eye: [5, 6.5, -25], at: [-1, 2, 20] },
+  annawan: { at0: [-9267.3, -1235, 0], time: 10, cam: 'free', eye: [9, 7.5, -25], at: [-3, 1.5, 22] },
   rest: { lot: true, cam: 'free', eye: [24, 1.5, -26], at: [-16, -4.5, 12] },
   driving: { at0: [-3.5, 60, 0], cam: 'free', eye: [9, 5.5, 17], at: [0, 1.5, -3], bend: 0.35 },
   cab: { at0: [-3.5, 330, 0], cam: 'cab' },
@@ -39,7 +41,7 @@ for (const [name, q] of Object.entries(SHOTS)) {
     if (q.haul) G.job = { id: 'h', to: 'home', bay: 1, kind: 'reload', cargo: q.haul, weight: 20, health: 100, used: 0, pay: 1 };
     if (q.pump) { const s = S.PUMPS[1], h = S.wrap(s.h + Math.PI / 2); Object.assign(t, { ...S.toWorld(s, -1, S.PUMP_LANES[0]), h, th: h }); }
     rig.setTarget(); rig.cam = q.cam === 'free' ? 'chase' : q.cam; await wait(q.traffic ? 14000 : q.parked ? 5000 : 1500); window.rigHold = true; await wait(400);
-    if (q.cam === 'free') { const c = Math.cos(t.h), s = Math.sin(t.h), f = a => [t.x + a[0] * c + a[2] * s, a[1], t.z - a[0] * s + a[2] * c]; rig.shot(f(q.eye), f(q.at)); }
+    if (q.cam === 'free') { const c = Math.cos(t.h), s = Math.sin(t.h), up = (await import('/land.js')).hill(t.x, t.z), f = a => [t.x + a[0] * c + a[2] * s, a[1] + up, t.z - a[0] * s + a[2] * c]; rig.shot(f(q.eye), f(q.at)); }
   }, q); await p.waitForTimeout(300); await keep(p, name); await p.context().close();
 }
 if (want('arrival')) { // the home screen at sunset

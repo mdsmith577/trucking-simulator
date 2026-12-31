@@ -3,7 +3,7 @@
 
 import { AWAY, CORNERS, EDGES, TOWN, bridge, deck, hill, nearestRoad, distance, route as findRoute } from './roads.js';
 import { EDGE, beside } from './land.js';
-import { REST } from './west.js';
+import { ANNAWAN, REST } from './west.js';
 import { past } from './plains.js';
 import * as Scene from './scenery.js';
 import * as Gears from './gears.js';
@@ -14,6 +14,14 @@ const JACKKNIFE = 1.3;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+// Solid boxes inside a depot: [minX, maxX, minZ, maxZ]
+export const BOXES = [
+  [-30, 30, DOCK_Z, 86],                 // warehouse
+  [-19.4, -16.6, 48, DOCK_Z], [16.6, 19.4, 48, DOCK_Z], // parked trailers
+  [-42, -41, 9, 88], [41, 42, 9, 88],    // fences
+  [-39, -35, 14, 19],                    // gatehouse
+  [34.4, 37.6, 83.2, 83.7], [-37.6, -34.4, 83.2, 83.7], // concrete stops behind the painted spots
+];
 /* ---------- depots, each beside a straight piece of road ---------- */
 const loop = (id, name, edge, color) => {
   const p = CORNERS[edge], q = CORNERS[(edge + 1) % CORNERS.length];
@@ -23,16 +31,22 @@ const loop = (id, name, edge, color) => {
   return { id, name, x, z, h: Math.atan2(nx, nz), color };
 };
 const town = (id, name, x, z, east, color) => { const n = nearestRoad(TOWN.x + x, TOWN.z + z), k = (n.dz > 0 ? 1 : -1) * (east ? 1 : -1); return { id, name, place: 'Princeton', x: n.x, z: n.z, h: Math.atan2(n.dz * k, -n.dx * k), color }; };
+// A place beside a road, on the side that h points to. The small towns
+const out = (id, name, place, x, z, h, color, more = {}) => { const n = nearestRoad(x, z), k = Math.sin(h) * -n.dz + Math.cos(h) * n.dx > 0 ? 1 : -1; return { id, name, place, x: n.x, z: n.z, h: Math.atan2(-n.dz * k, n.dx * k), color, west: true, ...more }; };
+const wide = s => ({ ...s, side: 64, car: { x: 66, z: 24 }, boxes: [...BOXES.filter(b => b[0] !== 41), [41, 42, 41, 88], [42, 106, 40.5, 41.5], [105.5, 106.5, 11, 41]] });
 export const SITES = [
   loop('home', 'Pine Hollow Depot', 0, 0x3d6f8e), loop('mill', 'Copper Ridge Mill', 2, 0xb5532f), loop('port', 'Port Ansel Cold Dock', 4, 0x2f7f86),
   town('grain', 'Prairie Grain Elevator', -36, -972, false, 0xc08a2e), town('dist', 'I-80 Freight Center', -104, -1228, true, 0x4a5d8a), town('market', 'Main Street Market', 103, 146, true, 0x8a3f36),
   town('timber', 'Timber Ridge Supply', 2083, 2383, false, 0x5d7a3a),
+  // The small towns on I-80 west. west: farther than the rest, see loads.js. side: more yard to the right of the building, with the painted spot for car haulers in it (car), clear of the bays and of trucks swinging in to back up (the owner, December 31, 2026)
+  wide(out('creek', 'Coal Creek Farm Supply', 'Sheffield', -8772, -300, 0, 0x7a8f3a)), wide(out('canal', 'Canal Town Freight', 'Annawan', ANNAWAN.x, ANNAWAN.z + 173, Math.PI / 2, 0x2f6f9a)),
 ];
 // Drive-through places for corn: the elevator fills, the plant takes the dump. The lane runs along the building, z = LANE in the yard, with the spout or grate at x = 0.
 // w and d: half the width and the depth of the yard. boxes: what is solid in it, like BOXES. Names here are made up.
 export const LANE = 44, THRU = [
   { id: 'farm', name: 'Homestead Farm Elevator', place: 'Princeton', x: TOWN.x + 830, z: TOWN.z, h: Math.PI, color: 0x8a6a1f, thru: true, w: 60, d: 100, boxes: [[-0.6, 0.6, 38, 39.2], [-0.6, 0.6, 48.8, 50], [-49, 49, 57, 97], [-27, -20, 19, 27]] },
   { id: 'plant', name: 'Baron Ethanol', place: 'Hennepin', x: TOWN.x + 3140, z: TOWN.z + 3010, h: 0, color: 0x1f5f8a, thru: true, w: 70, d: 110, boxes: [[-9, 9, 37.6, 38.4], [-9, 9, 49.6, 50.4], [-62, 62, 59, 108], [20, 28, 19, 27]] },
+  out('mud', 'Mud Creek Ethanol', 'Annawan', ANNAWAN.x + 660, ANNAWAN.z - 65, 0, 0x3f7a4a, { thru: true, w: 70, d: 110, boxes: [[-9, 9, 37.6, 38.4], [-9, 9, 49.6, 50.4], [-62, 62, 59, 108], [20, 28, 19, 27]] }),
 ];
 export const ALL = [...SITES, ...THRU];
 // Truck stops: fuel, repairs and food. Drive-through, with a lane on each side of the pumps. They have no loads, so they are not in ALL. Names are made up.
@@ -42,6 +56,7 @@ export const PUMPS = [
   pumps('elm', 'Elm City Fuel', 'US 6', { x: TOWN.x + 975, z: TOWN.z, h: 0, color: 0x2c7a4b }),
   pumps('rat', 'River Rat Fuel', 'Hennepin', { x: TOWN.x + 3060, z: TOWN.z + 3010, h: Math.PI, color: 0x1f5f8a }),
   pumps('moose', 'Moose Juice Fuel', 'Tamarack Loop', loop('', '', 3, 0x7a4a1f), [[-24, -18, 9.5, 13]]), // and a moose
+  { ...pumps('frank', "Full Tank Frank's", 'I-80 Exit 33', out('', '', '', ANNAWAN.x, ANNAWAN.z - 149, -Math.PI / 2, 0x2f5fa0)), west: true },
 ];
 export const PUMP_LANES = [36.5, 51.5];
 // The headquarters: a lot of its own with four pull-through parking places, two in each lane. No loads and no pumps, so it is in neither list above. The rules for it are in hq.js, the inside in room.js.
@@ -60,21 +75,13 @@ const stopover = (id, place, side) => { const p = beside(REST, side * AWAY); ret
 export const RESTS = [stopover('resteast', 'I-80 East', 1), stopover('restwest', 'I-80 West', -1)];
 for (const s of [...ALL, ...PUMPS, BASE, ...RESTS]) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
 
-// Solid boxes inside a depot: [minX, maxX, minZ, maxZ]
-export const BOXES = [
-  [-30, 30, DOCK_Z, 86],                 // warehouse
-  [-19.4, -16.6, 48, DOCK_Z], [16.6, 19.4, 48, DOCK_Z], // parked trailers
-  [-42, -41, 9, 88], [41, 42, 9, 88],    // fences
-  [-39, -35, 14, 19],                    // gatehouse
-  [34.4, 37.6, 83.2, 83.7], [-37.6, -34.4, 83.2, 83.7], // concrete stops behind the painted spots
-];
-const within = (list, x, z) => { for (const s of list) { if (Math.abs(x - s.x) > 130 || Math.abs(z - s.z) > 130) continue; const p = toLocal(s, x, z); if (Math.abs(p.x) < (s.w || 42) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
+const within = (list, x, z) => { for (const s of list) { if (Math.abs(x - s.x) > 140 || Math.abs(z - s.z) > 140) continue; const p = toLocal(s, x, z), w = s.w || 42; if (p.x > -w && p.x < w + (s.side || 0) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
 export const inYard = (x, z) => within(ALL, x, z), inStop = (x, z) => within(PUMPS, x, z); // a depot with loads, or a truck stop
 export const inBase = (x, z) => within([BASE], x, z); // on the headquarters lot
 export const inRest = (x, z) => within(RESTS, x, z);
 export const inLot = (x, z) => inYard(x, z) || inStop(x, z) || inBase(x, z) || inRest(x, z);
 // Any pavement of a depot, a corn place or a truck stop within this many meters. Odd physics stays off there.
-export const nearLot = (x, z, gap = 40) => [...ALL, ...PUMPS, BASE, ...RESTS].some(s => { const p = toLocal(s, x, z); return Math.abs(p.x) < (s.w || 42) + gap && p.z > -2 - gap && p.z < (s.d || 88) + gap; });
+export const nearLot = (x, z, gap = 40) => [...ALL, ...PUMPS, BASE, ...RESTS].some(s => { const p = toLocal(s, x, z); return p.x > -(s.w || 42) - gap && p.x < (s.w || 42) + (s.side || 0) + gap && p.z > -2 - gap && p.z < (s.d || 88) + gap; });
 // The truck stop where this truck stands beside the pumps, on either side of them.
 export function atPump(t) { const x = t.x + Math.sin(t.h) * 2.5, z = t.z + Math.cos(t.h) * 2.5, s = inStop(x, z); if (!s) return null; const p = toLocal(s, x, z); return Math.abs(p.x) < 9 && PUMP_LANES.some(l => Math.abs(p.z - l) < 5.5) ? s : null; }
 
@@ -255,10 +262,10 @@ export function chute(t, s) {
 }
 // The painted spot for a car haul: pull forward along the building, from either side, with room behind for the ramps and the cars. z: how deep in the yard. x: the middle of the trailer, past the middle of the yard.
 // d: 1 or -1, the way the truck points along the yard. go: meters still to roll forward, side: off the middle of the spot, angle: degrees off.
-export const CARS = { z: 24, x: 8 };
-export const carWay = (t, s) => { const k = Math.sin(wrap(t.th - s.h)); return Math.abs(k) > 0.6 ? Math.sign(k) : toLocal(s, t.x, t.z).x > 0 ? -1 : 1; };
+export const CARS = { z: 24, x: 8 }, carAt = (s, d) => s.car ? s.car : { x: d * CARS.x, z: CARS.z }; // carAt: the middle of the trailer in the yard. The newer depots have the spot in a part of the yard of its own, in the same place both ways
+export const carWay = (t, s) => { const k = Math.sin(wrap(t.th - s.h)); return Math.abs(k) > 0.6 ? Math.sign(k) : toLocal(s, t.x, t.z).x > (s.car?.x || 0) ? -1 : 1; };
 export function carSpot(t, s) {
-  const d = carWay(t, s), c = trailerAt(t, -5.5), p = toLocal(s, c.x, c.z), side = p.z - CARS.z, go = CARS.x - p.x * d, angle = wrap(t.th - s.h - d * Math.PI / 2) * 180 / Math.PI, lined = Math.abs(side) < 2 && Math.abs(angle) < 15; // forgiving, because a trailer is seldom straight after the turn in
+  const d = carWay(t, s), c = trailerAt(t, -5.5), p = toLocal(s, c.x, c.z), q = carAt(s, d), side = p.z - q.z, go = (q.x - p.x) * d, angle = wrap(t.th - s.h - d * Math.PI / 2) * 180 / Math.PI, lined = Math.abs(side) < 2 && Math.abs(angle) < 15; // forgiving, because a trailer is seldom straight after the turn in
   return { d, go, side, angle, lined, ok: lined && Math.abs(go) < 2.4 };
 }
 // The trailers standing close to the bay of a squeeze delivery. They are there on every phone while somebody hauls that load.

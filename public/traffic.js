@@ -2,6 +2,7 @@
 // and on the phone in a solo game or with no signal. The phone draws what it is told either way (see cars.js).
 import { EDGES, NODES, TOWN, bridge, median, nearestRoad } from './roads.js';
 import { DAY, hourOf } from './clock.js';
+import { townAt } from './towns.js';
 
 export const LONG = 2.25, WIDE = 0.95, STEP = 0.15; // half a car, and seconds between two moves
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -46,7 +47,7 @@ const reach = t => inTown(t.x, t.z) ? 190 : 320; // how far that is. Closer in t
 /* ---------- the roads cars use ---------- */
 const RANK = { interstate: 3, highway: 2, main: 2, loop: 2, ramp: 1, street: 1 }, runs = e => !!RANK[e.kind];
 const laneOf = (e, id) => e.kind === 'interstate' ? id % 2 ? 8.2 : 2.9 : e.half / 2;
-const limit = (e, x, z) => { const town = inTown(x, z); return { interstate: 28, ramp: 13, loop: 19, street: 9.5, main: town ? 11.5 : 17, highway: town ? 12.5 : 21 }[e.kind]; }; // m/s
+const limit = (e, x, z) => { const town = inTown(x, z) || townAt(x, z); return { interstate: 28, ramp: 13, loop: 19, street: 9.5, main: town ? 11.5 : 17, highway: town ? 12.5 : 21 }[e.kind]; }; // m/s
 // The place s meters along a road for a car going dir, off meters right of the middle.
 function spot(e, dir, s, off) {
   const n = e.pts.length - 1, q = clamp(dir > 0 ? s : e.len - s, 0, e.len); let i = clamp(Math.ceil(q / e.len * n), 1, n); while (i > 1 && e.pts[i - 1].s > q) i--; while (i < n && e.pts[i].s < q) i++;

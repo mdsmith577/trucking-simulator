@@ -1,10 +1,11 @@
 // The quiet screen: on a calm stretch of country road the extra buttons fade away. No page code: main.js says what is going on and draws it, touch.js brings the buttons back, tests/fade.mjs checks it.
 import { TOWN, nearestRoad, inLot } from './sim.js';
 import { LIGHTS, inTown } from './traffic.js';
+import { townAt } from './towns.js';
 export const CALM = 6, FAST = 9, SLOW = 6; // seconds of steady driving before it goes quiet. It starts above FAST and ends below SLOW, in meters a second (20 and 13 mph)
 const OPEN = ['loop', 'highway', 'main', 'interstate', 'lane'], NEAR_LIGHT = 140; // kinds of road that can be quiet, outside town and this far from a stoplight
 export function country(x, z) {
-  if (inTown(x, z) || inLot(x, z) || LIGHTS.some(l => Math.hypot(l.x - x, l.z - z) < NEAR_LIGHT)) return false;
+  if (inTown(x, z) || townAt(x, z) || inLot(x, z) || LIGHTS.some(l => Math.hypot(l.x - x, l.z - z) < NEAR_LIGHT)) return false;
   const n = nearestRoad(x, z); return OPEN.includes(n.e.kind) && !n.e.ridge && n.over < 0;
 }
 // How far ahead the next thing to do is, in game meters: a turn, or the end of the way. w is a way from path() in roads.js.
