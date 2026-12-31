@@ -81,15 +81,16 @@ export function payFor(job, health, dock, used = 0, rough = 0) {
 export const label = s => s.place ? `${s.name}, ${s.place}` : s.name;
 // Long hauls. The small towns on I-80 west are 4 to 6 minutes away, so the board always mixes near and far: about 3 of 8 loads at a Princeton depot go there (the owner, December 31, 2026), and one or two of 8 from one town to another.
 const far = id => !!siteOf(id).west, FAR = from => far(from) ? 1 : 3, longs = board => board.filter(o => far(o.to)).length;
+const NEARBY = ['easy', 'rush']; // from Princeton these stay near, so a quick job is always there. From a small town the easy one goes to the other small town
 // Eight loads for a depot's board, one for each role. The ones for a bay each go to a different place, the car haul to one of the same places. The elevator and the plants only have corn.
 export function freshBoard(from, n) {
   const all = others(from), near = all.filter(id => !far(id)), away = all.filter(far), last = n % 2, corn = cornLoad(from, n + 6, !far(from) && last ? 'mud' : 'plant'); if (siteOf(from).thru) return [corn];
-  const at = away.map((_, i) => (n + i * 3) % DOCK_ROLES.length), to = i => { const k = at.indexOf(i); return k < 0 ? near[(n + i) % near.length] : away[k]; }; // which of the loads for a bay go far
+  const calm = DOCK_ROLES.map((r, i) => i).filter(i => !NEARBY.includes(DOCK_ROLES[i])), at = far(from) ? [0] : away.map((_, i) => calm[(n + i) % calm.length]), to = i => { const k = at.indexOf(i); return k < 0 ? near[(n + i) % near.length] : away[k]; }; // which of the loads for a bay go far
   return [...DOCK_ROLES.map((role, i) => makeLoad(from, to(i), n + i, role)), corn, carLoad(from, !far(from) && !last ? away[(n >> 1) % away.length] : near[(n + 3) % near.length], n + 7)];
 }
 // Fills the gap on a board with the role that is missing. No more than two loads go to the same place, and the number of long hauls stays about the same.
 export const nextLoad = (from, board, n) => {
-  if (siteOf(from).thru) return cornLoad(from, n, n % 2 ? 'mud' : 'plant'); const role = ROLES.find(r => !board.some(o => o.role === r)) || 'easy', go = longs(board) < FAR(from); if (role === 'corn') return cornLoad(from, n, go ? 'mud' : 'plant');
+  if (siteOf(from).thru) return cornLoad(from, n, n % 2 ? 'mud' : 'plant'); const role = ROLES.find(r => !board.some(o => o.role === r)) || 'easy', go = longs(board) < FAR(from) && (far(from) || !NEARBY.includes(role)); if (role === 'corn') return cornLoad(from, n, go ? 'mud' : 'plant');
   const free = others(from).filter(id => board.filter(o => o.to === id).length < 2), good = free.filter(id => far(id) === go); return makeLoad(from, pickBy(good.length ? good : free, n, 3), n, role);
 };
 // Puts a held load back on a new board, in place of the one going to the same depot.

@@ -1763,7 +1763,7 @@ function moveCamera(dt, t) {
   } else if (camMode === 'top') { const c = S.trailerAt(t, t.gear < 0 ? (tall ? -9 : -13) : -3), d = [Math.sin(t.th), Math.cos(t.th)], y = tall ? 54 : 50; wantLook.set(c.x, 0, c.z); wantEye.set(c.x - d[0] * 7, y, c.z - d[1] * 7); }
   else { const mid = t.th + S.wrap(t.h - t.th) * 0.6, b = [Math.sin(mid), Math.cos(mid)], back = yard ? 21 : tall ? 25 : 21, up = yard ? 21 : 8.6; wantEye.set(t.x - b[0] * back, up, t.z - b[1] * back); wantLook.set(t.x + b[0] * (yard ? 6 : 13), 1, t.z + b[1] * (yard ? 6 : 13)); }
   if (unloading()) { // watching the cars roll off: from the road side, or down the lane when the phone is upright
-    const s = siteOf(G.job.to), d = rolls.get('me').way, e = S.toWorld(s, d * (tall ? -50 : -8.5), tall ? 26 : -8), l = S.toWorld(s, d * -8.5, tall ? 16 : 20); wantEye.set(e.x, tall ? 22 : 11.5, e.z); wantLook.set(l.x, tall ? -1 : 3, l.z);
+    const s = siteOf(G.job.to), d = rolls.get('me').way, c = S.carAt(s, d), x = c.x - d * S.CARS.x, z = c.z - S.CARS.z, e = S.toWorld(s, x + d * (tall ? -50 : -8.5), z + (tall ? 26 : -8)), l = S.toWorld(s, x + d * -8.5, z + (tall ? 16 : 20)); wantEye.set(e.x, tall ? 22 : 11.5, e.z); wantLook.set(l.x, tall ? -1 : 3, l.z);
   }
   if (errand) { const q = errand.view(tall); wantEye.set(...q.eye); wantLook.set(...q.at); } // watching the walk to the porch
   const lift = S.deck(t.x, t.z, t.h); wantEye.y += lift; wantLook.y += lift;
