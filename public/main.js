@@ -1832,7 +1832,7 @@ if (window.TAMARACK_PREVIEW) { // only in the private preview: goes through ever
   const next = e => { e.preventDefault(); if (drill || t.solo) return; const cargo = all[i = (i + 1) % all.length]; t.grain = false; G.job = { id: 'try', from: 'timber', to: 'home', kind: 'reload', cargo, bay: 1, pay: 1000, weight: 20, health: 100, used: 0 }; weigh(); setTarget(); b.textContent = `Next load (${i + 1} of ${all.length})`; toast(cargo, 2500); }; b.addEventListener('touchstart', next); b.addEventListener('mousedown', next);
 }
 if (window.TAMARACK_PREVIEW) { // only in the private preview: plays every small moment in turn, on US 6, in the light it needs
-  const b = el('button', '', 'Next moment'); let i = -1; b.type = 'button'; b.id = 'tryMoment'; b.style.cssText = 'left:50%;transform:translateX(-50%);top:calc(var(--t) + 84px);background:#fffffff0;padding:3px 16px 0'; $('hud').append(b); $('tryLoad').remove();
+  const b = el('button', '', 'Next moment'); let i = -1; b.type = 'button'; b.id = 'tryMoment'; b.style.cssText = 'left:var(--l);top:var(--t);background:#fffffff0;padding:3px 16px 0'; $('hud').append(b); $('tryLoad').remove();
   const next = e => { e.preventDefault(); if (drill) return; i = (i + 1) % MOMENTS.length; b.textContent = `Next moment (${i + 1} of ${MOMENTS.length})`; toast(MOMENTS[i].name, 2500); tryMoment(MOMENTS[i].id); }; b.addEventListener('touchstart', next); b.addEventListener('mousedown', next);
 }
 // Puts the truck where a moment can be seen and starts it. For the preview, the pictures and the tests.
