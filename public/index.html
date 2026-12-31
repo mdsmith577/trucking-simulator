@@ -109,7 +109,7 @@ canvas#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 
 #hud:has(#facts:not([hidden])) #acts{display:none}#info[aria-expanded=true]{background:var(--sign)!important;color:#fff}
 #facts{z-index:2;background:#fffffff7;border-radius:14px;padding:9px 12px 8px;box-shadow:0 6px 22px #0b2a2040;font-size:14px;line-height:1.2;touch-action:none;cursor:pointer}#facts header{display:flex;justify-content:space-between;gap:10px;font-weight:900;font-size:18px;line-height:1.1}#fcPay{color:var(--sign);white-space:nowrap}#facts p{margin:3px 0 0}#fcWay{color:var(--soft)}#fcStats{display:flex;gap:18px;margin:5px 0 0;font-size:12px;color:var(--soft);line-height:1.1}#fcStats dd{margin:0;font-weight:900;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}#facts #fcFact{background:#eef4f1;border-radius:9px;padding:6px 8px 3px;margin:5px -4px 0}#fcTag{font-weight:900;color:var(--sign)}
-@media (orientation:landscape){#facts{left:calc(var(--l) + min(210px,40vw) + 10px);right:calc(var(--r) + 238px);bottom:var(--b);max-width:340px;margin:0 auto}.manual #facts{right:calc(var(--r) + 260px)}}
+@media (orientation:landscape){#facts{left:calc(var(--l) + min(210px,40vw) + 10px);right:calc(var(--r) + 228px + var(--part));bottom:var(--b);max-width:340px;margin:0 auto}.manual #facts{right:calc(var(--r) + 250px + var(--part))}}
 @media (orientation:landscape) and (max-width:740px){#facts{right:calc(var(--r) + 166px + var(--part))}}
 @media (orientation:portrait){#facts{left:var(--l);right:var(--r);bottom:calc(var(--low) + 284px);max-width:420px;margin:0 auto}#cam,#cb{order:1}#info{order:2}#menu{order:3}#tools:has(#cb[hidden]) #info{order:4}.practice #facts{bottom:auto!important;top:calc(var(--coach) + 8px)}}
 
