@@ -6,7 +6,7 @@ import * as S from '../public/sim.js';
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, w = ms => new Promise(r => setTimeout(r, ms));
 const CLEAR = { rain: 0, snow: 0, fog: 0 }, ids = (hour, more = {}) => MOMENTS.filter(q => fits(q, { hour, w: CLEAR, rained: false, ...more })).map(q => q.id);
 /* the rules */
-{ ok('fifteen of them, each with its own id', MOMENTS.length === 15 && new Set(MOMENTS.map(q => q.id)).size === 16); const DAY = ['geese', 'flock', 'leaves', 'deer', 'balloon', 'rainbow', 'hawk', 'tractor'];
+{ ok('fifteen of them, each with its own id', MOMENTS.length === 15 && new Set(MOMENTS.map(q => q.id)).size === 15); const DAY = ['geese', 'flock', 'leaves', 'deer', 'balloon', 'rainbow', 'hawk', 'tractor'];
   ok('at noon only daytime ones', ids(12).length > 4 && ids(12).every(q => DAY.includes(q)), ids(12).join()); ok('at 11 at night only night ones', ids(23).length > 4 && !ids(23).some(q => DAY.includes(q)), ids(23).join()); let few = []; for (let h = 0; h < 24; h += 0.25) if (ids(h).length < 3) few.push(h); ok('at every hour there are at least three', !few.length, few.join());
   for (const [name, h] of [['sunrise', 6.6], ['day', 13], ['sunset', 18.6], ['night', 22]]) ok(`the ${name} light has at least four`, ids(h).length >= 4, ids(h).join());
   ok('a rainbow only the day after rain', !ids(8).includes('rainbow') && ids(8, { rained: true }).includes('rainbow') && !ids(12, { rained: true }).includes('rainbow')); ok('in rain and snow only what would be out', [{ rain: 1 }, { snow: 1 }].every(q => [8, 13, 22].every(h => ids(h, { w: { ...CLEAR, ...q } }).every(id => ['deer', 'owl', 'train'].includes(id))))); ok('nothing in thick fog', !ids(7, { w: { ...CLEAR, fog: 1 } }).length);
