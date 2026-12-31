@@ -51,7 +51,7 @@ export const since = (d, when, of) => d.mark?.[when] ? Math.max(0, count(d, of) 
 export function tallyUp(d, job, p, health, night) {
   const t = ready(d).tally, add = (k, yes) => { if (yes) t[k] = (t[k] || 0) + 1; }, corn = job.kind === 'corn';
   add('corn', corn); add('rush', p.rush > 0); add('early', p.early > 0); add('hard', job.hard); add('blind', job.hard === 'blind'); add('clean', health === 100); add('special', job.type); add('care', job.type === 'fragile' && health === 100); add('weird', job.type === 'weird'); add('night', night);
-  if (!corn) { t.streak = p.grade.bonus === 250 ? (t.streak || 0) + 1 : 0; t.best = Math.max(t.best || 0, t.streak); }
+  if (!corn && job.kind !== 'cars') { t.streak = p.grade.bonus === 250 ? (t.streak || 0) + 1 : 0; t.best = Math.max(t.best || 0, t.streak); }
   if (!t.seen?.includes(job.to)) t.seen = [...t.seen || [], job.to];
 }
 

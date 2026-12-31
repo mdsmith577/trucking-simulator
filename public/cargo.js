@@ -1,9 +1,10 @@
 // What every load looks like on the truck. Only looks: size, driving, docking and crashes never depend on this file.
 // Drawn in the trailer's own space, like the trailer in main.js: +x is the left side, +y up, +z ahead, 0 the hitch pin. The bed runs from z 1 back to -12 and is 1.28 to each side.
 // Keep every load inside that, and below 5.2 m with the 0.1 m the trailer stands off the road: the I-80 overpass has 5.3 m. tests/cargo.mjs checks it.
-// on: flat (flatbed), slat (slatted sides), grain (the open grain trailer), glass (glass sides), van (closed, with a model on the roof). A new cargo in loads.js needs a line in LOADS.
+// on: flat (flatbed), slat (slatted sides), grain (the open grain trailer), glass (glass sides), van (closed, with a model on the roof), deck (the car hauler: its upper deck and ramps move, so they are shapes of their own). A new cargo in loads.js needs a line in LOADS.
 import * as T from './three.module.min.js';
-const DECK = 1.35, ROOF = 4.06, PI = Math.PI, WOOD = 0xbd945c, WOODS = [0xc9a068, 0xbd945c, 0xd3ac74, 0xb58a52], STEEL = 0xb3bcc1, DARK = 0x2a2e31, RAIL = 0x3a3f43, STRAP = 0xd9a21b, CHAIN = 0x4a5054, WHITE = 0xf2f2ec, GREY = 0x8f999e, KRAFT = 0xb89468;
+import { DOWN, HIGH, LOW, PAINT, RAMP, SHAPES, SIZE, WHEELS, carsOn } from './autos.js';
+const DECK = 1.35, ROOF = 4.06, PI = Math.PI, WOOD = 0xbd945c, WOODS = [0xc9a068, 0xbd945c, 0xd3ac74, 0xb58a52], STEEL = 0xb3bcc1, DARK = 0x2a2e31, RAIL = 0x3a3f43, STRAP = 0xd9a21b, YELLOW = 0xd3a02a, CHAIN = 0x4a5054, WHITE = 0xf2f2ec, GREY = 0x8f999e, KRAFT = 0xb89468;
 const dummy = new T.Object3D(), tint = new T.Color(), v3 = new T.Vector3(); let seed = 1; const rnd = () => ((seed = seed * 16807 % 2147483647) / 2147483647), some = l => l[rnd() * l.length | 0], span = (a, b) => a + rnd() * (b - a);
 const unit = v => { const k = Math.hypot(...v) || 1; return v.map(q => q / k); }, cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], less = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 class Kit { // everything in one shape, with its colors in the corners
@@ -53,6 +54,11 @@ const BEDS = {
   slat(k) { frame(k); board(k, [0x9d7c52, 0x927248]); for (const s of [1, -1]) { for (let i = 0; i < 3; i++) k.box(0.05, 0.34, 12.9, i % 2 ? 0xa88455 : 0xb28e5e, s * 1.245, 1.62 + i * 0.58, -5.5); for (let i = 0; i < 10; i++) k.box(0.07, 1.8, 0.1, 0x59626a, s * 1.2, 2.2, 0.85 - i * 1.41); } for (const z of [0.9, -11.96]) for (let i = 0; i < 3; i++) k.box(2.5, 0.34, 0.05, i % 2 ? 0xa88455 : 0xb28e5e, 0, 1.62 + i * 0.58, z); },
   glass(k) { frame(k); k.quad([-1.24, 1.355, 0.95], [1.24, 1.355, 0.95], [1.24, 1.355, -11.95], [-1.24, 1.355, -11.95], 0xd9dcd8); const c = 0xdfe5e8, Z = [0.94, -2.3, -5.5, -8.7, -11.94]; for (const s of [1, -1]) { k.box(0.09, 0.1, 13, c, s * 1.23, 4, -5.5); for (const z of Z) k.box(0.09, 2.7, 0.09, c, s * 1.23, 2.68, z); } for (const z of Z) k.box(2.5, 0.1, 0.09, c, 0, 4, z); },
   grain() {}, van() {},
+  deck(k) { // the frame, the lower deck and the posts that carry the upper one
+    frame(k); for (const x of [-0.78, 0.78]) { k.box(0.62, 0.06, 12.9, 0x8f999e, x, LOW - 0.03, -5.5, STEEL); for (let i = 0; i < 16; i++) k.box(0.62, 0.02, 0.05, 0x6b757a, x, LOW + 0.005, 0.7 - i * 0.83); }
+    for (const s of [1, -1]) { for (const z of [0.88, -3.3, -7.6, -11.86]) { k.box(0.09, 1.96, 0.16, YELLOW, s * 1.225, 2.32, z); k.box(0.1, 0.12, 0.3, DARK, s * 1.225, 1.38, z); } k.rod([s * 1.225, 1.5, -3.3], [s * 1.225, 3.1, -7.6], 0.035, YELLOW, 4); }
+    k.box(2.4, 0.1, 0.1, YELLOW, 0, 3.24, 0.9); k.box(2.5, 0.42, 0.05, RAIL, 0, 1.14, 1.02);
+  },
 };
 const strap = (k, z, pts, c = STRAP, w = 0.1) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]]; k.quad([a[0], a[1], z - w / 2], [b[0], b[1], z - w / 2], [b[0], b[1], z + w / 2], [a[0], a[1], z + w / 2], c); } };
 const over = (k, z, x, top, c) => strap(k, z, [[-1.27, DECK], [-x - 0.015, top - 0.05], [-x + 0.04, top + 0.015], [x - 0.04, top + 0.015], [x + 0.015, top - 0.05], [1.27, DECK]], c); // a strap over a pile this wide and this high
@@ -77,7 +83,15 @@ function person(k, c, pose) { // a shop dummy on a stand
 const bike = (k, c) => { const R = 0.34; for (const x of [-0.52, 0.52]) { k.hoop(R, 0.022, 0x1d1f21, x, R, 0, 14, 4, { rx: PI / 2 }); k.hoop(R - 0.035, 0.012, STEEL, x, R, 0, 12, 3, { rx: PI / 2 }); for (let i = 0; i < 4; i++) { const a = i * PI / 4; k.quad([x - Math.cos(a) * R, R - Math.sin(a) * R, 0], [x - Math.cos(a) * R + 0.008, R - Math.sin(a) * R + 0.008, 0], [x + Math.cos(a) * R + 0.008, R + Math.sin(a) * R + 0.008, 0], [x + Math.cos(a) * R, R + Math.sin(a) * R, 0], GREY); } } const P = { rear: [-0.52, R, 0], crank: [-0.08, 0.3, 0], seat: [-0.22, 0.78, 0], head: [0.36, 0.8, 0], front: [0.52, R, 0] }, r = (a, b, w = 0.02) => k.rod(P[a] || a, P[b] || b, w, c, 4); r('rear', 'crank'); r('rear', 'seat', 0.014); r('crank', 'seat'); r('crank', 'head', 0.024); r('seat', 'head'); r('head', 'front', 0.017); k.rod(P.seat, [-0.25, 0.9, 0], 0.013, STEEL, 4); k.box(0.26, 0.05, 0.13, 0x222426, -0.27, 0.92, 0); k.rod(P.head, [0.33, 0.95, 0], 0.013, STEEL, 4); k.rod([0.36, 0.95, -0.27], [0.36, 0.95, 0.27], 0.014, 0x222426, 4); k.tube(0.09, 0.02, 0x3a3f43, -0.08, 0.3, 0.02, 10, { rx: PI / 2 }); };
 const bow = (a, b, sag, n = 6) => Array.from({ length: n + 1 }, (_, i) => a.map((v, j) => v + (b[j] - v) * i / n - (j === 1 ? Math.sin(i / n * PI) * sag : 0)));
 
+const auto = (k, { shape, paint, z, high }) => k.at(0, high ? HIGH : LOW, z, () => { for (const [w, h, d, x, y, c, color] of [...WHEELS, ...SHAPES[shape]]) k.box(w, h, d, color === WHITISH ? PAINT[paint] : color, x, y, c); const e = SHAPES[shape][0], n = shape ? 0.95 : 0.86; for (const s of [1, -1]) { k.box(0.36, 0.16, 0.05, 0xd9dcd2, s * 0.62, n, e[2] / 2 + 0.02); k.box(0.3, 0.16, 0.05, 0x8c1d18, s * 0.68, n, -e[2] / 2 - 0.02); } }, { s: SIZE });
+const WHITISH = 0xffffff;
+export const BARE = 'Empty car hauler'; // the trailer while the cars roll off and after
+
 export const LOADS = {
+  /* ----- car hauler ----- */
+  'New cars': { on: 'deck', draw(k) { for (const q of carsOn('New cars')) auto(k, q); } },
+  'Used cars': { on: 'deck', draw(k) { for (const q of carsOn('Used cars')) auto(k, q); } },
+
   /* ----- flatbed ----- */
   'Pine lumber': { on: 'flat', draw(k) { for (const z of [-2.35, -8.55]) for (const x of [-0.58, 0.58]) for (const j of [0, 1]) { const y = DECK + 0.1 + j * 0.92; k.stack(1.1, 0.8, 5.9, 8, 7, WOODS, x, y, z, [0xe0bd88, 0xd6b07a, 0xe8c897, 0xcfa86f]); if (x > 0) for (const e of [-2, 0, 2]) k.box(2.25, 0.1, 0.1, 0x7d6040, 0, y - 0.05, z + e); } for (const z of [-0.6, -4.2, -6.8, -10.4]) over(k, z, 1.13, DECK + 1.82); } },
   'Plywood': { on: 'flat', draw(k) { const c = [0xd3b27c, 0xb4915b, 0xddbf8c, 0xa98550]; for (let i = 0; i < 5; i++) { const z = -0.62 - i * 2.48; for (const x of [-0.6, 0.6]) for (const j of [0, 1]) k.stack(1.17, 0.68, 2.36, 1, 12, c, x + (rnd() - 0.5) * 0.02, DECK + 0.1 + j * 0.78, z, c); for (const e of [-0.8, 0.8]) for (const j of [0, 1]) k.box(2.3, 0.1, 0.1, 0x7d6040, 0, DECK + 0.05 + j * 0.78, z + e); over(k, z + 0.35, 1.2, DECK + 1.56); } } },
@@ -207,15 +221,22 @@ function grain(k, c, size = 0.05) { bulk(k, 3.5, 0.52, c, -11.9, 0.9, 26, null);
 /* ---------- ready to put on a truck ---------- */
 // The shapes of a load are made the first time it is seen and shared by every truck that carries it.
 const made = new Map();
-export const lookOf = cargo => LOADS[cargo]?.on || 'van'; // what a load rides on. Anything unknown is in a closed trailer with nothing on the roof
+const lookup = cargo => cargo === BARE ? { on: 'deck', draw() {} } : Object.hasOwn(LOADS, cargo) ? LOADS[cargo] : undefined;
+export const lookOf = cargo => lookup(cargo)?.on || 'van'; // what a load rides on. Anything unknown is in a closed trailer with nothing on the roof
 export function shapeOf(cargo) {
-  let q = made.get(cargo); if (q) return q; const l = LOADS[cargo]; if (!l) return null; seed = [...cargo].reduce((a, c) => a * 31 % 9973 + c.charCodeAt(0), 7);
+  let q = made.get(cargo); if (q) return q; const l = lookup(cargo); if (!l) return null; seed = [...cargo].reduce((a, c) => a * 31 % 9973 + c.charCodeAt(0), 7);
   const k = new Kit(), c = new Kit(); BEDS[l.on](k); l.draw(k, c); made.set(cargo, q = { on: l.on, solid: k.geometry(), clear: c.p.length ? c.geometry() : null, kind: l.clear }); return q;
 }
 let mats = null; // one set for every truck, so nothing is made ready again while driving
 function materials() {
   return mats ||= { solid: new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), ice: new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.88, side: T.DoubleSide }), pane: new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false, side: T.DoubleSide }), glass: new T.MeshLambertMaterial({ color: 0xcfe2ea, transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide }), shine: new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false, side: T.DoubleSide }) };
 }
+// The parts of the car hauler that move: the upper deck, drawn around its own height, and the ramps, drawn from their hinge.
+let movers = null; const moving = () => {
+  if (movers) return movers; const u = new Kit(), r = new Kit();
+  for (const x of [-0.78, 0.78]) { u.box(0.62, 0.06, 12.9, 0x8f999e, x, -0.03, -5.5, STEEL); for (let i = 0; i < 16; i++) u.box(0.62, 0.02, 0.05, 0x6b757a, x, 0.005, 0.7 - i * 0.83); r.box(0.6, 0.07, RAMP, 0x7d878c, x, -0.035, -RAMP / 2, STEEL); for (let i = 0; i < 11; i++) r.box(0.6, 0.02, 0.05, 0x5f696e, x, 0.005, -0.25 - i * 0.49); }
+  for (const s of [1, -1]) u.box(0.07, 0.14, 12.95, YELLOW, s * 1.13, -0.02, -5.5); for (const z of [0.88, -3.3, -7.6, -11.86]) u.box(2.3, 0.07, 0.12, YELLOW, 0, -0.09, z); return movers = { upper: u.geometry(), ramp: r.geometry() };
+};
 let sides = null; const glassSides = () => { if (sides) return sides; const s = new Kit(); for (const d of [1, -1]) for (const z of [-1.1, -4.4, -7.6, -10.8]) for (const [a, w] of [[0, 0.2], [0.4, 0.07]]) s.quad([d * 1.262, 1.6, z + a], [d * 1.262, 1.6, z + a + w], [d * 1.262, 3.8, z + a + w - 0.8], [d * 1.262, 3.8, z + a - 0.8], 0xffffff); return sides = { box: new T.BoxGeometry(2.48, 2.62, 12.94), shine: s.geometry() }; };
 // The load on one trailer. band: the material with the company's colors and name, for the sides and the back.
 export class Load {
@@ -223,9 +244,13 @@ export class Load {
     const m = materials(), mesh = (g, q, cast = false) => { const o = new T.Mesh(g, q); o.castShadow = cast; o.receiveShadow = cast; o.visible = false; parent.add(o); return o; }, none = new T.BufferGeometry(); this.cargo = ''; this.mats = m;
     this.solid = mesh(none, m.solid, true); this.clear = mesh(none, m.ice); this.glass = mesh(none, m.glass); this.shine = mesh(none, m.shine); this.clear.renderOrder = 2; this.glass.renderOrder = 3; this.shine.renderOrder = 4; this.glass.position.set(0, 2.68, -5.5);
     this.bands = [1, -1].map(d => { const o = mesh(new T.PlaneGeometry(12.9, 0.36), side); o.position.set(1.284 * d, 1.13, -5.5); o.rotation.y = PI / 2 * d; return o; }); const b = mesh(new T.PlaneGeometry(2.46, 0.5), back); b.position.set(0, 1.56, -12.055); b.rotation.y = PI; this.bands.push(b);
+    this.upper = mesh(none, m.solid, true); this.ramp = mesh(none, m.solid, true);
+  }
+  deck(out = 0, sunk = 0) { // the car hauler. out: how far the ramps are out and down, sunk: how far the upper deck is down, 0 to 1
+    const slide = Math.min(1, out * 2), tip = Math.max(0, out * 2 - 1); this.upper.position.y = HIGH + (DOWN - HIGH) * sunk; this.ramp.visible = this.upper.visible && out > 0.01; this.ramp.position.set(0, LOW - 0.16 * (1 - tip), -12 + RAMP * 0.98 * (1 - slide)); this.ramp.rotation.x = -tip * Math.asin((LOW + 0.1) / RAMP);
   }
   show(cargo) { // '' is no load to see. Answers what it rides on
-    const q = cargo && shapeOf(cargo); if (cargo !== this.cargo) { this.cargo = cargo; this.solid.visible = !!q; if (q) this.solid.geometry = q.solid; this.clear.visible = !!q?.clear; if (q?.clear) { this.clear.geometry = q.clear; this.clear.material = this.mats[q.kind]; } const g = q?.on === 'glass'; this.glass.visible = this.shine.visible = g; if (g) { const s = glassSides(); this.glass.geometry = s.box; this.shine.geometry = s.shine; } for (const b of this.bands) b.visible = !!q && ['flat', 'slat', 'glass'].includes(q.on); }
+    const q = cargo && shapeOf(cargo); if (cargo !== this.cargo) { this.cargo = cargo; this.solid.visible = !!q; if (q) this.solid.geometry = q.solid; this.clear.visible = !!q?.clear; if (q?.clear) { this.clear.geometry = q.clear; this.clear.material = this.mats[q.kind]; } const c = q?.on === 'deck'; this.upper.visible = c; this.ramp.visible = false; if (c) { const s = moving(); this.upper.geometry = s.upper; this.ramp.geometry = s.ramp; this.deck(); } const g = q?.on === 'glass'; this.glass.visible = this.shine.visible = g; if (g) { const s = glassSides(); this.glass.geometry = s.box; this.shine.geometry = s.shine; } for (const b of this.bands) b.visible = !!q && ['flat', 'slat', 'glass', 'deck'].includes(q.on); }
     return q ? q.on : 'van';
   }
 }

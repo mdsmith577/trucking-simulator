@@ -245,6 +245,14 @@ export function chute(t, s) {
   const c = trailerAt(t, -5.5), p = toLocal(s, c.x, c.z), h = wrap(t.th - s.h), side = p.z - LANE, go = -p.x * (Math.sin(h) < 0 ? -1 : 1), lined = Math.abs(side) < 1.8 && Math.abs(Math.cos(h)) < 0.22;
   return { go, side, lined, ok: lined && Math.abs(go) < 2.6 };
 }
+// The painted spot for a car haul: pull forward along the building, from either side, with room behind for the ramps and the cars. z: how deep in the yard. x: the middle of the trailer, past the middle of the yard.
+// d: 1 or -1, the way the truck points along the yard. go: meters still to roll forward, side: off the middle of the spot, angle: degrees off.
+export const CARS = { z: 24, x: 8 };
+export const carWay = (t, s) => { const k = Math.sin(wrap(t.th - s.h)); return Math.abs(k) > 0.6 ? Math.sign(k) : toLocal(s, t.x, t.z).x > 0 ? -1 : 1; };
+export function carSpot(t, s) {
+  const d = carWay(t, s), c = trailerAt(t, -5.5), p = toLocal(s, c.x, c.z), side = p.z - CARS.z, go = CARS.x - p.x * d, angle = wrap(t.th - s.h - d * Math.PI / 2) * 180 / Math.PI, lined = Math.abs(side) < 1.6 && Math.abs(angle) < 9;
+  return { d, go, side, angle, lined, ok: lined && Math.abs(go) < 2.4 };
+}
 // The trailers standing close to the bay of a squeeze delivery. They are there on every phone while somebody hauls that load.
 export function props(job) {
   if (job?.hard !== 'squeeze') return []; const s = SITES.find(q => q.id === job.to);

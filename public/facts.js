@@ -40,6 +40,8 @@ export const FACTS = {
   'Bouncy castles': 'They began as a cover for tennis courts. The workers would not stop jumping on it.',
   'Rubber ducks': 'In 1992 a ship lost about 28,000 bath toys in the Pacific. Ducks washed up for years.',
   'Disco balls': 'Mirror balls were spinning in dance halls in the 1920s, 50 years before disco.',
+  'New cars': 'About 3 out of 4 new cars ride a train first. A truck does the last part to the dealer.',
+  'Used cars': 'The average car on American roads is more than 12 years old.',
   'Corn': 'One bushel of corn makes almost 3 gallons of ethanol.',
 };
 export const JOKES = {
@@ -64,6 +66,7 @@ const money = n => '$' + Math.round(n).toLocaleString('en-US');
 // What to do where it is going, in one short line: the card has to leave the road in view.
 export function ending(j) {
   if (j.kind === 'corn') return j.full ? 'Dump it over the grate. No backing up.' : `Fill up at ${siteOf('farm').name} first.`;
+  if (j.kind === 'cars') return 'Pull into the painted spot. No backing up.';
   if (j.hard) return { spot: 'Back into the painted spot, then unhitch.', blind: 'Stop in the yellow box, then back in.', squeeze: 'Back in between the two parked trailers.' }[j.hard];
   return j.kind === 'drop' || j.kind === 'empty' ? 'Back into the bay, then unhitch.' : 'Back into the bay. Keep the trailer.';
 }

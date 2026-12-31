@@ -51,6 +51,12 @@ export const LESSONS = [
       { say: 'Pull ahead a little, then stop', tip: 'Now the trailer follows you.', point: '#gas', set: x => { x.m.x = x.t.x; x.m.z = x.t.z; }, done: x => Math.hypot(x.t.x - x.m.x, x.t.z - x.m.z) > 5 && still(x) },
       { say: 'Tap Unhitch to leave it here', tip: 'You can do this anywhere you stop. Parked trailers show on your map.', point: '#acts [data-do=unhitch]', allow: ['unhitch'], done: x => x.t.solo, skip: x => { x.t.v = 0; x.act('unhitch'); } },
     ] },
+  { id: 'cars', name: 'Hauling cars', about: 'Pull a car hauler into its painted spot and watch the cars roll off.',
+    begin: x => { const s = home(), h = S.wrap(s.h + Math.PI / 2); x.G.job = { ...makeLoad('mill', 'home', 1, 'cars'), health: 100, used: 0, rough: 0 }; delete x.G.job.par; put(x, { ...S.toWorld(s, -26, 6), h, th: h, solo: false, grain: false }); x.setTarget(); },
+    steps: [
+      { say: 'Pull into the green lane and stop in the white box', tip: 'No backing up. The sign says how far to roll. Too far? Back up a little.', point: '#gas', done: x => !!x.cars || !!x.docked, skip: x => { const s = home(), h = S.wrap(s.h + Math.PI / 2); put(x, { ...S.toWorld(s, S.CARS.x + 5.5, S.CARS.z), h, th: h }); } },
+      { say: 'Sit back and watch the cars roll off', tip: 'The brakes stay set until the last one is parked. Then you get paid.', done: x => !!x.docked, skip: x => { x.G.job = null; x.docked = { name: 'Skipped' }; } },
+    ], end: () => 'Every regular depot has a car haul on its board. It pays 20% more than a plain load, and bumps on the way still cost you.' },
   { id: 'loads', name: 'Map and picking loads', about: 'Find the nearest gas station or depot, then pick a load anywhere on the map.',
     begin: x => put(x, { ...S.newTruck('home'), solo: false }),
     steps: [
@@ -152,9 +158,10 @@ export const FEATURES = [
     { name: 'Dispatch boards', text: 'Seven depots, each with a load for every mood: easy, rush, fragile, frozen, extra heavy and plain weird. Arrive early for extra pay.', pic: 'board', lesson: 'loads', covers: ['screen:board', '#loadsOpen', 'type:fragile', 'type:frozen', 'type:heavy', 'type:weird'] },
     { name: 'Docking', text: 'Back into the green bay. Straight and centered earns up to $250 extra.', pic: 'dock', lesson: 'dock', covers: [] },
     { name: 'Hard deliveries', text: 'Between two parked trailers, into a tight painted spot, or blind side. They pay 25% to 40% more.', lesson: 'dock', covers: ['hard:squeeze', 'hard:spot', 'hard:blind'] },
-    { name: 'Loads you can see', text: 'Fifty kinds of cargo, each with its own look: roof trusses on a flatbed, firewood behind slats, ice sculptures behind glass. A closed trailer has a big model on its roof, so you always know what you are hauling. Teammates see it too. A switch in Settings goes back to the plain trailer.', pic: 'loads', lesson: 'hitch', covers: ['#cargo'] },
+    { name: 'Loads you can see', text: 'More than fifty kinds of cargo, each with its own look: roof trusses on a flatbed, firewood behind slats, ice sculptures behind glass. A closed trailer has a big model on its roof, so you always know what you are hauling. Teammates see it too. A switch in Settings goes back to the plain trailer.', pic: 'loads', lesson: 'hitch', covers: ['#cargo'] },
     { name: 'Load facts', text: 'While hauling, tap the i by the camera. A small card shows where the load is going, miles left, weight, condition, what it pays right now and why, what to do at the end, and a fun fact or some trucker talk for every cargo. Keep driving: it closes by itself after 8 seconds, or when you tap it.', pic: 'facts', lesson: 'hitch', covers: ['#info'] },
     { name: 'Corn hauls', text: 'Fill a grain trailer under the spout, then dump it over the grate at the ethanol plant. No backing up.', pic: 'corn', lesson: null, covers: [] },
+    { name: 'Car hauls', text: 'Six cars on two levels, on the board of every regular depot. Pull forward into the painted spot, stop, and the ramps drop and the cars roll off one by one. No backing up, and 20% more pay. Teammates close by see it all.', pic: 'cars', lesson: 'cars', covers: [] },
     { name: 'Hitch and unhitch anywhere', text: 'Leave a trailer where you like, or drive just the cab at up to 95 mph.', pic: 'hitch', lesson: 'hitch', covers: ['screen:lot', '#lotOpen'] },
   ] },
   { name: 'Getting around', items: [
@@ -203,7 +210,7 @@ export const FEATURES = [
   { name: 'Goals and extras', items: [
     { name: 'Goals', text: 'A daily race, a weekly goal, a leaderboard and 24 badges.', lesson: null, covers: ['screen:goals', '#goalsOpen'] },
     { name: 'Weird stuff', text: 'Twelve silly secrets to win by delivering. We are not saying what they are.', lesson: null, covers: ['screen:weird', '#weirdOpen', '#odd', '#boost'] },
-    { name: 'Practice lessons', text: 'Eleven short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
+    { name: 'Practice lessons', text: 'Twelve short drives in a practice truck. Your real game waits right where you left it.', lesson: null, covers: ['screen:offer', 'screen:help', 'screen:taught', 'screen:features', '#helpOpen', '#featOpen'] },
   ] },
 ];
 export const PLAIN = ['screen:pause', '#menu', '#resume', '#version', '#again', '#prefsBack']; // nothing to explain

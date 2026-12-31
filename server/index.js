@@ -1,7 +1,7 @@
 // Tamarack Haul company server. One Company object per trucking company:
 // it keeps the money, loads and log, and passes live truck positions between phones.
 import { DurableObject } from 'cloudflare:workers';
-import { MOST, freshBoard, keepHeld, leaves, named, nextLoad, otherBay, payFor, shares, tidy, towTrailer } from '../public/loads.js';
+import { MOST, bayless, freshBoard, keepHeld, leaves, named, nextLoad, otherBay, payFor, shares, tidy, towTrailer } from '../public/loads.js';
 import { START, lightsOn } from '../public/clock.js';
 import { advance, carry, quitting, tallyUp, today } from '../public/goals.js';
 import { FOOD, buy, eat, outfit, rentDay, rentDue, rescue, slept } from '../public/costs.js';
@@ -16,7 +16,7 @@ import { APP, VERSION } from '../public/version.js';
 import * as Voice from '../public/voice.js';
 import { newSeed, slower, weatherAt } from '../public/weather.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 7, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 8, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -159,7 +159,7 @@ export class Company extends DurableObject {
   clean() { const now = this.trailers(), kept = tidy(now, this.trucks()); if (kept.length === now.length) return false; this.c.trailers = kept; return true; }
   legsOf(d) { const l = { ...d.legs }; l[d.id] = (l[d.id] || 0) + Math.max(0, (d.odo || 0) - (d.since ?? d.odo ?? 0)); return l; }
   haul(d, job, legs) { d.job = job; if (job) d.grain = job.kind === 'corn'; d.used = job?.used || 0; d.rough = job?.rough || 0; d.legs = legs || {}; d.since = d.odo || 0; d.aim = null; }
-  bayFor(job, d) { if (job.kind === 'corn') return; // keep the trucks and any trailer left in a bay apart
+  bayFor(job, d) { if (bayless(job)) return; // keep the trucks and any trailer left in a bay apart
     const taken = [...this.c.drivers.filter(o => o !== d).map(o => o.job ? [o.job.to, o.job.bay] : [o.at, o.bay]), ...this.trailers().filter(r => r.job && r.job !== job).map(r => [r.job.to, r.job.bay])].filter(q => q[0] === job.to).map(q => q[1]);
     const free = otherBay(job.bay); if (taken.includes(job.bay) && !taken.includes(free)) job.bay = free;
   }

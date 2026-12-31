@@ -19,7 +19,7 @@ const G = p => p.evaluate(() => JSON.parse(JSON.stringify(rig.G))), solo = p => 
 
 /* one phone, solo game */
 const A = await phone('A', 852, 393); await fresh(A, 'nSolo'); await setup(A, 'Two Brothers', 'Mike', 'Big Red'); await until(A, () => !document.querySelector('#board').hidden);
-ok('board mixes the load types', await A.evaluate(() => document.querySelectorAll('#loads .load').length === 7 && ['reload', 'empty', 'corn', 'drop', 'rush', 'hard'].every(k => document.querySelector(`#loads .kind.${k}`)))); await shot(A, 'board');
+ok('board mixes the load types', await A.evaluate(() => document.querySelectorAll('#loads .load').length === 8 && ['reload', 'empty', 'corn', 'cars', 'drop', 'rush', 'hard'].every(k => document.querySelector(`#loads .kind.${k}`)))); await shot(A, 'board');
 await pick(A, 'drop'); await until(A, () => rig.playing); ok('hitched at the start, Unhitch offered when stopped', await until(A, () => document.querySelector('#acts').textContent === 'Unhitch') && !await solo(A));
 await bay(A); ok('no pay until the trailer is dropped', await until(A, () => /Unhitch and deliver/.test(document.querySelector('#acts').textContent)) && await A.evaluate(() => !!rig.G.job)); await shot(A, 'in-the-bay');
 const due = await A.evaluate(() => rig.G.job.pay); await tapAct(A, 'unhitch'); ok('unhitching delivers and pays', await until(A, () => !rig.G.job && !document.querySelector('#board').hidden) && (await G(A)).money === due + 250 + Math.round(due * 0.2) && await solo(A), `$${due}`); ok('the trailer stays in the bay', await A.evaluate(() => rig.lot().length === 1 && !rig.lot()[0].job)); await shot(A, 'after-drop');

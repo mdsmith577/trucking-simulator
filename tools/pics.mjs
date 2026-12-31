@@ -10,6 +10,7 @@ const SHOTS = {
   cab: { at0: [-3.5, 330, 0], cam: 'cab' },
   dock: { dock: 12, cam: 'free', eye: [9, 9, 17], at: [0, 1, -10] },
   corn: { corn: true, cam: 'free', eye: [17, 8, 24], at: [0, 3, -4] },
+  cars: { cars: true, cam: 'free', eye: [-13, 7.5, -31], at: [1, 1.2, -13] },
   hitch: { hitch: true, cam: 'free', eye: [11, 5, 6], at: [0, 1.5, -6] },
   night: { at0: [-3.5, -60, 0], time: 21.5, cam: 'free', eye: [8, 4, 20], at: [0, 1.5, 0] },
   rain: { at0: [3.5, 138, Math.PI], time: 22, parked: true, wx: { kind: 'rain', rain: 1 }, cam: 'cab' },
@@ -29,6 +30,7 @@ for (const [name, q] of Object.entries(SHOTS)) {
     if (q.at0) Object.assign(t, { x: T.x + q.at0[0], z: T.z + q.at0[1], h: q.at0[2], th: q.at0[2] - (q.bend || 0) });
     if (q.dock !== undefined) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.job = { id: 'x', to: 'home', bay: 1, kind: 'reload', cargo: 'Pine lumber', weight: 20, health: 100, used: 0, pay: 1 }; Object.assign(t, { ...S.toWorld(s, S.BAYS[1] + 0.8, 62 - 12.6 - q.dock), h: h + 0.25, th: h + 0.06, gear: -1 }); }
     if (q.corn) { const s = S.THRU[0], h = S.wrap(s.h + Math.PI / 2); G.job = { id: 'c', to: 'plant', bay: 0, kind: 'corn', cargo: 'Corn', weight: 40, health: 100, used: 0, pour: 0.6, pay: 1 }; Object.assign(t, { ...S.toWorld(s, 5.5, S.LANE), h, th: h, grain: true }); }
+    if (q.cars) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI / 2); G.job = { id: 'a', to: 'home', bay: 0, kind: 'cars', cargo: 'New cars', weight: 14, health: 100, used: 0, pay: 1 }; Object.assign(t, { ...S.toWorld(s, S.CARS.x + 5.5, S.CARS.z), h, th: h, v: 0 }); await wait(1500); if (rig.rolls.get('me')) rig.rolls.get('me').age = 8.6; }
     if (q.hitch) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.trailers = [{ id: 'k', ...S.toWorld(s, 26.5, 46), h, job: null, legs: {}, paint: '#1f5fa8' }]; Object.assign(t, { ...S.toWorld(s, 26.5, 38), h, th: h, solo: true, gear: -1 }); }
     if (q.haul) G.job = { id: 'h', to: 'home', bay: 1, kind: 'reload', cargo: q.haul, weight: 20, health: 100, used: 0, pay: 1 };
     if (q.pump) { const s = S.PUMPS[1], h = S.wrap(s.h + Math.PI / 2); Object.assign(t, { ...S.toWorld(s, -1, S.PUMP_LANES[0]), h, th: h }); }

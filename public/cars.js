@@ -3,16 +3,10 @@ import * as T from './three.module.min.js';
 import { Track } from './net.js';
 import { LIGHTS, POLES, signal } from './traffic.js';
 import { pierce, shine } from './storm.js';
+import { PAINT, SHAPES, WHEELS } from './autos.js';
 
 export const PAINTS = 10; // how many colors there are
-const MOST = 80, PAINT = [0xc9d0d4, 0x3b4650, 0xa8342c, 0x2f5f8f, 0xe9e6dc, 0x7d8790, 0x4d6b4a, 0xb98a3c, 0x23282d, 0x6f2f3a];
-// Boxes as [width, height, length, x, y, z, color]. White takes the paint of each car.
-const W = 0xffffff, G = 0x2b3a44, K = 0x1b1d1f, WHEELS = [-0.82, 0.82].flatMap(x => [-1.35, 1.35].map(z => [0.24, 0.64, 0.64, x, 0.32, z, K])), SHADE = [2.1, 0.02, 4.7, 0, 0.03, 0, 0x33383a];
-const SHAPES = [
-  [[1.8, 0.62, 4.4, 0, 0.72, 0, W], [1.56, 0.56, 2.1, 0, 1.3, -0.25, G], [1.5, 0.1, 1.8, 0, 1.62, -0.25, W]], // a car
-  [[1.86, 0.72, 4.5, 0, 0.8, 0, W], [1.7, 0.66, 2.9, 0, 1.48, -0.55, G], [1.66, 0.12, 2.8, 0, 1.86, -0.55, W]], // an SUV
-  [[1.86, 0.62, 4.6, 0, 0.78, 0, W], [1.68, 0.68, 1.5, 0, 1.42, 0.35, G], [1.64, 0.12, 1.4, 0, 1.8, 0.35, W], [1.5, 0.06, 1.7, 0, 1.1, -1.35, K], [0.12, 0.3, 1.8, -0.86, 1.2, -1.35, W], [0.12, 0.3, 1.8, 0.86, 1.2, -1.35, W]], // a pickup
-];
+const MOST = 80, W = 0xffffff, SHADE = [2.1, 0.02, 4.7, 0, 0.03, 0, 0x33383a]; // the shapes and the paint are in autos.js
 function solid(boxes) { // boxes merged into one shape. tint: how much of the car's own paint each part takes
   const p = [], n = [], c = [], a = [], col = new T.Color();
   for (const [w, h, d, x, y, z, color] of boxes) { const g = new T.BoxGeometry(w, h, d).toNonIndexed(); g.translate(x, y, z); p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); col.set(color); for (let i = 0; i < 36; i++) { c.push(col.r, col.g, col.b); a.push(color === W ? 1 : 0); } }
@@ -66,10 +60,10 @@ export class Cars {
         this.lamps.setColorAt(k++, this.c.set(amber ? blink ? 0xffa21a : 0x5a3b10 : e > 0 ? dark ? 0xfffbe0 : 0xd9dcd2 : f & 1 ? 0xff3324 : dark ? 0xb0241b : 0x6e1712));
       }
     }
-    for (const q of this.still) { // parked cars go in the same shapes, so they add nothing to the number of draws
+    for (const q of this.still) { // parked cars, and cars coming off a car hauler, go in the same shapes, so they add nothing to the number of draws
       const p = q.at, i = n[q.shape]; if (q.fade < 0.02 || i >= MOST || k >= MOST * 4 - 4) continue; const s = Math.sin(p.h), c = Math.cos(p.h), high = q.shape ? 0.95 : 0.86;
-      o.position.set(p.x, 0.03, p.z); o.rotation.set(0, p.h, 0); o.scale.setScalar(1); o.updateMatrix(); const body = this.bodies[q.shape]; body.setMatrixAt(i, o.matrix); this.c.set(PAINT[q.paint]); body.geometry.attributes.look.setXYZW(i, this.c.r, this.c.g, this.c.b, q.fade); n[q.shape]++;
-      if (q.fade > 0.5 && q.lamps) for (const [x, e] of LAMPS) { const z = e * (q.shape === 2 ? 2.32 : q.shape ? 2.27 : 2.22); o.position.set(p.x + c * x + s * z, high, p.z - s * x + c * z); o.updateMatrix(); this.lamps.setMatrixAt(k, o.matrix); this.lamps.setColorAt(k++, this.c.set(q.alarm && blink ? 0xffa21a : e > 0 ? dark ? 0x3d4043 : 0xaeb4b2 : dark ? 0x2e0d0b : 0x6e1712)); }
+      const y = p.y ?? 0.03; o.position.set(p.x, y, p.z); o.rotation.set(-(p.tip || 0), p.h, 0); o.scale.setScalar(q.size || 1); o.updateMatrix(); const body = this.bodies[q.shape]; body.setMatrixAt(i, o.matrix); this.c.set(PAINT[q.paint]); body.geometry.attributes.look.setXYZW(i, this.c.r, this.c.g, this.c.b, q.fade); n[q.shape]++;
+      if (q.fade > 0.5 && q.lamps) for (const [x, e] of LAMPS) { const z = e * (q.shape === 2 ? 2.32 : q.shape ? 2.27 : 2.22); o.position.set(p.x + c * x + s * z, y + high * (q.size || 1) + z * Math.sin(p.tip || 0), p.z - s * x + c * z); o.updateMatrix(); this.lamps.setMatrixAt(k, o.matrix); this.lamps.setColorAt(k++, this.c.set(q.moving && e < 0 ? 0xf4f2e6 : q.alarm && blink ? 0xffa21a : e > 0 ? dark ? 0x3d4043 : 0xaeb4b2 : dark ? 0x2e0d0b : 0x6e1712)); }
     }
     this.bodies.forEach((b, i) => { b.count = n[i]; b.instanceMatrix.needsUpdate = b.geometry.attributes.look.needsUpdate = n[i] > 0; }); this.lamps.count = k; if (k) this.lamps.instanceMatrix.needsUpdate = this.lamps.instanceColor.needsUpdate = true;
     this.beam.opacity = night * 0.32; this.pools.count = pools; if (pools) this.pools.instanceMatrix.needsUpdate = true;
