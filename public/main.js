@@ -27,6 +27,7 @@ import { PAVED, Thunder, Wet } from './wet.js';
 import * as Talk from './speech.js';
 import * as Guide from './guide.js';
 import * as Facts from './facts.js';
+import { Offer } from './refuel.js';
 import { APP, DATE, VERSION } from './version.js';
 import * as Hq from './hq.js';
 import { Room, THINGS } from './room.js';
@@ -1633,7 +1634,7 @@ function drawHud() {
   const q = [...mates.values()].filter(live).sort((a, b) => a.away - b.away)[0];
   $('mate').hidden = !G.code; $('cb').hidden = !G.code && drill?.lesson.id !== 'cb'; $('mate').classList.toggle('on', !!q && link.up);
   $('mate').textContent = !G.code ? '' : !link.up ? 'No signal' : q ? q.d.room ? `${q.d.name} is ${q.d.room === 'garage' ? 'in the garage' : 'at headquarters'}` : `${q.d.name}${q.asleep ? ' is napping' : ''}, ${q.away < 200 ? Math.round(q.away * 3.28) + ' ft' : (q.away / 1609 * 4).toFixed(1) + ' mi'}` : 'Driving alone';
-  drawActs(); drawTimer(); drawFacts(); drawNeeds(); $('guide').hidden = false; const stop = S.inStop(t.x, t.z); if (stop && !G.seen.pump) { G.seen.pump = 1; toast('Pull up beside the pumps and stop.', 4000); } if (resting() && !G.seen.rest) { G.seen.rest = 1; toast('Park anywhere and stop for a snack or a nap.', 4500); }
+  drawActs(); drawTimer(); drawFacts(); drawRefuel(to); drawNeeds(); $('guide').hidden = false; const stop = S.inStop(t.x, t.z); if (stop && !G.seen.pump) { G.seen.pump = 1; toast('Pull up beside the pumps and stop.', 4000); } if (resting() && !G.seen.rest) { G.seen.rest = 1; toast('Park anywhere and stop for a snack or a nap.', 4500); }
   if (S.inBase(t.x, t.z) && !(G.seen.hq && G.seen.garage)) { toast(G.seen.hq ? 'The garage is open. Stop in the yellow box to change trucks.' : 'Home base. Stop to go inside, or stop in the yellow box to change trucks.', 5000); G.seen.hq = G.seen.garage = 1; } { const p = Hq.pot(base(), G.time), now = !p ? 0 : p.left ? 1 : 2; if (now === 2 && potWas === 1) toast('The chili is ready at headquarters.', 4500); potWas = now; }
   if (!G.job) return guideFree(to);
   if (G.job.kind === 'corn') return guideCorn(to); if (G.job.kind === 'cars') return guideCars(to);
@@ -1652,7 +1653,7 @@ function wakeHud() { if (tour) { tourShow = SHOW; if (drill) drill.x.m.woke = tr
 function quietly(dt) {
   if (Math.abs(clock - openAt) > 0.25) { openAt = clock; onOpen = country(t.x, t.z); }
   const late = $('left').hidden ? 0 : $('left').className === 'late' ? 2 : $('left').className === 'rush soon' ? 1 : 0, bad = (lowTold.fuel || 0) * 9 + (lowTold.truck || 0) * 3 + late; if (bad > trouble) fade.wake(); trouble = bad;
-  const busy = waitFor || asking || errand || side || hazard || press.horn || factsEnd || !$('cbs').hidden || mic.busy || onAir || t.limp || boost > 0 || $('acts').childElementCount;
+  const busy = waitFor || asking || errand || side || hazard || press.horn || factsEnd || stopCard || !$('cbs').hidden || mic.busy || onAir || t.limp || boost > 0 || $('acts').childElementCount;
   fade.step(dt, { use: G.quiet, country: onOpen, v: t.v, gear: t.gear, brake: input.brake > 0.5, busy: !!busy, next: $('guide').hidden ? Infinity : ahead(way), news: clock < newUntil, lesson: drill ? !!drill.step.quiet && !drill.won && !drill.x.m.woke : undefined });
   if (fade.on && !drill && !G.seen.quiet) { G.seen.quiet = 1; toast('Open road. Tap the road to bring the buttons back.', 5000); } showFade();
 }
@@ -1682,6 +1683,15 @@ function drawFacts() {
   const stats = q.stats.flat().join('|'); if ($('fcStats').dataset.key !== stats) { $('fcStats').dataset.key = stats; $('fcStats').replaceChildren(...q.stats.map(([a, b]) => { const d = el('div', ''); d.append(el('dt', '', a), el('dd', '', b)); return d; })); }
   $('facts').hidden = false; $('info').setAttribute('aria-expanded', true);
 }
+// The card that offers a truck stop when the tank will not last to the delivery, see refuel.js. Off the road, with a spot picked or in the van there is none.
+const offer = new Offer(); let stopCard = null;
+function drawRefuel(to) {
+  const j = G.job, may = to && !G.spot && !drill && !tour && !isVan() && !t.limp && !S.inLot(t.x, t.z) && t.gear > 0, q = offer.see(clock, may ? { key: j?.id || to.name, t, d: G, goal: to.p, more: j?.kind === 'corn' && !j.full ? S.roadBetween(siteOf('farm'), siteOf(j.to)) : 0 } : null);
+  if (q === stopCard) return; stopCard = q; $('refuel').hidden = !q; if (!q) return; const mi = m => (m / 1609 * 4).toFixed(0); wakeHud(); blip(660, 0.2, 0.05, 'triangle');
+  put('rfSay', 'Not enough fuel to get there'); put('rfTank', `About ${mi(q.room)} miles in the tank, ${mi(q.left)} to go. `); put('rfHow', `${q.p.name} is on the way, in ${mi(q.to)} miles.`);
+}
+$('rfGo').onclick = () => { const p = stopCard?.p; offer.close(); if (!p) return; goTo(S.spotAt(p.ix, p.iz)); wakeSound(); toast(`Directions to ${p.name}, then your ${G.job ? 'delivery' : 'next stop'}`, 3500); };
+$('rfNo').onclick = () => { offer.close(); wakeSound(); };
 // Under the clock: the time left on a rush job or for early pay, and how frozen the load is.
 let timerKey = '';
 function drawTimer() {

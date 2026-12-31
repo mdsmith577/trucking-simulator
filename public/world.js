@@ -2,7 +2,7 @@
 import * as T from './three.module.min.js';
 import { BRIDGES, EDGES, NODES, OVERPASS, TOWN, bridge, deck, from80, hill, median, on80 } from './roads.js';
 import { BEDS, EDGE, level } from './land.js';
-import { hamlets } from './hamlet.js';
+import { hamlets, victorian } from './hamlet.js';
 import { Prairie, lane80, restArea } from './prairie.js';
 import { LIGHTS, LINE, POLES } from './traffic.js';
 import { Pieces } from './pieces.js';
@@ -48,7 +48,7 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
     const L = e.a.x < EDGE ? road2 : road, M = L === road ? lines : lines2; let was = null, last = 99; e.pts.forEach((p, i) => { const c = from80(p.x, p.z), m = median(p.x), k = Math.sign(c), near = Math.abs(c) < m + 17.5 && i && i < e.pts.length - 1; if (!near) { was = null; return; }
       const n = e.pts[Math.min(i + 1, e.pts.length - 2)], q = e.pts[Math.max(i - 1, 1)], l = Math.hypot(n.x - q.x, n.z - q.z) || 1, u = [(n.z - q.z) / l, -(n.x - q.x) / l], out = Math.sign(from80(p.x + u[0] * 5, p.z + u[1] * 5) - c) === k ? 1 : -1, side = (o, y) => { const [x, z] = Math.abs(c) > m + 9 ? [p.x + u[0] * out * o, p.z + u[1] * out * o] : on80(p.x, k * Math.max(m + 10.7, Math.abs(c) + o)); return [x, hill(x, z) + y, z]; }, a = on80(p.x, k * (m + 10.6)), now = [[a[0], hill(...a) + 0.09, a[1]], side(5.5, 0.09), side(4.78, 0.13), side(5, 0.13)]; if (was) { L.quad(was[0], was[1], now[1], now[0], gray); if (Math.abs(c) > m + 9 && Math.min(last, Math.abs(c)) < m + 16.01) M.quad(was[2], was[3], now[3], now[2], 0xf4f4ee); } was = now; last = Math.abs(c); }); // up to the first point of the ramp itself, so the white line has no gap
   }
-  const parts = []; for (const e of EDGES) { let l = null; if (!(e.a.x < EDGE) || e.kind === 'interstate' || e.kind === 'ramp') { parts.push([e, e.pts]); continue; } for (const p of e.pts) { if (level(p.x, p.z) > 0.999) { if (!l) parts.push([e, l = []]); l.push(p); } else l = null; } } // out in the hills a road is drawn with its bank, in prairie.js
+  const parts = []; for (const e of EDGES) { let l = null; if (!(e.a.x < EDGE) || e.kind === 'interstate' || e.kind === 'ramp') { parts.push([e, e.pts]); continue; } e.pts.forEach((p, i) => { if (level(p.x, p.z) > 0.999) { if (!l) parts.push([e, l = i ? [e.pts[i - 1]] : []]); l.push(p); } else { l?.push(p); l = null; } }); } // one point further than level, or a stripe of grass shows across the road where the two meet. Out in the hills a road is drawn with its bank, in prairie.js
   for (const [e, own] of parts) {
     const big = e.kind === 'interstate', pts = big ? e.pts.filter(p => p.x > EDGE - 5) : e.kind === 'ramp' ? e.pts.filter(p => Math.abs(from80(p.x, p.z)) > median(p.x) + 16) : own; if (e.kind === 'ramp') apron(e); if (pts.length < 2) continue; // west of there I-80 is drawn in prairie.js
     const west = !big && e.a.x < EDGE, high = own.some(p => bridge(p.x, p.z) > 0) && ['Main St', 'IL 40', 'IL 78', 'S State St'].includes(e.name), lift = high || (west && hill), L = high ? solid : west ? road2 : road, M = high ? solid : west ? lines2 : lines, lit = high ? 0.05 : 0;
@@ -78,7 +78,7 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
 
   /* homes */
   for (const q of [...C.HOUSES, ...C.TOWNS.HOUSES]) {
-    const f = at(solid, q); f.box(0, 0, 0, q.w, q.ht, q.d, q.c); f.roof(0, q.ht, 0, q.w, q.d, 2.6, q.roof, q.c, q.turn);
+    const f = at(solid, q); if (q.old) { victorian(f, q, padsAt(q)); continue; } f.box(0, 0, 0, q.w, q.ht, q.d, q.c); f.roof(0, q.ht, 0, q.w, q.d, 2.6, q.roof, q.c, q.turn);
     f.box(0, 0, q.d / 2 + 1, q.w * 0.6, 0.4, 2, 0xb9b2a4); f.box(0, 2.5, q.d / 2 + 1, q.w * 0.64, 0.2, 2.2, q.roof); for (const x of [-1, 1]) f.box(x * q.w * 0.28, 0.4, q.d / 2 + 1.8, 0.2, 2.1, 0.2, 0xf4f4ee);
     f.box(0, 0.4, q.d / 2 + 0.03, 1, 2, 0.06, 0x5b3a2c); for (let y = 1.1; y < q.ht - 1; y += 2.9) for (const x of [-1, 1]) f.box(x * q.w * 0.33, y, q.d / 2 + 0.03, 1.2, 1.3, 0.06, 0x3f5560);
     padsAt(q).flat(q.w * 0.32, q.d / 2 + 6, 1.1, 10, 0xc9c5b8, 0.06);
@@ -200,11 +200,11 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
   /* trees */
   const c2 = new T.Color(), leaf = [];
   for (let i = 0; i < 6; i++) { c2.setHSL(0.3 + i * 0.018, 0.34, 0.25 + i * 0.015); leaf.push(c2.getHex()); }
-  const elm = [0x5f8f42, 0x6b9a48, 0x54823e, 0x7aa24a, 0x8da84c, 0x5b8a50];
+  const elm = [0x5f8f42, 0x6b9a48, 0x54823e, 0x7aa24a, 0x8da84c, 0x5b8a50], maple = [0x9c3a2e, 0xb0452f, 0x8a3336, 0xc0603a, 0x7f8f3e, 0xa63c34]; // maple: the red ones, which are red from spring on
   function plant(f, k) { // null: no lid on a part that another part covers
-    const s = k.size, i = Math.floor(k.tint * 5.99);
+    const s = k.size, i = Math.floor(k.tint * 5.99), green = k.kind === 'maple' ? maple : elm;
     if (k.kind === 'pine') { f.tube(0, 0, 0, 0.45 * s, 0.35 * s, 2.2 * s, 4, 0x8a6a48, null); f.tube(0, 1.5 * s, 0, 2.7 * s, 0, 5.5 * s, 6, leaf[i]); f.tube(0, 5.2 * s, 0, 1.9 * s, 0, 4.8 * s, 6, leaf[i]); }
-    else { f.tube(0, 0, 0, 0.4 * s, 0.3 * s, 4.4 * s, 4, 0x7a5f45, null); f.tube(0, 3.4 * s, 0, 1.5 * s, 3.5 * s, 2.3 * s, 6, elm[i], null); f.tube(0, 5.7 * s, 0, 3.5 * s, 2.6 * s, 1.9 * s, 6, elm[i], null); f.tube(0, 7.6 * s, 0, 2.6 * s, 0, 1.4 * s, 6, elm[i]); }
+    else { f.tube(0, 0, 0, 0.4 * s, 0.3 * s, 4.4 * s, 4, 0x7a5f45, null); f.tube(0, 3.4 * s, 0, 1.5 * s, 3.5 * s, 2.3 * s, 6, green[i], null); f.tube(0, 5.7 * s, 0, 3.5 * s, 2.6 * s, 1.9 * s, 6, green[i], null); f.tube(0, 7.6 * s, 0, 2.6 * s, 0, 1.4 * s, 6, green[i]); }
   }
   for (const k of [...C.TREES, ...C.TOWNS.TREES]) plant(at(solid, { x: k.x, z: k.z, h: k.tint * 6 }), k);
   restArea.plant = plant; new Prairie(land, solid, farm, plant).note(); hamlets({ at, solid, pads: pads2, lines: lines2, text, plant });

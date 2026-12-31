@@ -12,6 +12,8 @@ const CARGO = {
   creek: ['Livestock feed', 'Fence posts', 'Tractor parts', 'Seed corn'],
   canal: ['Canned goods', 'Paper rolls', 'Appliances', 'Boat parts'],
   seed: ['Seed corn', 'Soybeans', 'Livestock feed', 'Tractor parts'],
+  twin: ['Mail and parcels', 'Appliances', 'Furniture', 'Truck tires'],
+  maple: ['Fresh produce', 'Oranges', 'Baked goods', 'Canned goods'],
 };
 export const named = cargo => cargo === 'Empty trailer' ? 'an empty trailer' : cargo.toLowerCase();
 export const siteOf = id => S.ALL.find(s => s.id === id);
@@ -80,19 +82,20 @@ export function payFor(job, health, dock, used = 0, rough = 0) {
   return { grade, lost, thaw, early, rush, care, traffic, weather, late: !!job.rush && !rush, total: Math.max(0, job.pay - lost - thaw) + early + rush + care + traffic + weather + grade.bonus };
 }
 export const label = s => s.place ? `${s.name}, ${s.place}` : s.name;
-// Long hauls. The small towns on I-80 west are 4 to 9 minutes away, so the board always mixes near and far: about 3 of 8 loads at a Princeton depot go there (the owner, December 31, 2026), and one or two of 8 from one town to another.
-const far = id => !!siteOf(id).west, FAR = from => far(from) ? 1 : 3, longs = board => board.filter(o => far(o.to)).length;
+// Long hauls. The small towns on I-80 west are 4 to 14 minutes away, so the board always mixes near and far: about 3 of 8 loads at a Princeton depot go there (the owner, December 31, 2026), and one or two of 8 from one town to another.
+const far = id => !!siteOf(id).west, FAR = from => far(from) ? 1 : 3, longs = board => board.filter(o => far(o.to)).length, GENESEO = ['twin', 'maple'], last = id => GENESEO.includes(id); // last: the furthest town. At most one of the three goes there (the owner, December 31, 2026)
 const NEARBY = ['easy', 'rush']; // from Princeton these stay near, so a quick job is always there. From a small town the easy one goes to the other small town
 // Eight loads for a depot's board, one for each role. The ones for a bay each go to a different place, the car haul to one of the same places. The elevator and the plants only have corn.
 export function freshBoard(from, n) {
-  const all = others(from), near = all.filter(id => !far(id)), away = all.filter(far), last = n % 2, corn = cornLoad(from, n + 6, !far(from) && last ? 'mud' : 'plant'); if (siteOf(from).thru) return [corn];
-  const calm = DOCK_ROLES.map((r, i) => i).filter(i => !NEARBY.includes(DOCK_ROLES[i])), at = far(from) ? [0] : [0, 1].map(i => calm[(n + i) % calm.length]), to = i => { const k = at.indexOf(i); return k < 0 ? near[(n + i) % near.length] : away[(n + k) % away.length]; }; // which of the loads for a bay go far
-  return [...DOCK_ROLES.map((role, i) => makeLoad(from, to(i), n + i, role)), corn, carLoad(from, !far(from) && !last ? away[((n >> 1) + 2) % away.length] : near[(n + 3) % near.length], n + 7)];
+  const all = others(from), near = all.filter(id => !far(id)), away = all.filter(far), odd = n % 2, corn = cornLoad(from, n + 6, !far(from) && odd ? 'mud' : 'plant'); if (siteOf(from).thru) return [corn];
+  const short = away.filter(id => !last(id)), end = n % 3 < 2 ? GENESEO[(n >> 1) % 2] : null, cars = n % 6 === 2 ? GENESEO[Math.floor(n / 6) % 2] : short[((n >> 1) + 2) % short.length]; // on two boards of three the second long haul for a bay goes to Geneseo, on every sixth the car haul does
+  const calm = DOCK_ROLES.map((r, i) => i).filter(i => !NEARBY.includes(DOCK_ROLES[i])), at = far(from) ? [0] : [0, 1].map(i => calm[(n + i) % calm.length]), to = i => { const k = at.indexOf(i); return k < 0 ? near[(n + i) % near.length] : far(from) ? away[(n + k) % away.length] : (k && end) || short[(n + k) % short.length]; }; // which of the loads for a bay go far
+  return [...DOCK_ROLES.map((role, i) => makeLoad(from, to(i), n + i, role)), corn, carLoad(from, !far(from) && !odd ? cars : near[(n + 3) % near.length], n + 7)];
 }
 // Fills the gap on a board with the role that is missing. No more than two loads go to the same place, and the number of long hauls stays about the same.
 export const nextLoad = (from, board, n) => {
   if (siteOf(from).thru) return cornLoad(from, n, n % 2 ? 'mud' : 'plant'); const role = ROLES.find(r => !board.some(o => o.role === r)) || 'easy', go = longs(board) < FAR(from) && (far(from) || !NEARBY.includes(role)); if (role === 'corn') return cornLoad(from, n, go ? 'mud' : 'plant');
-  const free = others(from).filter(id => board.filter(o => o.to === id).length < 2), good = free.filter(id => far(id) === go); return makeLoad(from, pickBy(good.length ? good : free, n, 3), n, role);
+  const full = !far(from) && board.some(o => last(o.to)), free = others(from).filter(id => board.filter(o => o.to === id).length < 2 && !(full && last(id))), good = free.filter(id => far(id) === go); return makeLoad(from, pickBy(good.length ? good : free, n, 3), n, role);
 };
 // Puts a held load back on a new board, in place of the one going to the same depot.
 export const keepHeld = (board, h) => { const i = Math.max(0, h.role === 'cars' ? board.findIndex(o => o.role === 'cars') : board.findIndex(o => o.to === h.to && o.role !== 'cars')); board[i] = { ...h, role: board[i].role }; return board; };

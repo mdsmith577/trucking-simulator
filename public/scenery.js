@@ -1,6 +1,7 @@
 // Everything beside the road: houses, shops, landmarks and trees. The same on every phone.
 import { BRIDGES, TOWN, EDGES, NODES, OVERPASS, PIERS, median, nearestRoad } from './roads.js';
-import { COAL, MARKS, ROWS, TRACK, WEST6, townAt } from './towns.js';
+import { GENESEO as G19 } from './west.js';
+import { COAL, GENESEO_CREEK, MARKS, ROWS, TRACK, WEST27, WEST6, townAt } from './towns.js';
 import * as Plains from './plains.js';
 import { EDGE } from './land.js';
 import { BASINS, HOMES, POOLS, RIDGE_AREA, TURN, WOODS } from './ridge.js';
@@ -122,24 +123,31 @@ export function build(SITES, toLocal, PUMPS = []) {
   trees.clear(); for (const k of [...TREES, ...TOWNS.TREES]) { const c = key(k.x, k.z); (trees.get(c) || trees.set(c, []).get(c)).push(k); }
 }
 
-/* ---------- the small towns: Sheffield, Annawan and Atkinson ---------- */
+/* ---------- the small towns: Sheffield, Annawan, Atkinson and Geneseo ---------- */
 // Every place has dice of its own, thrown from where it is, so changing one street never moves a house on another, and nothing here touches the chain Princeton comes from.
 export const TOWNS = { HOUSES: [], SHOPS: [], TREES: [] };
+// Where US 6 used to end the homes still count from that end, or they would all move when the road gets longer
+function cutHome(e, end) {
+  if (e.name !== 'US 6' || !(Math.max(e.a.x, e.b.x) > end[0] + 9 && Math.min(e.a.x, e.b.x) < end[0] - 9)) return e;
+  const flip = e.a.x < e.b.x, l = flip ? [...e.pts].reverse() : e.pts, i = l.findIndex(p => p.x < end[0]), from = l[0].s, pts = [...l.slice(0, i), { x: end[0], z: end[1], s: 0 }].map(p => ({ x: p.x, z: p.z, s: Math.abs(p.s - from) })), p = pts.at(-2); pts.at(-1).s = p.s + Math.hypot(p.x - end[0], p.z - end[1]);
+  return { ...e, a: flip ? e.b : e.a, b: pts.at(-1), pts, len: pts.at(-1).s };
+}
 function settle(SITES, toLocal) {
   const { HOUSES, SHOPS, TREES } = TOWNS, dice = Plains.dice, roll = (x, z, k) => dice(Math.round(x), Math.round(z), 900 + k), of = (list, r) => list[Math.floor(r * list.length)];
-  const paint = [0xf3efe4, 0xe6ddc8, 0xcfd9dc, 0xb9c7ad, 0xe3cfa6, 0xd8b9a0, 0xa8b7c4, 0xf7f5ef, 0xb0614e], roof = [0x54504c, 0x6b5a4c, 0x474f57, 0x7a4a3c], brick = [0x9c4a38, 0xb06a4a, 0x7f3b30, 0xc79a6b, 0xa85a45, 0xd6c3a1, 0x8c5a4a], awn = [0x2f5d50, 0x9b2f2a, 0x2c4a6e, 0xc48a2a, 0x54504c], track = TRACK.map(([x, z]) => ({ x, z })), creek = COAL.map(([x, z]) => ({ x, z }));
+  const lady = [0xc9d8c0, 0xe8d3a2, 0xb7cbd8, 0xe3bfb0, 0xd9cbe0, 0xf2ecd8, 0xa9bfae, 0xd79f86], GRAND = [G19.x - 110, G19.x + 250];
+  const paint = [0xf3efe4, 0xe6ddc8, 0xcfd9dc, 0xb9c7ad, 0xe3cfa6, 0xd8b9a0, 0xa8b7c4, 0xf7f5ef, 0xb0614e], roof = [0x54504c, 0x6b5a4c, 0x474f57, 0x7a4a3c], brick = [0x9c4a38, 0xb06a4a, 0x7f3b30, 0xc79a6b, 0xa85a45, 0xd6c3a1, 0x8c5a4a], awn = [0x2f5d50, 0x9b2f2a, 0x2c4a6e, 0xc48a2a, 0x54504c], track = TRACK.map(([x, z]) => ({ x, z })), creeks = [COAL, GENESEO_CREEK].map(l => l.map(([x, z]) => ({ x, z }))), rail = track.filter(p => p.x > -15100), rail2 = track.filter(p => p.x < -15000);
   for (const q of MARKS) if (q.w) block(q.x, q.z, q.h, q.w, q.d);
   for (const [[x, z], h, n] of ROWS) for (let i = 0, o = 0; i < n; i++) { const w = 10 + roll(x + i * 31, z, 1) * 3.5, a = o + w / 2 - n * 6; o += w + 0.4; const p = { x: x + Math.cos(h) * a, z: z - Math.sin(h) * a }; SHOPS.push({ ...p, h, w, d: 18, ht: roll(x + i * 31, z, 2) < 0.6 ? 8.2 + roll(x + i * 31, z, 3) * 2 : 5.2, c: of(brick, roll(x + i * 31, z, 4)), aw: of(awn, roll(x + i * 31, z, 5)) }); block(p.x, p.z, h, w, 18); }
   const marked = (x, z, r) => MARKS.some(q => { const [w, d] = Math.abs(Math.sin(q.h)) > 0.7 ? [q.cz, q.cx] : [q.cx, q.cz]; return Math.abs(q.x - x) < w + r && Math.abs(q.z - z) < d + r; });
-  const free = (x, z, r, road = r) => !marked(x, z, r) && nearestRoad(x, z).over > road && !SITES.some(s => { const p = toLocal(s, x, z); return p.x > -(s.w || 42) - 5 - r && p.x < (s.w || 42) + (s.side || 0) + 5 + r && p.z > -22 - r && p.z < (s.d || 88) + 5 + r; }) && lineGap(track, x, z) > 11 + r && lineGap(creek, x, z) > 9 + r && !SHOPS.some(q => Math.abs(q.x - x) < 11 + r && Math.abs(q.z - z) < 11 + r);
-  const tree = (x, z, size, kind) => TREES.push({ x, z, size, kind, tint: roll(x * 7, z * 7, 9) }), homes = EDGES.map(e => { if (e.name !== 'US 6' || !(Math.max(e.a.x, e.b.x) > WEST6[0] + 9 && Math.min(e.a.x, e.b.x) < WEST6[0] - 9)) return e; const flip = e.a.x < e.b.x, l = flip ? [...e.pts].reverse() : e.pts, i = l.findIndex(p => p.x < WEST6[0]), from = l[0].s, pts = [...l.slice(0, i), { x: WEST6[0], z: WEST6[1], s: 0 }].map(p => ({ x: p.x, z: p.z, s: Math.abs(p.s - from) })), p = pts.at(-2); pts.at(-1).s = p.s + Math.hypot(p.x - WEST6[0], p.z - WEST6[1]); return { ...e, a: flip ? e.b : e.a, b: pts.at(-1), pts, len: pts.at(-1).s }; }).filter(e => e.town || (['US 6', 'IL 78', 'Lathrop St'].includes(e.name) && townAt(e.pts[e.pts.length >> 1].x, e.pts[e.pts.length >> 1].z)));
+  const free = (x, z, r, road = r) => !marked(x, z, r) && nearestRoad(x, z).over > road && !SITES.some(s => { const p = toLocal(s, x, z); return p.x > -(s.w || 42) - 5 - r && p.x < (s.w || 42) + (s.side || 0) + 5 + r && p.z > -22 - r && p.z < (s.d || 88) + 5 + r; }) && lineGap(x < -15050 ? rail2 : rail, x, z) > 11 + r && creeks.every(c => lineGap(c, x, z) > 9 + r) && !SHOPS.some(q => Math.abs(q.x - x) < 11 + r && Math.abs(q.z - z) < 11 + r);
+  const tree = (x, z, size, kind) => TREES.push({ x, z, size, kind, tint: roll(x * 7, z * 7, 9) }), homes = EDGES.map(e => cutHome(cutHome(e, WEST6), WEST27)).filter(e => e.town || (['US 6', 'IL 78', 'Lathrop St'].includes(e.name) && townAt(e.pts[e.pts.length >> 1].x, e.pts[e.pts.length >> 1].z)));
   for (const e of homes) for (const side of [1, -1]) {
     const at = s => { let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < s) i++; const a = e.pts[i - 1], b = e.pts[i], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, k = (s - a.s) / l; return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l }; }, key = [e.a.x + e.b.x, e.a.z + e.b.z + side];
     const n = Math.max(1, Math.floor((e.len - 26) / 21)); for (let i = 0; i < n; i++) {
-      const s = 13 + (e.len - 26) * (i + 0.5) / n + (roll(key[0] + i, key[1], 10) - 0.5) * 3, p = at(s), back = e.half + 12.5 + roll(key[0] + i, key[1], 11) * 2.5, x = p.x + p.dz * side * back, z = p.z - p.dx * side * back; if (e.len < 40 || roll(key[0] + i, key[1], 12) < 0.12 || !free(x, z, 7, 6.5) || HOUSES.some(q => Math.hypot(q.x - x, q.z - z) < 16.5)) continue;
-      const w = 8.5 + roll(x, z, 13) * 3, d = 7.5 + roll(x, z, 14) * 2, h = Math.atan2(p.x - x, p.z - z); HOUSES.push({ x, z, h, w, d, ht: roll(x, z, 15) < 0.45 ? 6 : 3.4, c: of(paint, roll(x, z, 16)), roof: of(roof, roll(x, z, 17)), turn: roll(x, z, 18) < 0.5 }); block(x, z, h, w, d);
+      const s = 13 + (e.len - 26) * (i + 0.5) / n + (roll(key[0] + i, key[1], 10) - 0.5) * 3, p = at(s), back = e.half + 12.5 + roll(key[0] + i, key[1], 11) * 2.5, x = p.x + p.dz * side * back, z = p.z - p.dx * side * back; if (e.len < 40 || roll(key[0] + i, key[1], 12) < 0.12 || (e.town === 'Geneseo' && (!townAt(x, z) || x < G19.x - 420)) || !free(x, z, 7, 6.5) || HOUSES.some(q => Math.hypot(q.x - x, q.z - z) < 16.5)) continue;
+      const old = e.town === 'Geneseo' && roll(x, z, 19) < (x > GRAND[0] && x < GRAND[1] ? 0.8 : 0.3), w = 8.5 + roll(x, z, 13) * 3, d = 7.5 + roll(x, z, 14) * 2, h = Math.atan2(p.x - x, p.z - z); HOUSES.push({ x, z, h, w, d, ...(old ? { old } : {}), ht: old ? 6.2 : roll(x, z, 15) < 0.45 ? 6 : 3.4, c: of(old ? lady : paint, roll(x, z, 16)), roof: of(roof, roll(x, z, 17)), turn: roll(x, z, 18) < 0.5 }); block(x, z, h, w, d);
     }
-    for (let s = 24; s < e.len - 23; s += 17 + roll(key[0] + s, key[1], 20) * 8) { const p = at(s), o = e.half + 3.4, x = p.x + p.dz * side * o, z = p.z - p.dx * side * o; if (free(x, z, 1, 2.8) && !HOUSES.some(q => Math.hypot(q.x - x, q.z - z) < 7) && roll(x, z, 21) < 0.66) tree(x, z, 0.75 + roll(x, z, 22) * 0.45, 'elm'); }
+    for (let s = 24; s < e.len - 23; s += 17 + roll(key[0] + s, key[1], 20) * 8) { const p = at(s), o = e.half + 3.4, x = p.x + p.dz * side * o, z = p.z - p.dx * side * o; if ((e.town !== 'Geneseo' || townAt(x, z)) && free(x, z, 1, 2.8) && !HOUSES.some(q => Math.hypot(q.x - x, q.z - z) < 7) && roll(x, z, 21) < 0.66) tree(x, z, 0.75 + roll(x, z, 22) * 0.45, e.town === 'Geneseo' && roll(x, z, 23) < 0.45 ? 'maple' : 'elm'); }
   }
   for (const e of homes) for (let k = 0; k < e.len / 14; k++) { const q = e.pts[Math.floor(roll(e.a.x + k, e.b.z, 30) * e.pts.length)], x = q.x + (roll(e.a.x + k, e.b.z, 31) - 0.5) * 70, z = q.z + (roll(e.a.x + k, e.b.z, 32) - 0.5) * 70; if (townAt(x, z) && free(x, z, 2, 8) && !solidNear(x, z) && !TREES.some(t => Math.hypot(t.x - x, t.z - z) < 5)) tree(x, z, 0.7 + roll(x, z, 33) * 0.7, roll(x, z, 34) < 0.2 ? 'pine' : 'elm'); }
 }

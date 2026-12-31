@@ -2,8 +2,8 @@
 // Princeton follows the real street layout at half scale (from OpenStreetMap data).
 import { RIDGE_ROADS } from './ridge.js';
 import { hill, lay, lie, median, offset, over80 } from './land.js';
-import { ATKINSON, EXIT27, EXIT33, EXIT45, OVER6, REST, ROAD } from './west.js';
-import { CANAL, LATHROP, STREETS, TAIL, TRACK, US6 } from './towns.js';
+import { ATKINSON, EXIT19, EXIT27, EXIT33, EXIT45, GENESEO, OVER19, OVER6, REST, ROAD } from './west.js';
+import { CANAL, IL82, LATHROP, STREETS, TAIL, TRACK, US6 } from './towns.js';
 export { hill, median };
 export const TOWN = { x: -2600, z: 35 };            // Main St and Peru St, Princeton
 const P = (x, z) => [TOWN.x + x, TOWN.z + z];       // east, south, in game meters
@@ -108,18 +108,22 @@ roads.push(street('IL 40', [[X45, EXIT45.z - 335], [X45, US6[0][1]]], 'highway',
   ...[1, -1].map(side => street('Rest area', rest(side), 'ramp', { r: 60, one: 1, exit: 'Rest Area', rest: true, label: 'Rest Area' })),
   // Exit 33, US 6 and the two small towns, see towns.js
   street('IL 78', [[X33, OVER33.z - 335], [X33, -737]], 'highway', { over: 'I-80' }), ...[[330, 177], [-330, -177], [-330, 177], [330, -177]].map(([e, m]) => street('I-80 ramp', diamond(OVER33, e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 33', label: e > 0 ? 'I-80 East' : 'I-80 West' })),
-  street('US 6', US6, 'highway', { r: 34, over: 'I-80' }), street('Lathrop St', LATHROP, 'highway'), ...STREETS.map(([name, kind, pts, town]) => street(name, pts, kind, { town })),
+  street('US 6', US6, 'highway', { r: 34, over: 'I-80' }), street('Lathrop St', LATHROP, 'highway'), ...STREETS.map(([name, kind, pts, town, label]) => street(name, pts, kind, { town, ...(label ? { label } : {}) })),
   // Exit 27 and State St in Atkinson
-  street('S State St', [[ATKINSON.x, ATKINSON.z], [ATKINSON.x, OVER27.z + 335]], 'highway', { over: 'I-80' }), ...[[330, 177], [-330, -177], [-330, 177], [330, -177]].map(([e, m]) => street('I-80 ramp', diamond(OVER27, e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 27', label: e > 0 ? 'I-80 East' : 'I-80 West' })));
+  street('S State St', [[ATKINSON.x, ATKINSON.z], [ATKINSON.x, OVER27.z + 335]], 'highway', { over: 'I-80' }), ...[[330, 177], [-330, -177], [-330, 177], [330, -177]].map(([e, m]) => street('I-80 ramp', diamond(OVER27, e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 27', label: e > 0 ? 'I-80 East' : 'I-80 West' })),
+  // Exit 19 and IL 82 in Geneseo. Here I-80 is the road on top. The ramps are as big as in life and stay on the level ground
+  street('S Oakwood Ave', IL82, 'highway', { over: 'I-80', label: 'IL 82', town: 'Geneseo' }), ...[[330, 177], [-330, -177], [-330, 177], [330, -177]].map(([e, m]) => street('I-80 ramp', diamond({ x: EXIT19.x, z: on80(EXIT19.x)[1] }, e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 19', label: e > 0 ? 'I-80 East' : 'I-80 West' })));
 // They lie on beds of their own through the hills, see land.js. half: to the edge of what is on it, flat: level this far
 { const by = name => roads.findLast(r => r.name === name), way = (name, flat) => { const r = by(name); return { kind: 'road', name, line: round(r.pts, r.r), half: KIND[r.kind], flat, grade: 0.07 }; };
   lie([way('US 6', 34), way('IL 40', 13), way('IL 78', 13), way('Lathrop St', 13), { kind: 'canal', line: round(CANAL, 90), half: 13, flat: 17, grade: 0.012 }, { kind: 'rail', line: round(TRACK.slice(0, 8), 120), half: 6, flat: 9, grade: 0.03 }, { kind: 'rail', line: round(TRACK.slice(6, 1 - TAIL), 120), half: 6, flat: 9, grade: 0.03, rides: true }, { kind: 'rail', line: round(TRACK.slice(-TAIL), 120), half: 6, flat: 9, grade: 0.03 }]); }
 export const OVER80 = { x: OVER6.x, z: on80(OVER6.x)[1] }; // the middle of the bridge that I-80 itself is on
-// The pillars under the bridge of I-80: in a row between US 6 and the railroad, two under each deck
-export const PIERS = [-17.5, -8.5, 8.5, 17.5].map(o => {
-  const i = US6.findIndex(q => q[0] < OVER6.x), u = unit(US6[i], US6[i - 1]), a = US6[i - 1], at = t => [a[0] - u[0] * t + u[1] * 12.5, a[1] - u[1] * t - u[0] * 12.5]; // u: along US 6 to the east. 12.5 m to its north is between it and the tracks
-  let lo = 0, hi = 400; const up = offset(...at(hi)) > offset(...at(lo)) ? 1 : -1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if ((offset(...at(m)) - o) * up > 0) hi = m; else lo = m; } const [x, z] = at(lo); return { x, z, o, h: Math.atan2(u[0], u[1]) };
+// The pillars under the bridges of I-80, two under each deck. O: the bridge, a: a point on the road below, u: the way that road runs, w: how many meters beside its middle the row stands
+const row = (O, a, u, w) => [-17.5, -8.5, 8.5, 17.5].map(o => {
+  const at = t => [a[0] - u[0] * t + u[1] * w, a[1] - u[1] * t - u[0] * w];
+  let lo = 0, hi = 400; const up = offset(...at(hi)) > offset(...at(lo)) ? 1 : -1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if ((offset(...at(m)) - o) * up > 0) hi = m; else lo = m; } const [x, z] = at(lo); return { x, z, o, h: Math.atan2(u[0], u[1]), O };
 });
+export const PIERS = [...(() => { const i = US6.findIndex(q => q[0] < OVER6.x), u = unit(US6[i], US6[i - 1]); return row(OVER6, US6[i - 1], u, 12.5); })(), // one row, 12.5 m north of US 6, between it and the tracks
+  ...[13, -13].flatMap(w => row(OVER19, [GENESEO.x, GENESEO.z + 200], [0, 1], w))]; // one on each side of IL 82
 
 /* ---------- find crossings and split the roads into a network ---------- */
 export const NODES = [], EDGES = [];

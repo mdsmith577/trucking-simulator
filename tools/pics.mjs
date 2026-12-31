@@ -10,6 +10,7 @@ const SHOTS = {
   sheffield: { at0: [-5775.5, -190, 0], time: 15, cam: 'free', eye: [5, 6.5, -25], at: [-1, 2, 20] },
   annawan: { at0: [-9267.3, -1235, 0], time: 10, cam: 'free', eye: [9, 7.5, -25], at: [-3, 1.5, 22] },
   atkinson: { at0: [-11567.5, -2375, Math.PI], time: 10, cam: 'free', eye: [11, 9, -27], at: [-4, 4, 40] },
+  geneseo: { at0: [-14452, -3612, Math.PI], time: 10, cam: 'free', eye: [3, 7.5, -26], at: [-3, 5, 30] },
   rest: { lot: true, cam: 'free', eye: [24, 1.5, -26], at: [-16, -4.5, 12] },
   driving: { at0: [-3.5, 60, 0], cam: 'free', eye: [9, 5.5, 17], at: [0, 1.5, -3], bend: 0.35 },
   cab: { at0: [-3.5, 330, 0], cam: 'cab' },
@@ -91,6 +92,9 @@ if (want('quiet')) { // the quiet screen on US 6 at sunset
 }
 if (want('moments')) { // the balloon in the evening
   const p = await open(640, 360); await p.click('#loads .load >> nth=0'); await p.waitForTimeout(500); await p.evaluate(() => { document.body.classList.add('bare'); window.rigHold = true; }); await p.waitForTimeout(400); await p.evaluate(() => { rig.tryMoment('balloon'); rig.moments.age = 8; rig.t.x += 160; rig.cam = 'chase'; rig.snap = true; rig.render(0.03); rig.render(0.03); }); await p.waitForTimeout(300); await keep(p, 'moments'); await p.context().close();
+}
+if (want('refuel')) { // the card that offers a truck stop, on I-80
+  const p = await open(820, 461); await p.click('#loads .load >> nth=0'); await p.waitForTimeout(500); await p.evaluate(async () => { const L = await import('/land.js'), G = rig.G, q = L.beside(-6900, -L.median(-6900) - 8.2); G.time = 1440 * 2 + 600; G.job = { id: 'r', from: 'home', to: 'maple', kind: 'reload', cargo: 'Roof trusses', bay: 1, pay: 7400, weight: 20, health: 100, used: 0, rough: 0 }; G.dry = Math.round(G.odo + rig.Cost.RANGE * 0.4); G.spot = null; Object.assign(rig.t, { x: q.x, z: q.z, h: q.h + Math.PI, th: q.h + Math.PI, v: 0, solo: false }); rig.setTarget(); rig.snap = true; }); await p.addStyleTag({ content: '#toast{display:none!important}' }); await p.waitForFunction(() => !document.querySelector('#refuel').hidden); await p.waitForTimeout(1500); await keep(p, 'refuel'); await p.context().close();
 }
 if (want('facts')) { // the load card on the road
   const p = await open(820, 461); await p.click('#loads .load >> nth=0'); await p.waitForTimeout(500); await p.evaluate(() => { const S = rig.S, T = S.TOWN; rig.G.time = 1440 * 2 + 600; rig.G.job = { id: 'f', from: 'timber', to: 'home', kind: 'reload', cargo: 'Roof trusses', bay: 1, pay: 1240, par: 200, weight: 20, health: 100, used: 0, rough: 0 }; Object.assign(rig.t, { x: T.x + 3.5, z: T.z + 300, h: Math.PI, th: Math.PI, v: 0 }); rig.setTarget(); rig.snap = true; }); await p.addStyleTag({ content: '#toast,#acts{display:none!important}' }); await p.waitForTimeout(1500); await p.evaluate(() => rig.showFacts()); await p.waitForTimeout(500); await keep(p, 'facts'); await p.context().close();

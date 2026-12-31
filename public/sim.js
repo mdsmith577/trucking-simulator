@@ -3,7 +3,7 @@
 
 import { AWAY, CORNERS, EDGES, TOWN, bridge, deck, hill, nearestRoad, distance, route as findRoute } from './roads.js';
 import { EDGE, beside } from './land.js';
-import { ANNAWAN, ATKINSON, REST } from './west.js';
+import { ANNAWAN, ATKINSON, GENESEO, REST } from './west.js';
 import { past } from './plains.js';
 import * as Scene from './scenery.js';
 import * as Gears from './gears.js';
@@ -41,6 +41,7 @@ export const SITES = [
   // The small towns on I-80 west. west: farther than the rest, see loads.js. side: more yard to the right of the building, with the painted spot for car haulers in it (car), clear of the bays and of trucks swinging in to back up (the owner, December 31, 2026)
   wide(out('creek', 'Coal Creek Farm Supply', 'Sheffield', -8772, -300, 0, 0x7a8f3a)), wide(out('canal', 'Canal Town Freight', 'Annawan', ANNAWAN.x, ANNAWAN.z + 173, Math.PI / 2, 0x2f6f9a)),
   wide(out('seed', 'Golden Row Seed Company', 'Atkinson', ATKINSON.x + 470, ATKINSON.z, Math.PI, 0xc28a1f)),
+  wide(out('twin', 'Twin Windmill Freight', 'Geneseo', GENESEO.x, GENESEO.z + 330, -Math.PI / 2, 0x3f7f9a)), wide(out('maple', 'Maple City Cold Storage', 'Geneseo', GENESEO.x + 302, GENESEO.z - 1117, Math.PI, 0xa8432f)),
 ];
 // Drive-through places for corn: the elevator fills, the plant takes the dump. The lane runs along the building, z = LANE in the yard, with the spout or grate at x = 0.
 // w and d: half the width and the depth of the yard. boxes: what is solid in it, like BOXES. Names here are made up.
@@ -59,6 +60,7 @@ export const PUMPS = [
   pumps('moose', 'Moose Juice Fuel', 'Tamarack Loop', loop('', '', 3, 0x7a4a1f), [[-24, -18, 9.5, 13]]), // and a moose
   { ...pumps('frank', "Full Tank Frank's", 'I-80 Exit 33', out('', '', '', ANNAWAN.x, ANNAWAN.z - 149, -Math.PI / 2, 0x2f5fa0)), west: true },
   { ...pumps('wind', 'Second Wind Travel Stop', 'I-80 Exit 27', out('', '', '', ATKINSON.x, ATKINSON.z + 205, -Math.PI / 2, 0x2f8f7a)), west: true },
+  { ...pumps('leaf', 'Leaf Peeper Fuel', 'I-80 Exit 19', out('', '', '', GENESEO.x + 60, GENESEO.z - 319, -2.045, 0xb0552a)), west: true },
 ];
 export const PUMP_LANES = [36.5, 51.5];
 // The headquarters: a lot of its own with four pull-through parking places, two in each lane. No loads and no pumps, so it is in neither list above. The rules for it are in hq.js, the inside in room.js.

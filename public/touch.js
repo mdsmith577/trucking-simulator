@@ -32,7 +32,7 @@ export function feel(game) {
     if (el?.closest('#boost')) { if (fresh) game.fire(); return 'none'; }
     if (el?.closest('#cruise')) { if (fresh) game.setCruise(); return 'none'; }
     if (el?.closest('#acts')) { if (fresh) game.act(el.closest('button')?.dataset.do); return 'none'; }
-    const top = el?.closest('#tools > *, #cbs button, #facts, #coach button, #mic button, #tEnd'); if (top) { if (fresh) tapped = top; return 'none'; }
+    const top = el?.closest('#tools > *, #cbs button, #facts, #refuel button, #coach button, #mic button, #tEnd'); if (top) { if (fresh) tapped = top; return 'none'; }
     if (el?.closest('#tools, #cbs') || !(el === view || el?.closest('#hud'))) return 'none';
     const own = el.closest('.pedal'); if (own) return own.id;
     if (pad.contains(el)) return 'wheel';
