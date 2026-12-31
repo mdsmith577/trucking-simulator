@@ -97,7 +97,7 @@ Short reminders of what the owner decided, so nobody undoes it by accident. The 
 ## Roadmap (agreed December 26, 2026)
 Work in this order, one or two chats per step. Mark items done here as they ship.
 
-Order: what comes after Faster development is the owner's choice. Steps 1 to 7 are done, and so are Player help, voice messages, the soundboard, nearest places, loads you can see, better directions, the i button, golden hours, the rainy night, the quiet screen, softer menus, the cozy arrival, small moments and the scenic drive (all in `HISTORY.md`). The Alto's Adventure talk goes on under Cozy and beautiful.
+Order: what comes after Faster development is the owner's choice. Steps 1 to 7 are done, and so are Player help, voice messages, the soundboard, nearest places, loads you can see, better directions, the i button, golden hours, the rainy night, the quiet screen, softer menus, the cozy arrival, small moments, the scenic drive and the car hauler (all in `HISTORY.md`). The Alto's Adventure talk goes on under Cozy and beautiful.
 
 **Faster development** (decided December 29, 2026). Parts 1 and 2 were done December 30, 2026: the tests run side by side on GitHub (see Before every push), and finished history moved to `HISTORY.md`. Part 3 is a way of working from now on:
 3. **Split `main.js` a piece at a time (approved).** Not in that chat, and never as one big rewrite. When a feature already touches a part, move that part to its own file first, with no change in how the game works, run every test, then build the feature. Write down what moved and where.
@@ -148,11 +148,8 @@ Earlier ideas not yet placed in a step:
   - Wait for it, because they need new land or roads or would likely be redone: shoulders, ditches, high ramps, rivers, bridges, windmills, new rest stops, the quarry, river barge loads, food by region, real exit lanes at Exit 56, more towns, hills, and expanding Princeton.
   - Better after it, but not required: adventure mode, construction zones with detours, and the real Main Street (it would need rebuilding if Princeton's scale changes).
   - Fine to build before it: the snowy mood and picking time and weather, the train (its crossing may have to move a little later), convoys and oversize loads, the car hauler and the parcel van, most of the new loads, and forklifts and cranes.
-- Next (the owner's answers, December 31, 2026): the car hauler first, then the parcel van in its own chat. Plans still need his yes.
-  - Car hauler: for now a trailer that any truck can pull. Delivery for now: park in a marked spot, no backing up, and watch the cars roll off. What he first pictured is the big truck with two levels of cars, also above the cab.
-  - Plan approved December 31, 2026, built as version 42 on `test/car-hauler`, not live until his yes: an open trailer with two levels and 5 or 6 cars, a Car haul on the board of the seven regular depots, about 20% more than a plain load, a painted pull-forward spot in the yard, about 15 seconds of cars rolling off, seen by teammates, with a lesson.
-  - Car hauler, maybe later (he asked to note both): that special truck, unlocked at the headquarters, and driving the cars off yourself.
-  - Parcel van: a relaxed route. 5 or 6 houses in any order, no timer, stop at the curb and the package goes to the porch. A made-up name, no real logo.
+- Next (the owner's answers, December 31, 2026): the parcel van, in its own chat. Questions left and a plan come first, and it needs his yes. A relaxed route: 5 or 6 houses in any order, no timer, stop at the curb and the package goes to the porch. A made-up name, no real logo.
+- The car hauler is done (version 42, see `HISTORY.md`). Maybe later, both noted at his request: the special truck with two levels of cars, also above the cab, unlocked at the headquarters; and driving the cars off yourself.
 
 Roadmap decisions still in force for everything (those about one finished feature are in `HISTORY.md`):
 - The three games are separate companies, each solo or shared.
