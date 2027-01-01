@@ -1,7 +1,7 @@
 // The small towns west of Princeton as plain facts: streets, landmarks and the level ground they stand on. No graphics: roads.js, land.js and scenery.js work with it, hamlet.js draws the landmarks.
 // Sheffield, Annawan, Atkinson and Geneseo are half size, like Princeton (the owner, December 31, 2026), laid out from one fixed point each. The land, I-80 and US 6 between them are at one quarter.
 // The streets were read off openstreetmap.org (© OpenStreetMap contributors). About a third of the back streets are left out, in Geneseo about half. x is east, z is south, in game meters.
-import { VILLAGE } from './davenport.js';
+import { ROWS_D, VILLAGE } from './davenport.js';
 import { CITY_MARKS, CITY_PADS, CITY_ROWS, CROSS_M, MOLINE, TRACK_M, streetOf } from './moline.js';
 import { ANNAWAN as A, ATKINSON as K, EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO as G, SHEFFIELD as M, WYANET as Y } from './west.js';
 const s = (x, z) => [M.x + x, M.z + z], a = (x, z) => [A.x + x, A.z + z], k = (x, z) => [K.x + x, K.z + z], g = (e, n) => [G.x + e, G.z - n], y = (x, z) => [Y.x + x, Y.z + z]; // y: meters east and south of Main St at West St in Wyanet. // g: meters east and north of Exit 19
@@ -85,7 +85,7 @@ export const MARKS = [
   ...CITY_MARKS,
 ];
 // Shops: the middle, the way they face, how many side by side
-export const ROWS = [[y(196, -18), 0, 4], [y(345, 32), N, 3], [s(23, 39), W, 3], [s(-23, 39), E, 3], [s(23, 101), W, 3], [a(30, 40), W, 3], [k(-23, -156), E, 3], [k(23, -156), W, 3], [k(-20, -243), -0.29, 3], [k(35, -224), -0.31, 3], [g(62, 1222), E, 4], [g(108, 1222), W, 4], [g(62, 1152), E, 4], [g(108, 1152), W, 4], [g(108, 1004), W, 3], [g(48, 944), N, 3], ...CITY_ROWS, [VILLAGE, 0, 6]];
+export const ROWS = [[y(196, -18), 0, 4], [y(345, 32), N, 3], [s(23, 39), W, 3], [s(-23, 39), E, 3], [s(23, 101), W, 3], [a(30, 40), W, 3], [k(-23, -156), E, 3], [k(23, -156), W, 3], [k(-20, -243), -0.29, 3], [k(35, -224), -0.31, 3], [g(62, 1222), E, 4], [g(108, 1222), W, 4], [g(62, 1152), E, 4], [g(108, 1152), W, 4], [g(108, 1004), W, 3], [g(48, 944), N, 3], ...CITY_ROWS, [VILLAGE, 0, 6], ...ROWS_D];
 // Where a road crosses the tracks: x, z and the way the road runs. Where one crosses the canal: x, z
 // Where a street in Moline crosses the tracks
 const meet = k => { const l = streetOf(k); for (let i = 1; i < l.length; i++) for (let j = 1; j < TRACK_M.length; j++) { const [ax, az] = l[i - 1], [bx, bz] = l[i], [cx, cz] = TRACK_M[j - 1], [dx, dz] = TRACK_M[j], d = (bx - ax) * (dz - cz) - (bz - az) * (dx - cx), t = ((cx - ax) * (dz - cz) - (cz - az) * (dx - cx)) / d, u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / d; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return [ax + (bx - ax) * t, az + (bz - az) * t, Math.atan2(bx - ax, bz - az)]; } };

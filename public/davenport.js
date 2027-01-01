@@ -21,16 +21,45 @@ export const SHORE_D = [...row(330, LONG_67 - 30, 60, SHORE_67), [-27143, -5409]
 
 // Sawmill Bend Lumber, where a lumber works stood in life, just east of downtown. h: the way from the road into the yard
 export const SAWMILL = { x: -26748, z: -5694.4, h: Math.atan2(-0.6594, -0.7518) };
+// Downtown Davenport (version 57): River Dr on west to Marquette St, and a square grid north of it. All streets are two-way here
+const AVE = [-5521, -5582, -5644, -5706], AVE_NAMES = ['2nd St', '3rd St', '4th St', '5th St'];
+export const STREETS_X = [['Gaines St', -27606], ['Western Ave', -27544], ['Ripley St', -27420], ['Harrison St', -27358], ['Main St', -27297], ['Brady St', -27236], ['Perry St', -27175], ['Pershing Ave', -27114], ['Iowa St', -27053]];
+export const DOWN_67 = [...AHEAD_67.slice(0, 5), [-27606, -5460], [-27937, -5444]];
+const onDown = x => { for (let i = 1; i < DOWN_67.length; i++) { const [ax, az] = DOWN_67[i - 1], [bx, bz] = DOWN_67[i]; if (x >= bx) return az + (bz - az) * (ax - x) / (ax - bx); } return -5444; };
+export const MARQUETTE = [[-27937, -5444], [-27937, -5566]];
+export const STREETS_D = [...STREETS_X.map(([name, x]) => [name, [[x, Math.round(onDown(x) * 10) / 10], [x, AVE[3]]]]), ...AVE.map((z, i) => [AVE_NAMES[i], [[-27606, z], [-27053, z]]]), ['Marquette St', MARQUETTE]];
+// Cornet Cold Storage and the truck stop, both on the land side of River Dr west of Gaines St. Each stands on the road, its yard running north
+export const CORNET = { x: -27818, z: onDown(-27818), h: Math.PI }, HERON = { x: -27684, z: onDown(-27684), h: Math.PI };
+const inLot = (s, x, z, u0, u1, v1) => { const u = s.x - x, v = s.z - z; return u > u0 && u < u1 && v > -2 && v < v1; }; // for a yard that faces south
+export const WIDE_D = 13; // from the middle of a street to where a truck must stop: the buildings begin behind this
+function down(x, z) {
+  if (x > -27030 || x < -27960) return false;
+  if (Math.abs(z - onDown(x)) < WIDTH_67 && x > -27950) return true;
+  if (x > -27619 && x < -27040 && z > AVE[3] - WIDE_D && z < onDown(x) && (AVE.some(a => Math.abs(z - a) < WIDE_D) || STREETS_X.some(([, s]) => Math.abs(x - s) < WIDE_D))) return true;
+  if (Math.abs(x + 27937) < WIDE_D && z > -5572 && z < -5430) return true;
+  return inLot(CORNET, x, z, -43, 108, 90) || inLot(HERON, x, z, -62, 62, 88);
+}
+
+// The blocks between those streets. BX: the middle of each one from west to east, BZ: from River Dr north. A block is 61 m, so a building up to 35 m wide clears the streets
+export const BX = [-27575, -27482, -27389, -27327.5, -27266.5, -27205.5, -27144.5, -27083.5], BZ = [-5490.5, -5551.5, -5613, -5675];
+const N = Math.PI; // a row of shops: the middle, the way it faces (0 south, PI north), how many side by side
+export const ROWS_D = [
+  [[BX[0], -5494], 0, 2], [[BX[1], -5494], 0, 6],
+  ...[[0, 2], [1, 7], [7, 2]].map(([i, n]) => [[BX[i], -5559], N, n]),
+  ...[[0, 2], [1, 7], [4, 2], [7, 2]].map(([i, n]) => [[BX[i], -5605], 0, n]),
+  [[BX[1], -5667], 0, 7], [[BX[5], -5667], 0, 2],
+];
+
 // Where trucks may go on the Iowa side: the road with its shoulders, and the yard. iowa: is this across the river?
 export const iowa = (x, z) => x < -22700 && (z < -5560 || (x < -26420 && z < -5290));
 export const WIDTH_67 = 15;
-export function ashore67(x, z) { if (x > -24630 || x < -27060) return false; if (gap67(x, z) < WIDTH_67) return true; const a = x - SAWMILL.x, b = z - SAWMILL.z, c = Math.cos(SAWMILL.h), s = Math.sin(SAWMILL.h), u = a * c - b * s, v = a * s + b * c; return u > -43 && u < 108 && v > -2 && v < 90; }
+export function ashore67(x, z) { if (x > -24630) return false; if (down(x, z)) return true; if (x < -27060) return false; if (gap67(x, z) < WIDTH_67) return true; const a = x - SAWMILL.x, b = z - SAWMILL.z, c = Math.cos(SAWMILL.h), s = Math.sin(SAWMILL.h), u = a * c - b * s, v = a * s + b * c; return u > -43 && u < 108 && v > -2 && v < 90; }
 
 // Level ground, as wide as the road, the tracks and the bank need. Each piece lies along its own stretch. more: wider on the land side, for the shops of the Village
 const KEYS = [[-24632, -5805], [-24790, -5796], [-24850, -5775], [-24942, -5727], [-25060, -5724], [-25222, -5763], [-25551, -5830], [-25646, -5867], [-25766, -5949], [-25885, -5987], [-26018, -6009, 62], [-26104, -6004, 62], [-26234, -5940], [-26487, -5859], [-26558, -5838], [-26653, -5777], [-26862, -5600], [-26914, -5560], [-26986, -5508], [-27110, -5464]];
 const lot = (u0, u1, v0, v1, x, z, turn, fade) => { const u = (u0 + u1) / 2, v = (v0 + v1) / 2, c = Math.cos(turn), s = Math.sin(turn); return { x: x + u * c + v * s, z: z - u * s + v * c, w: (u1 - u0) / 2, d: (v1 - v0) / 2, turn, fade }; };
 export const PADS_67 = [...KEYS.slice(1).map(([ax, az, more = 34], i) => { const [bx, bz] = KEYS[i], l = Math.hypot(bx - ax, bz - az); return lot(-18, l + 18, -more, 58, ax, az, Math.atan2(-(bz - az), bx - ax), 60); }),
-  lot(-52, 116, -6, 102, SAWMILL.x, SAWMILL.z, SAWMILL.h, 60), lot(0, 640, -270, 62, -27700, -5460, 0, 90)]; // and downtown, where nobody drives yet
+  lot(-52, 116, -6, 102, SAWMILL.x, SAWMILL.z, SAWMILL.h, 60), lot(0, 640, -270, 62, -27700, -5460, 0, 90), lot(0, 420, -170, 62, -28080, -5460, 0, 80)]; // downtown, and the yards west of it
 
 // The Government Bridge: over the road on its way from downtown to Arsenal Island. In life it has trains above and cars below, and its span over the lock turns aside for the barges. Nobody drives on it here
 export const GOV = { from: [-27019, -5557], to: [-26810, -5177], at: [-26990.6, -5506], low: 6.6, deck: 7.6, half: 4.2 };

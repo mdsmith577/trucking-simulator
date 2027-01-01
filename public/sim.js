@@ -4,7 +4,7 @@
 import { AWAY, CORNERS, EDGES, TOWN, bridge, deck, hill, medianAt, nearestRoad, distance, route as findRoute } from './roads.js';
 import { EDGE, beside, stacked } from './land.js';
 import { OVERLOOK } from './moline.js';
-import { SAWMILL } from './davenport.js';
+import { CORNET, HERON, SAWMILL } from './davenport.js';
 import { ANNAWAN, ATKINSON, EXIT5, GENESEO, REST, WYANET } from './west.js';
 import { past } from './plains.js';
 import * as Scene from './scenery.js';
@@ -50,6 +50,7 @@ export const SITES = [
   wide(out('plow', 'Plow City Tractor Works', 'Moline', -25112, -4706, Math.PI, 0x3f7f45)), wide(out('muddy', 'Big Muddy River Freight', 'Moline', -24259, -5036, Math.PI, 0x8a6a3f)),
   // Davenport, on River Dr just east of downtown, across from the tracks
   wide(out('saw', 'Sawmill Bend Lumber', 'Davenport', SAWMILL.x, SAWMILL.z, SAWMILL.h, 0xb07a35)),
+  wide(out('cornet', 'Cornet Cold Storage', 'Davenport', CORNET.x, CORNET.z, CORNET.h, 0x4a86a8)),
 ];
 // Drive-through places for corn: the elevator fills, the plant takes the dump. The lane runs along the building, z = LANE in the yard, with the spout or grate at x = 0.
 // w and d: half the width and the depth of the yard. boxes: what is solid in it, like BOXES. Names here are made up.
@@ -70,6 +71,7 @@ export const PUMPS = [
   { ...pumps('wind', 'Second Wind Travel Stop', 'I-80 Exit 27', out('', '', '', ATKINSON.x, ATKINSON.z + 205, -Math.PI / 2, 0x2f8f7a)), west: true },
   { ...pumps('leaf', 'Leaf Peeper Fuel', 'I-80 Exit 19', out('', '', '', GENESEO.x + 60, GENESEO.z - 319, -2.045, 0xb0552a)), west: true },
   { ...pumps('jet', 'Jet Lag Fuel', 'I-74 Exit 5', out('', '', '', EXIT5.x, EXIT5.z + 335, -Math.PI / 2, 0x6a4fa0)), west: true },
+  { ...pumps('heron', 'Blue Heron Fuel', 'Davenport', out('', '', '', HERON.x, HERON.z, HERON.h, 0x3a6f8a)), west: true },
 ];
 export const PUMP_LANES = [36.5, 51.5];
 // The headquarters: a lot of its own with four pull-through parking places, two in each lane. No loads and no pumps, so it is in neither list above. The rules for it are in hq.js, the inside in room.js.
