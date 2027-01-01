@@ -1527,8 +1527,8 @@ function drawAtlas() {
   if (myRound()) for (const s of houses()) { const x = X(s.step.x), y = Y(s.step.z); used.push([x - 13 * d, y - 13 * d, x + 13 * d, y + 13 * d]); } // no street name over a house number
   for (const q of mates.values()) if (q.now) put(q.d.name, X(q.now.x), Y(q.now.z) - 13 * d, 14, '#17231f');
   for (const r of lot()) if ((r.job || !S.inYard(r.x, r.z)) && (!seek || seek === 'trailer' || (t.solo && r.id === G.aim))) put(cargoOf(r), X(r.x), Y(r.z) - 13 * d, 12, r.id === G.aim ? '#b8440b' : '#7a5608');
-  const goal = (G.job && goalOf(G.job).id) || held()?.from; for (const s of [...S.ALL].sort((a, b) => (b.id === goal) - (a.id === goal))) { if (seek && seek !== kindOf(s) && s.id !== goal) continue; const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 13, s.id === goal ? '#b8440b' : '#0a6248'); }
-  if (!seek || seek === 'pump') for (const s of S.PUMPS) { const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 12, '#17231f'); }
+  const goal = (G.job && goalOf(G.job).id) || held()?.from; for (const s of [...S.ALL].sort((a, b) => (b.id === goal) - (a.id === goal))) { if (((seek && seek !== kindOf(s)) || (wide && !seek)) && s.id !== goal) continue; /* from far away only the towns have names */ const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 13, s.id === goal ? '#b8440b' : '#0a6248'); }
+  if ((!seek && !wide) || seek === 'pump') for (const s of S.PUMPS) { const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 12, '#17231f'); }
   if (!seek || seek === 'rest') { const s = S.RESTS[0], p = S.toWorld(s, 0, 25); put('Rest area', X(p.x), Y(p.z) + 24 * d, 12, '#2c5a8a'); }
   if (!seek || seek === 'hq') { const p = S.toWorld(S.BASE, 0, 25); put('Headquarters', X(p.x), Y(p.z) + 24 * d, 13, '#a3261f'); }
   if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'), put('HENNEPIN', X(S.TOWN.x + 2900), Y(S.TOWN.z + 2900), 14, '#17231f'), put('WYANET', X(-5050), Y(-700), 14, '#17231f'), put('SHEFFIELD', X(-8372), Y(480), 14, '#17231f'), put('ANNAWAN', X(-11864), Y(-560), 14, '#17231f'), put('ATKINSON', X(-14171), Y(-1380), 14, '#17231f'), put('GENESEO', X(-17140), Y(-4300), 14, '#17231f'), put('MOLINE', X(-23300), Y(-4500), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
@@ -1537,7 +1537,7 @@ function drawAtlas() {
 /* the full map: drag, pinch, and tap a place for directions */
 let chart = null, sel = null, redraw = 0; // chart: the middle of the map and its zoom, in screen pixels per meter. sel: what was tapped
 const fit = (w, h) => { const el = $('atlasMap'); return Math.min(el.clientWidth / w, el.clientHeight / h) * 0.94; };
-const near = () => ({ x: t.x, z: t.z, k: fit(840, 660) }), whole = () => ({ x: -5850, z: 600, k: fit(13700, 6600) });
+const near = () => ({ x: t.x, z: t.z, k: fit(840, 660) }), whole = () => ({ x: -11775, z: -700, k: fit(26200, 8600) });
 const soon = () => { cancelAnimationFrame(redraw); redraw = requestAnimationFrame(drawAtlas); };
 function openAtlas() { sel = null; chart = null; seek = ''; endSure = false; drawKinds(); show('atlas'); if (myRound()) { const l = houses().map(s => s.step), far = Math.min(...l.map(p => Math.hypot(p.x - t.x, p.z - t.z))); showOnMap(far < 500 ? [t, ...l] : l, 2.4); } else drawAtlas(); }
 const roadTo = p => { const s = S.spotPlace(p); return S.inLot(t.x, t.z) === s ? 0 : S.route(t, s).left; }; // meters by road

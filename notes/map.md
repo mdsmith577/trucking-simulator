@@ -73,3 +73,4 @@ Easy to break, moved word for word out of CLAUDE.md on December 31, 2026. Search
 - Different from life, and told to the owner: at Exit 5 the real I-74 is a cloverleaf with a ramp to the north. Here the road makes the turn itself. The Rock River is further north than in life, because the ramps are full size.
 - `ROCK` in `OVERS` is the highway over the Rock River. `river: true` leaves it out of the rules for a road below. The river is a bed with `runs`, its own height, and `past` keeps trucks out of it.
 - Heights (`GRID`) go to x = -25672, and north only to z = -4481, where the last row goes on. The Mississippi needs more rows.
+- The full map's `whole()` in `main.js` holds the middle and size of the whole region by hand: make it bigger with every new piece of map. From far away only the towns have names, and a name off the side of the map is not drawn (version 51).
