@@ -8,6 +8,7 @@ const keep = async (p, name) => { await p.screenshot({ path: '/tmp/pic.png' }); 
 const SHOTS = {
   west: { road: -6330, light: 'sunset', cam: 'chase' },
   sheffield: { at0: [-5775.5, -190, 0], time: 15, cam: 'free', eye: [5, 6.5, -25], at: [-1, 2, 20] },
+  wyanet: { at0: [-2537, -565.7, Math.PI / 2], time: 10, cam: 'free', eye: [7, 7.5, -25], at: [-5, 2.5, 30] },
   annawan: { at0: [-9267.3, -1235, 0], time: 10, cam: 'free', eye: [9, 7.5, -25], at: [-3, 1.5, 22] },
   atkinson: { at0: [-11567.5, -2375, Math.PI], time: 10, cam: 'free', eye: [11, 9, -27], at: [-4, 4, 40] },
   geneseo: { at0: [-14452, -3612, Math.PI], time: 10, cam: 'free', eye: [3, 7.5, -26], at: [-3, 5, 30] },

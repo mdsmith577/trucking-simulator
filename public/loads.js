@@ -14,6 +14,7 @@ const CARGO = {
   seed: ['Seed corn', 'Soybeans', 'Livestock feed', 'Tractor parts'],
   twin: ['Mail and parcels', 'Appliances', 'Furniture', 'Truck tires'],
   maple: ['Fresh produce', 'Oranges', 'Baked goods', 'Canned goods'],
+  towpath: ['Garden supplies', 'Pine lumber', 'Bottled water', 'Livestock feed'],
 };
 export const named = cargo => cargo === 'Empty trailer' ? 'an empty trailer' : cargo.toLowerCase();
 export const siteOf = id => S.ALL.find(s => s.id === id);

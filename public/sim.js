@@ -3,7 +3,7 @@
 
 import { AWAY, CORNERS, EDGES, TOWN, bridge, deck, hill, nearestRoad, distance, route as findRoute } from './roads.js';
 import { EDGE, beside } from './land.js';
-import { ANNAWAN, ATKINSON, GENESEO, REST } from './west.js';
+import { ANNAWAN, ATKINSON, GENESEO, REST, WYANET } from './west.js';
 import { past } from './plains.js';
 import * as Scene from './scenery.js';
 import * as Gears from './gears.js';
@@ -42,6 +42,7 @@ export const SITES = [
   wide(out('creek', 'Coal Creek Farm Supply', 'Sheffield', -8772, -300, 0, 0x7a8f3a)), wide(out('canal', 'Canal Town Freight', 'Annawan', ANNAWAN.x, ANNAWAN.z + 173, Math.PI / 2, 0x2f6f9a)),
   wide(out('seed', 'Golden Row Seed Company', 'Atkinson', ATKINSON.x + 470, ATKINSON.z, Math.PI, 0xc28a1f)),
   wide(out('twin', 'Twin Windmill Freight', 'Geneseo', GENESEO.x, GENESEO.z + 330, -Math.PI / 2, 0x3f7f9a)), wide(out('maple', 'Maple City Cold Storage', 'Geneseo', GENESEO.x + 302, GENESEO.z - 1117, Math.PI, 0xa8432f)),
+  wide(out('towpath', 'Towpath Freight', 'Wyanet', WYANET.x - 135, WYANET.z, 0, 0x4f7a5a)),
 ];
 // Drive-through places for corn: the elevator fills, the plant takes the dump. The lane runs along the building, z = LANE in the yard, with the spout or grate at x = 0.
 // w and d: half the width and the depth of the yard. boxes: what is solid in it, like BOXES. Names here are made up.

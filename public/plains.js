@@ -2,8 +2,8 @@
 // It is worked out one map square at a time, when somebody first comes near. Every square has its own chain of random numbers, so changing one never moves anything in another, or in Princeton.
 import { DECK, EDGE, END, FLAT, BANK, LEVEL, SIDE, bedGap, beside, foot, hill, inGap, level, median, offset, rise, wideAt } from './land.js';
 import { EXIT19, EXIT27, EXIT33, EXIT45, STREAMS as RUNS, overAt } from './west.js';
-import { COAL, GENESEO_CREEK } from './towns.js';
-export const STREAMS = [...RUNS, COAL, GENESEO_CREEK];
+import { BIG_BUREAU, COAL, GENESEO_CREEK, WEST_BUREAU } from './towns.js';
+export const STREAMS = [...RUNS, COAL, GENESEO_CREEK, WEST_BUREAU, BIG_BUREAU];
 export const CELL = 260, FIELD = [260, 173.34]; // how big a field is, east to west and north to south: the land there is laid out square to the compass
 const gapTo = (L, x, z) => { let d = 1e9; for (let i = 1; i < L.length; i++) { const [ax, az] = L[i - 1], [bx, bz] = L[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return d; };
 const BOX = STREAMS.map(s => [0, 1].flatMap(k => [Math.min(...s.map(p => p[k])) - 80, Math.max(...s.map(p => p[k])) + 80])); // asked for every point of the ground, so streams far away are passed over
