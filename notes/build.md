@@ -4,7 +4,7 @@ Written January 1, 2027 after River Dr (version 55). Read this first for any new
 
 ## What used the most in that chat
 Reading, not testing. The tests on GitHub cost almost nothing while they run. What costs is text and pictures that stay in the chat: whole files with very long lines (the height table in `west.js` alone is most of its 61,000 characters), 12 to 16 pictures at a time, and a second look at things that were already known.
-- Never print `west.js` or `moline.js` whole: the height tables `GRID` and `CITY_GRID` are at the end. Use `grep -n NAME file | cut -c1-300`.
+- Never print `west.js` or `moline.js` whole, they have very long lines: (the height tables `GRID` and `CITY_GRID` are in `heights.js`: never print that one). Use `grep -n NAME file | cut -c1-300`.
 - Cut every line (`cut -c1-300`) and every list (`head`). `main.js` is 285,000 characters: search it only.
 - One sheet of pictures per round, and only the views that changed.
 - Wait for the tests with `tools/results.sh` and nothing else.

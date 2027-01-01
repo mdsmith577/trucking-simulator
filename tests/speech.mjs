@@ -4,6 +4,7 @@ import { fresh, setup, go } from './helpers.mjs';
 const S = await import('../public/sim.js'), K = await import('../public/speech.js'), G = await import('../public/guide.js');
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
 /* the rules */
+const HALF = Number(process.env.HALF || 0); // the trips are split by the place they start from: this file takes one half, speech2.mjs the other
 { const dt = 1 / 60, never = () => 0.99, length = q => 0.6 + q.length * 0.075; // about how many seconds a line takes at this speed
   // Drives from a to b with a caller, and a voice that takes its time.
   const trip = (a, b, random = never) => { const t = S.newTruck(a.id), F = new G.Follow(), C = new K.Caller(random), said = [], turns = []; let busy = 0, last = null;
@@ -14,10 +15,11 @@ let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  
       S.step(t, { steer: S.clamp(-err * 1.8, -1, 1), gas: t.v < v ? 1 : 0, brake: t.v > v + 1 ? 1 : 0 }, dt, true); }
     return { said, turns }; };
   const same = (q, u) => q.on === u.on && Math.abs(q.at - u.at) < 15, silent = [], twice = []; let trips = 0, turns = 0, lines = 0, early = 0, starts = true, quips = false;
-  for (const a of S.ALL) for (const b of S.ALL) if (a !== b) { const { said, turns: T } = trip(a, b); trips++; turns += T.length; lines += said.length; early += said.filter(q => q.kind === 'early').length;
+  for (const [i, a] of S.ALL.entries()) if (i % 2 === HALF) for (const b of S.ALL) if (a !== b) { const { said, turns: T } = trip(a, b); trips++; turns += T.length; lines += said.length; early += said.filter(q => q.kind === 'early').length;
     for (const u of T) { const c = said.filter(q => q.kind === 'near' && same(q, u)); if (!c.length && !said.some(q => same(q, u) && q.in < K.near(q.v))) silent.push(`${a.id} > ${b.id} ${u.on}`); if (c.length > 1 || said.filter(q => q.kind === 'early' && same(q, u)).length > 1) twice.push(`${a.id} > ${b.id} ${u.on}`); }
     if (said.filter(q => q.kind === 'start').length !== 1 || said[0].kind !== 'start') starts = false; if (said.some(q => Object.values(K.QUIPS).flat().some(x => q.text.includes(x)))) quips = true; }
   ok(`every turn of ${trips} trips is called right before it`, turns > 100 && !silent.length, `${turns} turns, ${silent.slice(0, 6).join(', ')}`); ok('and never twice', !twice.length, twice.slice(0, 6).join(', ')); ok('each trip starts with where it goes', starts); ok('some are called well ahead too', early > turns * 0.25, `${early} of ${turns}`); ok('not too chatty', lines / trips < 14, (lines / trips).toFixed(1) + ' lines a trip'); ok('no trucker lines without the luck', !quips);
+  if (HALF) { console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0); } // the rest is checked once, by the first half
   const one = trip(S.ALL.find(s => s.id === 'home'), S.ALL.find(s => s.id === 'market'), () => 0.1).said; console.log(one.map(q => `     ${q.kind}: ${q.text}`).join('\n')); ok('a trucker line never comes right before a turn', one.filter(q => q.kind === 'near').every(q => !Object.values(K.QUIPS).flat().some(x => q.text.includes(x))) && one.some(q => q.kind !== 'near' && Object.values(K.QUIPS).flat().some(x => q.text.includes(x))));
   const w = (turns, left = 900, more = {}) => ({ turns, left, back: false, steady: true, ...more }), T = (i, bend = -1.5, on = 'Park Ave') => ({ in: i, bend, on }), C = new K.Caller(never), at = (w, v = 15, more = {}) => C.next({ id: 'x', name: 'Mill', w, v, ...more })?.text;
   ok('it waits until the truck rolls', !at(w([T(600)]), 0) && at(w([T(600)])) === 'Headed for Mill. In a mile and a half, turn right on Park Avenue.', '');

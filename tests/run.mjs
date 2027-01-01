@@ -7,10 +7,10 @@
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawn, execFileSync } from 'child_process'; import { fileURLToPath } from 'url';
 
 // Rules: no phone and no server. PLAIN ones have nothing but rules, the others need RULES=1.
-const PLAIN = ['tint', 'pieces', 'west', 'bridge', 'river', 'signs', 'routes', 'streets', 'hitch', 'hard'];
-const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 'hq', 'toss', 'garage', 'shift', 'street', 'voice', 'cargo', 'guide', 'speech', 'facts', 'light', 'rain', 'fade', 'arrival', 'moments', 'tour', 'cars', 'parcels', 'towns', 'fuel'];
+const PLAIN = ['tint', 'pieces', 'west', 'bridge', 'river', 'signs', 'routes', 'routes2', 'streets', 'hitch', 'hard'];
+const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 'hq', 'toss', 'garage', 'shift', 'street', 'voice', 'cargo', 'guide', 'guide2', 'speech', 'speech2', 'facts', 'light', 'rain', 'fade', 'arrival', 'moments', 'tour', 'cars', 'parcels', 'towns', 'fuel'];
 // These measure how fast the game is, so nothing else may run beside them. They go first. The long ones start next, so that none is left over at the end.
-const ALONE = ['pieces', 'street', 'cargo'], LONG = ['tour', 'speech', 'guide', 'routes', 'towns'];
+const ALONE = ['pieces', 'street', 'cargo'], LONG = ['tour', 'speech', 'speech2', 'guide', 'guide2', 'routes', 'routes2', 'towns'];
 // Phones: QUIET ones have the one-time questions answered first (quiet.mjs), ASKED ones look at the questions themselves. The longest go first.
 const ASKED = ['help', 'clips', 'voice', 'traffic', 'weather', 'street', 'speech'];
 const QUIET = ['towns', 'geneseo', 'towns2', 'geneseo2', 'wyanet', 'cities', 'moline', 'toss', 'garage', 'two-phones', 'controls', 'cruise', 'sounds', 'views', 'games', 'trailers', 'free', 'nearest', 'guide', 'cargo', 'clock', 'jobs', 'corn', 'cars', 'money', 'naps', 'goals', 'weird', 'hq', 'shift', 'facts', 'light', 'rain', 'fade', 'menus', 'arrival', 'moments', 'tour', 'parcels', 'edge', 'fuel'];
@@ -51,7 +51,7 @@ async function once(kind, name, n) {
   const args = [...(kind === 'phone' ? ['--import', './tests/lastlook.mjs'] : []), ...(kind === 'phone' && QUIET.includes(name) ? ['--import', './tests/quiet.mjs'] : []), `tests/${name}.mjs`], p = start(process.execPath, args, log, kind === 'rules' && RULES.includes(name) ? { RULES: '1' } : {});
   code = await Promise.race([p.done, wait(15 * 60000).then(() => 'stopped after 15 minutes')]); await stop(p); await srv?.stop();
   const text = fs.readFileSync(log, 'utf8'), fails = text.split('\n').filter(l => /^FAIL/.test(l)).map(l => l.slice(4).trim()), ok = text.split('\n').filter(l => /^ok /.test(l)).length;
-  const ended = name === 'streets' ? code === 0 && ok > 0 : name === 'routes' ? /^fails \d+$/m.test(text) : /^(ALL PASSED|\d+ FAILED)$/m.test(text), said = name === 'streets' ? fails.length : name === 'routes' ? !/^fails 0$/m.test(text) : !/^ALL PASSED$/m.test(text);
+  const ended = name === 'streets' ? code === 0 && ok > 0 : name.startsWith('routes') ? /^fails \d+$/m.test(text) : /^(ALL PASSED|\d+ FAILED)$/m.test(text), said = name === 'streets' ? fails.length : name.startsWith('routes') ? !/^fails 0$/m.test(text) : !/^ALL PASSED$/m.test(text);
   const why = !ended ? `crashed or stopped early (${code})\n${lastWords(text)}` : fails.length || said ? 'failed: ' + (fails.join(' | ') || 'see the log') : code !== 0 ? `ended with code ${code}` : '';
   console.log(`${GH ? '::group::' : '--- '}${kind} ${name}, try ${n}: ${why ? 'NOT passed' : 'passed'}, ${ok} ok, ${fails.length} failed`); console.log(text); if (GH) console.log('::endgroup::');
   return { passed: !why, ended, fails, ok, why, sec: Math.round((Date.now() - t) / 1000) };

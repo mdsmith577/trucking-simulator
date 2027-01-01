@@ -1,8 +1,9 @@
 // The ground west of Princeton: how high it is at any point. No graphics. Shared by phone and server. The facts are in west.js, plains.js puts trees and farms on it, prairie.js draws it.
 // East of EDGE everything is flat at 0, as Princeton always was. The hills are where they are in life. The owner wants them easy to notice, larger than their real grade (December 31, 2026), so they are taller too, see UP.
-import { EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, GRID, OVER6, OVER74, REST, ROCK, overAt } from './west.js';
+import { EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, OVER6, OVER74, REST, ROCK, overAt } from './west.js';
 import { PADS } from './towns.js';
-import { CITY_GRID, CITY_Y, WATER_Y, afloat } from './moline.js';
+import { CITY_GRID, GRID } from './heights.js';
+import { CITY_Y, WATER_Y, afloat } from './moline.js';
 import { iowa, under67 } from './davenport.js';
 export const EDGE = -3380, END = -26884, TURN = -23699; // where the flat part ends (also the edge of a map square), and where the highway ends. TURN: east of here a place on the highway is its x. West of here the road turns north, so it is counted in meters along the road instead, on from the same number (it is a whole slab, see prairie.js)
 export const UP = 2.4, MOST = 24; // gentle rises are 2.4 times as tall as in life, and nothing gets much over MOST meters up or down, so the deep valleys stay about as they are
