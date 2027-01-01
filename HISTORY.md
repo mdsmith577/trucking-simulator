@@ -68,6 +68,7 @@ When something ships, add its line to Built and its decisions to Roadmap decisio
 
 ## Tested on real phones
 - Two people driving together in real time works (December 26, 2026).
+- Version 54, the I-74 bridge: the owner said everything in the live version looks great (January 1, 2027).
 - The owner tried the bug fixes in the private preview and approved them (December 26, 2026).
 - Phones in use: iPhone 16, iPhone 16 Pro Max, and an iPhone 14 Pro Max (the owner's dad, who opened the game from a link).
 - On the iPhone 14 Pro Max the Pause button did not work while driving held sideways (reported December 26, 2026). Reproduced in Chrome: the top buttons waited for a `click`, which never comes while another finger is on the screen. iPhones are also known to ignore taps along the top edge when held sideways (WebKit bugs 261053 and 207458). Not known which one he hit. Fix for both shipped December 27, 2026: the top buttons act when the finger lands, and sideways the clock sits above them. He confirmed that Pause works now (reported December 27, 2026).
