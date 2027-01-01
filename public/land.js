@@ -3,6 +3,7 @@
 import { EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, GRID, OVER6, OVER74, REST, ROCK, overAt } from './west.js';
 import { PADS } from './towns.js';
 import { CITY_GRID, CITY_Y, WATER_Y, afloat } from './moline.js';
+import { iowa, under67 } from './davenport.js';
 export const EDGE = -3380, END = -26884, TURN = -23699; // where the flat part ends (also the edge of a map square), and where the highway ends. TURN: east of here a place on the highway is its x. West of here the road turns north, so it is counted in meters along the road instead, on from the same number (it is a whole slab, see prairie.js)
 export const UP = 2.4, MOST = 24; // gentle rises are 2.4 times as tall as in life, and nothing gets much over MOST meters up or down, so the deep valleys stay about as they are
 export const FLAT = 21, SIDE = 82; // meters from the middle of I-80: level up to here, and from here on the land is as it was. In between are the ditch and the slope
@@ -85,7 +86,7 @@ export function over80(x, z, h = null, up80 = null) {
 // Is this a place where a truck can be on I-74 or on a street of Moline below it? Not over the river: there is only the bridge
 export const stacked = (x, z) => { if (x > -24300 || z > -4500 || z < -5750) return false; const f = spot80(x, z); return Math.abs(f - OVER74.x) < OVER74.half && Math.abs(offset(x, z)) < DECK + 1.5 && afloat(x, z) < -2; };
 // 0 to 1: how much a truck on the road below is under such a bridge, or right before or behind it. The camera comes down there, or the decks would hide the truck
-export function shade(x, z, h, up = null) { if (x < TURN) { if (z > -4500 || z < -5150 || up || gap80(x, z) > 80 || over80(x, z, h, up) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - OVER74.x) - OVER74.half) / 40)) * smooth(rise(f) - 5.7) /* not beside the walls, where nobody goes under it */; } const O = overAt(x); if (O.river || Math.abs(x - O.x) > 160 || Math.abs(z - line(x)) > 160 || over80(x, z, h) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return inGap(f) || Math.abs(o) > DECK ? (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - O.x) - 60) / 40)) : 0; }
+export function shade(x, z, h, up = null) { if (x < TURN) { if (iowa(x, z)) return under67(x, z); /* the Government Bridge */ if (z > -4500 || z < -5150 || up || gap80(x, z) > 80 || over80(x, z, h, up) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - OVER74.x) - OVER74.half) / 40)) * smooth(rise(f) - 5.7) /* not beside the walls, where nobody goes under it */; } const O = overAt(x); if (O.river || Math.abs(x - O.x) > 160 || Math.abs(z - line(x)) > 160 || over80(x, z, h) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return inGap(f) || Math.abs(o) > DECK ? (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - O.x) - 60) / 40)) : 0; }
 export const wideAt = x => { let w = 0; for (const q of LEVEL) w = Math.max(w, near(q, x) * q.wide); return w; };
 // The land with I-80 and its exits on it, before the towns and the other roads. trim: false leaves out the ditches and the dip in the median, for the big shapes only
 function bare(x, z, trim) {
@@ -100,11 +101,13 @@ function bare(x, z, trim) {
 /* level ground for the towns, see PADS in towns.js */
 // turn: on the slant. city: downtown Moline, where the highway comes down the bluff and keeps its own ground until it is as low as the town
 const on = (q, x, z) => { let u = x - q.x, v = z - q.z; if (q.turn) { const c = Math.cos(q.turn), s = Math.sin(q.turn); [u, v] = [u * c - v * s, u * s + v * c]; } const k = (1 - smooth((Math.abs(u) - q.w) / q.fade)) * (1 - smooth((Math.abs(v) - q.d) / q.fade)); return k && q.city ? k * (1 - own80(x, z)) : k; }, reach = (q, x, z) => { if (q.rx === undefined) { const r = Math.hypot(q.w + q.fade, q.d + q.fade); q.rx = q.turn ? r : q.w + q.fade; q.rz = q.turn ? r : q.d + q.fade; } return Math.abs(x - q.x) < q.rx && Math.abs(z - q.z) < q.rz; };
+// Only the ones near a point, in the order of the list: there are many since River Dr, and every point of the ground asks
+const PAD_ROOM = 200, padTiles = new Map(); function padsBy(x, z) { const i = Math.floor(x / PAD_ROOM), j = Math.floor(z / PAD_ROOM), k = i * 100003 + j; let l = padTiles.get(k); if (!l) { const X = (i + 0.5) * PAD_ROOM, Z = (j + 0.5) * PAD_ROOM; padTiles.set(k, l = PADS.filter(q => { reach(q, x, z); return Math.abs(X - q.x) < q.rx + PAD_ROOM / 2 + 1 && Math.abs(Z - q.z) < q.rz + PAD_ROOM / 2 + 1; })); } return l; }
 function own80(x, z) { const o = Math.abs(offset(x, z)); if (o > MOLINE.wide + 70) return 0; const f = foot(x, z); return near(MOLINE, f) * (1 - smooth((o - MOLINE.wide) / 70)) * smooth((look(high, f) - CITY_Y - 0.2) / 2); }
-function padded(x, z, trim) { let y = bare(x, z, trim); for (const q of PADS) if (q.y !== undefined && reach(q, x, z)) y += (q.y - y) * on(q, x, z); return y; }
+function padded(x, z, trim) { let y = bare(x, z, trim); for (const q of padsBy(x, z)) if (q.y !== undefined && reach(q, x, z)) y += (q.y - y) * on(q, x, z); return y; }
 // How level it is on purpose here, 0 to 1: 1 in a town, at an exit and in a yard. Roads lie flat on the ground there, and on a bank of their own everywhere else
 export function level(x, z) {
-  let n = 0; for (const q of PADS) if (reach(q, x, z)) n = Math.max(n, on(q, x, z)); const o = gap80(x, z); if (o < 700) for (const q of LEVEL) { if (Math.abs(spot80(x, z) - q.x) > 800) continue; const side = offset(x, z), f = x < TURN ? foot(x, z) : x + Math.sin(slant(x)) * side; n = Math.max(n, near(q, f) * (1 - smooth((Math.abs(side) - q.wide) / 70))); } return n;
+  let n = 0; for (const q of padsBy(x, z)) if (reach(q, x, z)) n = Math.max(n, on(q, x, z)); const o = gap80(x, z); if (o < 700) for (const q of LEVEL) { if (Math.abs(spot80(x, z) - q.x) > 800) continue; const side = offset(x, z), f = x < TURN ? foot(x, z) : x + Math.sin(slant(x)) * side; n = Math.max(n, near(q, f) * (1 - smooth((Math.abs(side) - q.wide) / 70))); } return n;
 }
 
 /* the other roads, the railroad and the canal: each one lies on a bed of its own through the hills */

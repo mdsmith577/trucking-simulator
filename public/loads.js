@@ -17,6 +17,7 @@ const CARGO = {
   air: ['Mail and parcels', 'Bicycles', 'Oranges', 'Antiques'],
   plow: ['Tractor parts', 'Truck tires', 'Hardware', 'Appliances'],
   muddy: ['Soybeans', 'Paper rolls', 'Canned goods', 'Boat parts'],
+  saw: ['Pine lumber', 'Plywood', 'Roof trusses', 'Furniture'],
   towpath: ['Garden supplies', 'Pine lumber', 'Bottled water', 'Livestock feed'],
 };
 export const named = cargo => cargo === 'Empty trailer' ? 'an empty trailer' : cargo.toLowerCase();
@@ -87,7 +88,7 @@ export function payFor(job, health, dock, used = 0, rough = 0) {
 }
 export const label = s => s.place ? `${s.name}, ${s.place}` : s.name;
 // Long hauls. The small towns on I-80 west are 4 to 14 minutes away, so the board always mixes near and far: about 3 of 8 loads at a Princeton depot go there (the owner, December 31, 2026), and one or two of 8 from one town to another.
-const far = id => !!siteOf(id).west, FAR = from => far(from) ? 1 : 3, longs = board => board.filter(o => far(o.to)).length, FURTHEST = ['twin', 'plow', 'maple', 'muddy', 'air'], last = id => FURTHEST.includes(id); // last: Geneseo and the Quad Cities. At most one of the three goes to either (the owner, December 31, 2026)
+const far = id => !!siteOf(id).west, FAR = from => far(from) ? 1 : 3, longs = board => board.filter(o => far(o.to)).length, FURTHEST = ['twin', 'plow', 'maple', 'saw', 'muddy', 'air'], last = id => FURTHEST.includes(id); // last: Geneseo and the Quad Cities. At most one of the three goes to either (the owner, December 31, 2026)
 const NEARBY = ['easy', 'rush']; // from Princeton these stay near, so a quick job is always there. From a small town the easy one goes to the other small town
 // Eight loads for a depot's board, one for each role. The ones for a bay each go to a different place, the car haul to one of the same places. The elevator and the plants only have corn.
 export function freshBoard(from, n) {

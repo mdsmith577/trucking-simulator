@@ -3,6 +3,7 @@ import { BRIDGES, TOWN, EDGES, NODES, OVERPASS, PIERS, medianAt, nearestRoad } f
 import { GENESEO as G19 } from './west.js';
 import { BIG_BUREAU, WEST_BUREAU, COAL, GENESEO_CREEK, MARKS, ROWS, TRACK, WEST27, WEST6, townAt } from './towns.js';
 import { TRACK_M, homely } from './moline.js';
+import { HOMES_67, TREES_67 } from './davenport.js';
 import * as Plains from './plains.js';
 import { EDGE, level, offset } from './land.js';
 import { BASINS, HOMES, POOLS, RIDGE_AREA, TURN, WOODS } from './ridge.js';
@@ -138,6 +139,7 @@ function settle(SITES, toLocal) {
   const lady = [0xc9d8c0, 0xe8d3a2, 0xb7cbd8, 0xe3bfb0, 0xd9cbe0, 0xf2ecd8, 0xa9bfae, 0xd79f86], GRAND = [G19.x - 110, G19.x + 250];
   const paint = [0xf3efe4, 0xe6ddc8, 0xcfd9dc, 0xb9c7ad, 0xe3cfa6, 0xd8b9a0, 0xa8b7c4, 0xf7f5ef, 0xb0614e], roof = [0x54504c, 0x6b5a4c, 0x474f57, 0x7a4a3c], brick = [0x9c4a38, 0xb06a4a, 0x7f3b30, 0xc79a6b, 0xa85a45, 0xd6c3a1, 0x8c5a4a], awn = [0x2f5d50, 0x9b2f2a, 0x2c4a6e, 0xc48a2a, 0x54504c], track = TRACK.map(([x, z]) => ({ x, z })), creeks = [COAL, GENESEO_CREEK, WEST_BUREAU, BIG_BUREAU].map(l => l.map(([x, z]) => ({ x, z }))), rail = track.filter(p => p.x > -15100), rail2 = track.filter(p => p.x < -15000), rail3 = TRACK_M.map(([x, z]) => ({ x, z }));
   for (const q of MARKS) if (q.w) block(q.x, q.z, q.h, q.w, q.d);
+  for (const q of HOMES_67) { HOUSES.push({ ...q, c: paint[q.c], roof: roof[q.roof] }); block(q.x, q.z, q.h, q.w, q.d); } TREES.push(...TREES_67); // along River Dr to Davenport
   for (const [[x, z], h, n] of ROWS) for (let i = 0, o = 0; i < n; i++) { const w = 10 + roll(x + i * 31, z, 1) * 3.5, a = o + w / 2 - n * 6; o += w + 0.4; const p = { x: x + Math.cos(h) * a, z: z - Math.sin(h) * a }; SHOPS.push({ ...p, h, w, d: 18, ht: roll(x + i * 31, z, 2) < 0.6 ? 8.2 + roll(x + i * 31, z, 3) * 2 : 5.2, c: of(brick, roll(x + i * 31, z, 4)), aw: of(awn, roll(x + i * 31, z, 5)) }); block(p.x, p.z, h, w, 18); }
   const marked = (x, z, r) => MARKS.some(q => { const [w, d] = Math.abs(Math.sin(q.h)) > 0.7 ? [q.cz, q.cx] : [q.cx, q.cz]; return Math.abs(q.x - x) < w + r && Math.abs(q.z - z) < d + r; });
   const free = (x, z, r, road = r) => !marked(x, z, r) && !(x < -23000 && (Math.abs(offset(x, z)) < 42 + r || Plains.wet(x, z) > -14 - r)) /* under I-74, and the bank of the river */ && nearestRoad(x, z).over > road && !SITES.some(s => { const p = toLocal(s, x, z); return p.x > -(s.w || 42) - 5 - r && p.x < (s.w || 42) + (s.side || 0) + 5 + r && p.z > -22 - r && p.z < (s.d || 88) + 5 + r; }) && lineGap(x < -23000 ? rail3 : x < -15050 ? rail2 : rail, x, z) > 11 + r && creeks.every(c => lineGap(c, x, z) > 9 + r) && !SHOPS.some(q => Math.abs(q.x - x) < 11 + r && Math.abs(q.z - z) < 11 + r);

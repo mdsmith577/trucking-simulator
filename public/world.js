@@ -9,6 +9,7 @@ import { Pieces } from './pieces.js';
 export { Layer, Spot } from './shapes.js';
 import { PAVED } from './wet.js';
 import { riverside } from './river.js';
+import { riverRoad } from './riverroad.js';
 import { Arches, overlook } from './arches.js';
 import { CROSSINGS, WATERS } from './towns.js';
 import { CURB, street } from './street.js';
@@ -209,7 +210,7 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
     else { f.tube(0, 0, 0, 0.4 * s, 0.3 * s, 4.4 * s, 4, 0x7a5f45, null); f.tube(0, 3.4 * s, 0, 1.5 * s, 3.5 * s, 2.3 * s, 6, green[i], null); f.tube(0, 5.7 * s, 0, 3.5 * s, 2.6 * s, 1.9 * s, 6, green[i], null); f.tube(0, 7.6 * s, 0, 2.6 * s, 0, 1.4 * s, 6, green[i]); }
   }
   for (const k of [...C.TREES, ...C.TOWNS.TREES]) plant(at(solid, { x: k.x, z: k.z, h: k.tint * 6 }), k);
-  restArea.plant = plant; new Prairie(land, solid, farm, plant).note(); hamlets({ at, solid, pads: pads2, lines: lines2, text, plant }); riverside({ land, at, solid, wet: road2, text, plant });
+  restArea.plant = plant; new Prairie(land, solid, farm, plant).note(); hamlets({ at, solid, pads: pads2, lines: lines2, text, plant }); riverside({ land, at, solid, wet: road2, text, plant }); riverRoad({ land, at, solid, road: road2, lines: lines2, pads: pads2, text, plant });
   for (const [x, z, h] of CROSSINGS) for (const k of [0, 1]) crossbuck({ x: x + (k ? 1 : -1) * (Math.cos(h) * 9.5 + Math.sin(h) * 11), z: z + (k ? 1 : -1) * (Math.cos(h) * 11 - Math.sin(h) * 9.5), h: h + (k ? 0 : Math.PI) }); // where a road crosses the tracks
   for (const [x, z, h = 0, long = 22] of WATERS) for (const k of [-1, 1]) { const f = at(solid, { x: x + k * 7.6 * Math.cos(h), z: z - k * 7.6 * Math.sin(h), h }); f.box(0, 0, 0, 0.4, 0.95, long, 0xcfcfc8); f.box(0, -0.2, 0, 0.7, 0.4, long + 0.6, 0xb9b8b0); if (h) { f.box(k * 0.75, -3, 0, 0.5, 3.05, long + 3, 0xb9b8b0); f.box(k * 1.02, -3, 0, 0.1, 2.5, long * 0.5, 0x2f3a38); } } // the low walls where a road crosses the canal
   new Arches(land, solid, white).note();

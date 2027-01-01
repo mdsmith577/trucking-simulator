@@ -4,6 +4,7 @@
 import { AWAY, CORNERS, EDGES, TOWN, bridge, deck, hill, medianAt, nearestRoad, distance, route as findRoute } from './roads.js';
 import { EDGE, beside, stacked } from './land.js';
 import { OVERLOOK } from './moline.js';
+import { SAWMILL } from './davenport.js';
 import { ANNAWAN, ATKINSON, EXIT5, GENESEO, REST, WYANET } from './west.js';
 import { past } from './plains.js';
 import * as Scene from './scenery.js';
@@ -47,6 +48,8 @@ export const SITES = [
   wide(out('towpath', 'Towpath Freight', 'Wyanet', WYANET.x - 135, WYANET.z, 0, 0x4f7a5a)),
   // Moline, both on River Dr with the river behind them: the tractor works west of downtown, across from the tracks, and the river freight east of I-74
   wide(out('plow', 'Plow City Tractor Works', 'Moline', -25112, -4706, Math.PI, 0x3f7f45)), wide(out('muddy', 'Big Muddy River Freight', 'Moline', -24259, -5036, Math.PI, 0x8a6a3f)),
+  // Davenport, on River Dr just east of downtown, across from the tracks
+  wide(out('saw', 'Sawmill Bend Lumber', 'Davenport', SAWMILL.x, SAWMILL.z, SAWMILL.h, 0xb07a35)),
 ];
 // Drive-through places for corn: the elevator fills, the plant takes the dump. The lane runs along the building, z = LANE in the yard, with the spout or grate at x = 0.
 // w and d: half the width and the depth of the yard. boxes: what is solid in it, like BOXES. Names here are made up.

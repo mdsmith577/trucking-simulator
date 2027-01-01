@@ -3,6 +3,7 @@
 import { DECK, EDGE, END, FLAT, BANK, LEVEL, SIDE, bedGap, beside, foot, hill, inGap, level, median, offset, rise, spot80, wideAt } from './land.js';
 import { EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, STREAMS as RUNS, overAt } from './west.js';
 import { afloat, ashore } from './moline.js';
+import { iowa } from './davenport.js';
 import { BIG_BUREAU, COAL, GENESEO_CREEK, WEST_BUREAU } from './towns.js';
 export const wet = afloat;
 export const STREAMS = [...RUNS, COAL, GENESEO_CREEK, WEST_BUREAU, BIG_BUREAU];
@@ -59,5 +60,5 @@ export function solid(x, z, up = false) {
 // How far a truck may go: the fields beside I-80, more room at an exit, the towns, and the fields beside the other roads.
 // Is it level ground here, on purpose? Asked for every corner of a truck in every step, so the answer is kept for each 4 by 4 meters (version 53: a city has many pads, and working it out each time made driving there three times as much work)
 const kept = new Map(), even = (x, z) => { const i = Math.floor(x / 4), j = Math.floor(z / 4), k = i * 100003 + j; let q = kept.get(k); if (q === undefined) { if (kept.size > 20000) kept.clear(); kept.set(k, q = level(i * 4 + 2, j * 4 + 2) > 0.3); } return q; };
-// up: a truck on a bridge. Only it may be over the river, between the rails of I-74. Across the river there is only the highway and the overlook
-export const past = (x, z, up = false) => (spot80(x, z) < END + 3 && !even(x, z)) || (x < -22700 && z < -4700 && afloat(x, z) > -3 && !(up && Math.abs(offset(x, z)) < DECK)) /* nor into the Mississippi */ || (z < -5560 && x < -22700 && !ashore(x, z) && !(Math.abs(offset(x, z)) < DECK + 2 && spot80(x, z) > END + 1)) || (x < -20800 && bedGap(x, z, 'river') < -2 && Math.abs(offset(x, z)) > DECK) /* nobody drives into the Rock River */ || !((up && x < -24000) || Math.abs(offset(x, z)) < ([EXIT45, EXIT33, EXIT27, EXIT19, EXIT10, EXIT5].some(q => Math.abs(spot80(x, z) - q.x) < 400) ? 350 : 215) || even(x, z) || bedGap(x, z) < 80);
+// up: a truck on a bridge. Only it may be over the river, between the rails of I-74. Across the river there is only the highway, the overlook and River Dr
+export const past = (x, z, up = false) => (spot80(x, z) < END + 3 && !even(x, z)) || (x < -22700 && z < -4700 && afloat(x, z) > -3 && !(up && Math.abs(offset(x, z)) < DECK)) /* nor into the Mississippi */ || (iowa(x, z) && !ashore(x, z) && !(Math.abs(offset(x, z)) < DECK + 2 && spot80(x, z) > END + 1)) || (x < -20800 && bedGap(x, z, 'river') < -2 && Math.abs(offset(x, z)) > DECK) /* nobody drives into the Rock River */ || !((up && x < -24000) || Math.abs(offset(x, z)) < ([EXIT45, EXIT33, EXIT27, EXIT19, EXIT10, EXIT5].some(q => Math.abs(spot80(x, z) - q.x) < 400) ? 350 : 215) || even(x, z) || bedGap(x, z) < 80);

@@ -15,6 +15,7 @@ const SHOTS = {
   mississippi: { at0: [-21665, -5069, 1.9], time: 62.2, cam: 'free', eye: [-17, 15, -14], at: [26, -5, 14] },
   bridge: { at0: [-21994.7, -5357.7, 3.338], time: 18.2, cam: 'free', eye: [24, 9, -42], at: [-7, 8, 44], up: 1 },
   overlook: { at0: [-21943.5, -5693.5, -1.515], time: 17.4, cam: 'free', eye: [-20, 8, -20], at: [30, 3, 10] },
+  davenport: { at0: [-24330.3, -5585.0, -0.842], time: 17.2, cam: 'free', eye: [11, 9, -40], at: [6, 5, 50] },
   moline: { at0: [-21564.20, -3552.67, -3.00], time: 10, cam: 'free', eye: [-27, 15, -24], at: [4, 0, 14] },
   rest: { lot: true, cam: 'free', eye: [24, 1.5, -26], at: [-16, -4.5, 12] },
   driving: { at0: [-3.5, 60, 0], cam: 'free', eye: [9, 5.5, 17], at: [0, 1.5, -3], bend: 0.35 },

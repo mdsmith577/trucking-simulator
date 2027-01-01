@@ -13,14 +13,14 @@ const shade = (hex, k) => [16, 8, 0].reduce((s, b) => s | Math.min(255, Math.rou
 // Is there an exit lane beside I-80 here? The same on both sides, see ramps in roads.js. The painted edge is a broken line there.
 export const lane80 = x => [[OVERPASS.x, 215, 400], [EXIT33.x, 215, 392], [EXIT27.x, 215, 392], [EXIT19.x, 215, 392], [EXIT5.x, 215, 392], [REST, 155, 296]].some(([c, a, b]) => Math.abs(x - c) > a && Math.abs(x - c) < b) || (x > EXIT2.x + 205 && x < EXIT2.x + 392) || [[-707, -520], [-205, -58]].some(([a, b]) => (x - EXIT45.x > a && x - EXIT45.x < b) || (Math.abs(x - EXIT10.x) > -b && Math.abs(x - EXIT10.x) < -a));
 const SOUTH = [[EDGE, 420], [-4300, 250], [-5300, 0], [-6900, -150], [-8000, 330], [-8900, 330], [-11300, -640], [-12400, -640], [-13500, -1150], [-17700, -1150], [-18600, -3000], [-22900, -3000], [-23000, -2090], [-24200, -2090], [-24900, -3500], [-27000, -3500]], south = x => { for (let i = 1; i < SOUTH.length; i++) { const [a, z] = SOUTH[i - 1], [b, y] = SOUTH[i]; if (x >= b) return z + (y - z) * Math.min(1, Math.max(0, (a - x) / (a - b))); } return -640; }; // how far south there is something to drive to
-const north = x => x < -22900 ? -6080 : x < -15900 ? -4620 : x < -13000 ? -3500 : 1e9; // how far north the land is drawn at least: there is a town there
+const north = x => x < -27300 ? -6250 : x < -23900 ? -6700 : x < -22900 ? -6080 : x < -15900 ? -4620 : x < -13000 ? -3500 : 1e9; // how far north the land is drawn at least: there is a town there
 const FINE = SIZE / 13, SLAB = SIZE / 40; // meters between two points of the land, and between two of I-80
 
 export class Prairie {
   // land: Pieces. solid: the layer for all of it. farm and plant: how world.js draws those
   constructor(land, solid, farm, plant) { this.land = land; this.solid = solid; this.farm = farm; this.plant = plant; }
   note() { // one small note for each part of each square. The order in time matters little, because all of it has depth
-    for (let i = Math.floor(-26260 / SIZE); (i + 1) * SIZE <= EDGE + 1; i++) { const z = line(Math.max(TURN, Math.min(EDGE, (i + 0.5) * SIZE))); for (let j = Math.floor(Math.min(z - 980, north((i + 0.5) * SIZE)) / SIZE); j <= Math.floor(Math.max(z + 980, south((i + 0.5) * SIZE) + 780) / SIZE); j++) for (const part of ['ground', 'road', 'beds', 'things']) this.land.note(this.solid, this, 'draw', [part, i, j], [`${i},${j}`]); }
+    for (let i = Math.floor(-28200 / SIZE); (i + 1) * SIZE <= EDGE + 1; i++) { const z = line(Math.max(TURN, Math.min(EDGE, (i + 0.5) * SIZE))); for (let j = Math.floor(Math.min(z - 980, north((i + 0.5) * SIZE)) / SIZE); j <= Math.floor(((i + 1) * SIZE < -26259 ? -4680 : Math.max(z + 980, south((i + 0.5) * SIZE) + 780)) / SIZE); j++) for (const part of ['ground', 'road', 'beds', 'things']) this.land.note(this.solid, this, 'draw', [part, i, j], [`${i},${j}`]); }
   }
   // A triangle belongs to the square of its first corner, so each square draws a little past its edges and keeps only its own.
   draw(part, i, j) { const L = this.solid.real, lit = L.lit, was = [L.only, lit.only]; L.only = lit.only = `${i},${j}`; this[part](L, i, j); [L.only, lit.only] = was; }

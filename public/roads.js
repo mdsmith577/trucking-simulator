@@ -2,6 +2,7 @@
 // Princeton follows the real street layout at half scale (from OpenStreetMap data).
 import { RIDGE_ROADS } from './ridge.js';
 import { TURN, beside, hill, lay, lie, median, medianAt, offset, over80, spot80, stacked } from './land.js';
+import { RIVER_67, TRACK_67 } from './davenport.js';
 import { EAST_FOOT, OVERLOOK_DR, TILT, TRACK_M, WEST_FOOT } from './moline.js';
 import { ATKINSON, EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO, OVER19, OVER6, OVER74, REST, ROAD, ROCK } from './west.js';
 import { BIG_BUREAU, CANAL, HEAD, IL82, LATHROP, ROCK_RIVER, STREETS, TAIL, TRACK, US6, US6E, US6W, WEST_BUREAU } from './towns.js';
@@ -128,11 +129,13 @@ roads.push(street('IL 40', [[X45, EXIT45.z - 335], [X45, US6[0][1]]], 'highway',
   ...[[-1, EAST_FOOT], [1, WEST_FOOT]].map(([side, foot]) => street('I-80 ramp', down2(side, foot), 'ramp', { r: 60, one: -side, exit: 'Exit 2', label: 'I-74 East' })),
   // Across the river in Bettendorf: from the end of I-74 to the overlook
   street('Overlook Dr', OVERLOOK_DR, 'main', { r: 30, rest: true }),
+  // and River Dr along the river toward Davenport
+  street('River Dr', RIVER_67, 'highway', { iowa: true }),
   // US 6 on from IL 40 through Wyanet to the end of Peru St in Princeton
   street('US 6', US6E, 'highway', { r: 230, east: true }));
 // They lie on beds of their own through the hills, see land.js. half: to the edge of what is on it, flat: level this far
 { const by = name => roads.findLast(r => r.name === name && !r.east), way = (name, flat) => { const r = by(name); return { kind: 'road', name, line: round(r.pts, r.r), half: KIND[r.kind], flat, grade: 0.07 }; };
-  lie([way('US 6', 34), way('IL 40', 13), way('IL 78', 13), way('Lathrop St', 13), { kind: 'canal', line: round(CANAL, 90), half: 13, flat: 17, grade: 0.012 }, { kind: 'rail', line: round(TRACK.slice(0, HEAD), 120), half: 6, flat: 9, grade: 0.03 }, { kind: 'rail', line: round(TRACK.slice(HEAD - 2, 1 - TAIL), 120), half: 6, flat: 9, grade: 0.03, rides: true }, { kind: 'rail', line: round(TRACK.slice(-TAIL), 120), half: 6, flat: 9, grade: 0.03 }, (() => { const r = roads.find(r => r.east); return { kind: 'road', name: 'US 6 east', line: round(r.pts, r.r), half: KIND.highway, flat: 34, grade: 0.07, home: -3420, pin: true }; })(), { kind: 'rail', line: round(TRACK_M, 60), half: 6, flat: 9, grade: 0.03 }, ...[['West Bureau Creek', WEST_BUREAU], ['Big Bureau Creek', BIG_BUREAU]].map(([name, l]) => ({ kind: 'creek', name, line: round(l, 60), half: 6, flat: 12, grade: 0.06, home: 0, pin: true })), { kind: 'river', name: 'Rock River', line: round(ROCK_RIVER, 200), half: 30, flat: 36, grade: 0.012, runs: p => -25 + 6 * Math.min(1, Math.max(0, (p.x + 23700) / 1300)) }]); }
+  lie([way('US 6', 34), way('IL 40', 13), way('IL 78', 13), way('Lathrop St', 13), { kind: 'canal', line: round(CANAL, 90), half: 13, flat: 17, grade: 0.012 }, { kind: 'rail', line: round(TRACK.slice(0, HEAD), 120), half: 6, flat: 9, grade: 0.03 }, { kind: 'rail', line: round(TRACK.slice(HEAD - 2, 1 - TAIL), 120), half: 6, flat: 9, grade: 0.03, rides: true }, { kind: 'rail', line: round(TRACK.slice(-TAIL), 120), half: 6, flat: 9, grade: 0.03 }, (() => { const r = roads.find(r => r.east); return { kind: 'road', name: 'US 6 east', line: round(r.pts, r.r), half: KIND.highway, flat: 34, grade: 0.07, home: -3420, pin: true }; })(), ...[TRACK_M, TRACK_67].map(l => ({ kind: 'rail', line: round(l, 60), half: 6, flat: 9, grade: 0.03 })), ...[['West Bureau Creek', WEST_BUREAU], ['Big Bureau Creek', BIG_BUREAU]].map(([name, l]) => ({ kind: 'creek', name, line: round(l, 60), half: 6, flat: 12, grade: 0.06, home: 0, pin: true })), { kind: 'river', name: 'Rock River', line: round(ROCK_RIVER, 200), half: 30, flat: 36, grade: 0.012, runs: p => -25 + 6 * Math.min(1, Math.max(0, (p.x + 23700) / 1300)) }]); }
 export const OVER80 = { x: OVER6.x, z: on80(OVER6.x)[1] }; // the middle of the bridge that I-80 itself is on
 // The pillars under the bridges of I-80, two under each deck. O: the bridge, a: a point on the road below, u: the way that road runs, w: how many meters beside its middle the row stands
 const row = (O, a, u, w) => [-17.5, -8.5, 8.5, 17.5].map(o => {
@@ -242,7 +245,7 @@ function taking(n, t, p) {
   return n;
 }
 function start(t, place) { // where the truck is on the road, and which way to go from there
-  const p = plan(place), { dist, cost, via } = p, n = taking(nearestRoad(t.x, t.z, t.h, 60, t.up), t, p), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => (face * f < -0.35 ? 90 : 0) + (n.e.one && n.e.one !== f ? 400 : 0), l = way(n.e, -1), r = way(n.e, 1); // the wrong way down a ramp only when there is hardly another
+  const p = plan(place), { dist, cost, via } = p, n = taking(nearestRoad(t.x, t.z, t.h, 60, t.up), t, p), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => (face * f < -0.35 ? n.e.kind === 'interstate' && n.x < -23100 ? AROUND : 90 : 0) /* no turning around on I-74 by the cities: it is raised, and the way around by Exit 5 or River Dr is short */ + (n.e.one && n.e.one !== f ? 400 : 0), l = way(n.e, -1), r = way(n.e, 1); // the wrong way down a ramp only when there is hardly another
   const ways = [{ dir: -1, left: n.off + dist[l], cost: n.off + cost[l] + wrong(-1) }, { dir: 1, left: n.e.len - n.off + dist[r], cost: n.e.len - n.off + cost[r] + wrong(1) }];
   if (n.e === place.e) { const gap = place.off - n.off, dir = Math.sign(gap) || 1; ways.push({ dir, left: Math.abs(gap), cost: Math.abs(gap) + wrong(dir), direct: true }); }
   ways.sort((a, b) => a.cost - b.cost);
