@@ -39,7 +39,7 @@ const wet = (x, z, r) => RIVER.some(([id, a, b]) => { const p = toLocal(siteOf(i
 // Open ground: off every road, lot, stream and railroad, with no building or tree within r.
 export function clear(x, z, r) {
   const S = scenery(); if (!ring.every(([a, b]) => !inLot(x + a * r, z + b * r) && nearestRoad(x + a * r, z + b * r).over > 4) || S.lineGap(S.CREEK, x, z) < r + 11 || S.lineGap(S.RAIL, x, z) < r + 7 || wet(x, z, r) || S.treesNear(x, z, r + 2).length) return false;
-  for (let a = -r; a <= r; a += 2) for (let b = -r; b <= r; b += 2) if (S.solidAt(x + a, z + b, false)) return false; return true;
+  const step = r < 9 ? 1 : 2; for (let a = -r; a <= r; a += step) for (let b = -r; b <= r; b += step) if (S.solidAt(x + a, z + b, false)) return false; return true;
 }
 const from = (p, along, across) => ({ x: p.x + Math.sin(p.h) * along + Math.cos(p.h) * across, z: p.z + Math.cos(p.h) * along - Math.sin(p.h) * across });
 const FIELD = { flock: [24, 42, 12], deer: [30, 54, 6], tractor: [44, 80, 20] }; // meters from the edge of the road: nearest and farthest, and how much room it needs
