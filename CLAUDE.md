@@ -30,6 +30,7 @@ This file is short on purpose: it is loaded in every chat (split December 31, 20
 - `notes/jobs.md`: loads, hauls, parcels, money, fuel, goals, companies, saves, headquarters, cornhole, upgrade tests.
 - `notes/looks.md`: trucks, paint, garage, cargo shapes, light, weather, menus, home screen, scenic drive.
 - `notes/files.md`: what each file in `public` and `server` does.
+- `notes/build.md`: read first for a new road, town or depot: where everything has to go, the quickest order, and what costs the most usage.
 - `notes/tests.md`: how the GitHub tests work, shaky checks, pictures.
 - `notes/roadmap.md`: what is next, every idea, the bigger map with its facts and his answers.
 - `notes/open.md`: what nobody has confirmed on a real iPhone yet.
@@ -38,6 +39,8 @@ This file is short on purpose: it is loaded in every chat (split December 31, 20
 Old mentions of a section of this file ("Easy to break", "Before every push", "Roadmap decisions") mean these files.
 
 ## Using less of his Claude usage (agreed December 31, 2026)
+- What costs usage is text and pictures in the chat, not the tests on GitHub. Cut long lines (`cut -c1-300`), never print whole files, see `notes/build.md`.
+- Only one chat builds the game at a time (the owner, January 1, 2027).
 - A fresh chat for each feature. Save the approved plan in `notes/roadmap.md` before building.
 - Put many pictures on one sheet, and open a single one only where something looks wrong. Automatic checks come first.
 - Reuse what is there (shops, homes, yards, landmarks). Fix everything from one test run at once.
