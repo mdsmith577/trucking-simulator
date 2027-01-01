@@ -1,7 +1,7 @@
 // The small towns west of Princeton as plain facts: streets, landmarks and the level ground they stand on. No graphics: roads.js, land.js and scenery.js work with it, hamlet.js draws the landmarks.
 // Sheffield, Annawan, Atkinson and Geneseo are half size, like Princeton (the owner, December 31, 2026), laid out from one fixed point each. The land, I-80 and US 6 between them are at one quarter.
 // The streets were read off openstreetmap.org (© OpenStreetMap contributors). About a third of the back streets are left out, in Geneseo about half. x is east, z is south, in game meters.
-import { ANNAWAN as A, ATKINSON as K, EXIT19, EXIT27, EXIT33, EXIT45, GENESEO as G, SHEFFIELD as M, WYANET as Y } from './west.js';
+import { ANNAWAN as A, ATKINSON as K, EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO as G, SHEFFIELD as M, WYANET as Y } from './west.js';
 const s = (x, z) => [M.x + x, M.z + z], a = (x, z) => [A.x + x, A.z + z], k = (x, z) => [K.x + x, K.z + z], g = (e, n) => [G.x + e, G.z - n], y = (x, z) => [Y.x + x, Y.z + z]; // y: meters east and south of Main St at West St in Wyanet. // g: meters east and north of Exit 19
 // US 6 from IL 40 through Sheffield and Annawan, under I-80, through Atkinson to IL 82 in Geneseo, where it goes on along Oakwood Ave and Main St. In Sheffield it is Mason St and then Railroad St, in Annawan Front St, in Atkinson Henry St
 export const US6 = [[EXIT45.x, -538.6], s(320, -347.8), s(262, -338), s(218, -303), s(190, -257), s(179, -211), s(178, -44), s(167, -21), s(144, -3), s(112, 6), s(42, 7), s(0, 0), s(-68, -9), s(-152, -24), s(-216, -44), s(-255, -57), a(449, 119), a(63, 5), a(0, 0), a(-62, -17), a(-185, -54), a(-349, -97), a(-470, -136.6), [-12464, -1376.1], [-12900, -1649.3], k(636, 44.6), k(530, 5.8), k(0, 0), k(-419, -5), [-15200, -2211], [-15330, -2222], [-15450, -2257], [-15580, -2307], g(917, 270), g(568, 383), g(204, 524), g(160, 545)];
@@ -21,6 +21,8 @@ export const COAL = [[-9060, -700], [-8990, -520], [-8960, -330], [-8935, -120],
 export const WEST_BUREAU = [[-4740, -730], [-4700, -680], [-4680, -610], [-4668, -540], [-4645, -470], [-4610, -420], [-4570, -300], [-4590, -160], [-4570, -20], [-4590, 90]], BIG_BUREAU = [[-3440, -420], [-3510, -260], [-3590, -90], [-3625, 60], [-3690, 200], [-3702, 290], [-3690, 390], [-3640, 520], [-3700, 660], [-3830, 800]];
 // Geneseo Creek, down the west side of town. In life it goes under I-80 right beside the exit, but the ramps are as big as in life and the town is not, so here that is a little further west
 export const GENESEO_CREEK = [g(-430, 1720), g(-340, 1530), g(-300, 1300), g(-270, 1100), g(-235, 967), g(-190, 880), g(-150, 780), g(-135, 700), g(-80, 600), g(-40, 520), g(-70, 440), g(-170, 385), g(-300, 360), g(-430, 350), g(-505, 290), g(-505, 160), g(-440, 40), g(-470, -120), g(-530, -400)];
+// At the airport, south of I-74: US 6 again, which is 69th Ave there. It is open only around the airport for now. And the Rock River, from the east, under I-74 and on toward the Mississippi
+export const US6W = [[EXIT5.x - 420, EXIT5.z + 475], [EXIT5.x + 300, EXIT5.z + 475]], ROCK_RIVER = [[-20900, -4700], [-21500, -4150], [-22100, -3800], [-22800, -3600], [-23500, -3510], [-24174, -3525], [-24800, -3440], [-25300, -3250], [-26000, -3080]];
 export const LATHROP = [a(0, -167), a(74, -167), a(264, -133), a(444, -65), a(824, -65)]; // Lathrop St, out to the ethanol plant
 // [name, kind, points]
 const down = (x, to) => [s(x, z6(M.x + x) - M.z), s(x, to)], drop = (x, to) => [a(x, z6(A.x + x) - A.z), a(x, to)], up = (x, to) => [k(x, z6(K.x + x) - K.z), k(x, to)];
@@ -52,6 +54,7 @@ export const PADS = [
   ...[[-200, 660, 430, 1500, 120], [-560, -150, 860, 1500, 120], [-60, 200, 230, 600, 90], [395, 660, 330, 600, 100]].map(([a, b, c, d, fade]) => ({ x: G.x + (a + b) / 2, z: G.z - (c + d) / 2, w: (b - a) / 2, d: (d - c) / 2, fade, with: EXIT19.x })), // Geneseo, as high as its exit: the town, the west end of Main St, the way in from the exit and the south end of Chicago St. In four pieces, or it would dig into I-80, which climbs past the southwest corner
   { x: G.x - 50, z: G.z + 370, w: 130, d: 140, fade: 90, with: EXIT19.x }, // the freight depot south of it
   { x: Y.x + 170, z: Y.z + 120, w: 375, d: 225, fade: 110 }, // Wyanet, with the depot west of it
+  { x: EXIT5.x - 60, z: EXIT5.z + 610, w: 420, d: 300, fade: 120, with: EXIT5.x }, // the airport, US 6 there and the depot, as high as the exit
   { x: K.x + 105, z: K.z - 125, w: 535, d: 295, fade: 120, with: EXIT27.x }, // Atkinson, with the seed company east of it, as high as its exit
 ];
 // Is this in one of the small towns? By name, or null
@@ -70,6 +73,9 @@ export const MARKS = [
   mark('green', g(47.5, 1004.5), 0, 0, 0, 31, 32, { band: true }), mark('green', g(47.5, 1079.5), 0, 0, 0, 31, 32, { name: 'CITY PARK' }), mark('cinema', g(62, 1277), E, 13, 22, 13, 12, { name: 'MAPLE LEAF' }), mark('hall', g(137, 1224), E, 14, 20, 16, 14, { name: 'CITY HALL' }), mark('church', g(137, 1150), E, 10, 20, 15, 13), mark('church', g(119, 935), N, 10, 20, 12, 15), mark('church', g(52, 1419), 0, 10, 20, 12, 15),
   mark('tower', g(-100, 1301), 0, 5, 5, 12, 12, { name: 'GENESEO' }), mark('power', g(472, 1146), 0, 28, 14, 24, 13, { name: 'CITY POWER' }), mark('school', g(-22, 858), N, 60, 26, 40, 34, { name: 'GENESEO SCHOOL' }), mark('field', g(-22, 790), 0, 0, 0, 44, 22), mark('motel', g(79, 288), -2.045, 46, 11, 26, 26, { name: 'WINDMILL INN' }),
   mark('mast', g(51, -243), 0, 5, 5, 10, 10), mark('mast', g(210, -245), 0, 5, 5, 10, 10), mark('solar', g(150, -335), 0, 128, 62, 68, 34),
+  // the airport at Exit 5, south of US 6. In life it is Quad Cities International, the name here is made up
+  mark('terminal', [EXIT5.x - 120, EXIT5.z + 566], N, 56, 17, 40, 26, { name: 'RIVER BEND AIRPORT' }), mark('control', [EXIT5.x - 36, EXIT5.z + 572], N, 7, 7, 12, 12), mark('hangar', [EXIT5.x + 60, EXIT5.z + 572], 0, 30, 26, 20, 18), mark('hangar', [EXIT5.x + 104, EXIT5.z + 572], 0, 30, 26, 20, 18),
+  mark('plane', [EXIT5.x - 138, EXIT5.z + 612], -0.5, 5, 26, 20, 20, { paint: 0x2c5a8a }), mark('plane', [EXIT5.x - 92, EXIT5.z + 612], -0.5, 5, 26, 20, 20, { paint: 0xb5432f }), mark('runway', [EXIT5.x - 60, EXIT5.z + 690], 0, 0, 0, 340, 34),
   // the long ponds south of US 6, where coal was once dug
   ...[[60, 205, 24, 54, 0.1], [110, 178, 22, 74, 0.5], [172, 92, 24, 66, 0.35], [214, 66, 22, 72, 0.45], [262, 78, 20, 80, 0.4], [318, 96, 26, 70, 0.3]].map(([x, z, w, d, h]) => mark('pond', k(x, z), h, 0, 0, w * 0.5 + 18, d * 0.5 + 6, { long: d, wide: w })),
 ];

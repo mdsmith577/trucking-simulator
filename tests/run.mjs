@@ -11,7 +11,7 @@ const PLAIN = ['tint', 'pieces', 'west', 'signs', 'routes', 'streets', 'hitch', 
 const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 'hq', 'toss', 'garage', 'shift', 'street', 'voice', 'cargo', 'guide', 'speech', 'facts', 'light', 'rain', 'fade', 'arrival', 'moments', 'tour', 'cars', 'parcels', 'towns', 'fuel'];
 // Phones: QUIET ones have the one-time questions answered first (quiet.mjs), ASKED ones look at the questions themselves. The longest go first.
 const ASKED = ['help', 'clips', 'voice', 'traffic', 'weather', 'street', 'speech'];
-const QUIET = ['towns', 'geneseo', 'wyanet', 'toss', 'garage', 'two-phones', 'controls', 'cruise', 'sounds', 'views', 'games', 'trailers', 'free', 'nearest', 'guide', 'cargo', 'clock', 'jobs', 'corn', 'cars', 'money', 'naps', 'goals', 'weird', 'hq', 'shift', 'facts', 'light', 'rain', 'fade', 'menus', 'arrival', 'moments', 'tour', 'parcels', 'edge', 'fuel'];
+const QUIET = ['towns', 'geneseo', 'wyanet', 'cities', 'toss', 'garage', 'two-phones', 'controls', 'cruise', 'sounds', 'views', 'games', 'trailers', 'free', 'nearest', 'guide', 'cargo', 'clock', 'jobs', 'corn', 'cars', 'money', 'naps', 'goals', 'weird', 'hq', 'shift', 'facts', 'light', 'rain', 'fade', 'menus', 'arrival', 'moments', 'tour', 'parcels', 'edge', 'fuel'];
 // Not run here: helpers, and the upgrade tests, which need two versions (steps at the top of each file).
 const OTHER = ['run', 'helpers', 'quiet', 'lastlook', 'screenshots', 'upgrade', 'slot-upgrade', 'save-upgrade'];
 // Checks that fail on the live version too. They are always reported, never hidden, but do not stop a push. Take a line out once it is fixed.

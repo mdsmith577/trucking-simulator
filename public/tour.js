@@ -13,9 +13,9 @@ export const MOODS = [
 ];
 
 /* ---------- the roads ---------- */
-// The quiet ones: the Tamarack Loop, US 6 east of town, IL 26 south of town and I-80. Never through Princeton, and never the covered bridge.
+// The quiet ones: the Tamarack Loop, US 6 east of town, IL 26 south of town, I-80 and I-74. Never through Princeton, and never the covered bridge.
 const town = e => Math.min(e.a.x, e.b.x) < S.TOWN.x + 840 && e.name === 'US 6', out = e => e.name === 'Bureau Valley Pkwy' && Math.max(e.a.z, e.b.z) > S.TOWN.z + 400;
-export const QUIET = EDGES.filter(e => e.name === 'Tamarack Loop' || e.name === 'I-80' || (e.name === 'US 6' && !town(e)) || out(e));
+export const QUIET = EDGES.filter(e => e.name === 'Tamarack Loop' || e.name === 'I-80' || e.name === 'I-74' || (e.name === 'US 6' && !town(e)) || out(e));
 const quiet = new Set(QUIET), others = (n, e) => n.edges.filter(q => q !== e && quiet.has(q)), LAST = 110; // LAST: how far before the end of a road the picture melts away
 const lane = e => e.kind === 'interstate' ? 8.2 : e.half / 2; // from the middle of the road to the middle of the right lane
 
@@ -104,7 +104,7 @@ export class Tour {
     const q = SHOTS[ORDER[this.shot]], drift = still ? 0 : Math.sin(this.time * 0.09) * 0.13, big = tall ? q.tall : 1, side = q.id === 'behind' ? 0 : 1, want = { a: (q.a * side + drift) * this.swing, d: q.d * big, y: q.y * (tall && q.y > 5 ? 1.1 : 1), on: q.on };
     const fresh = !this.cam; if (fresh) this.cam = { now: { ...want }, mid: { ...want } }; const k = 1 - Math.exp(-dt / (watch ? 1 : 3.1)); for (const n in want) { this.cam.mid[n] += (want[n] - this.cam.mid[n]) * k; this.cam.now[n] += (this.cam.mid[n] - this.cam.now[n]) * k; }
     if (this.time > this.roomNext || fresh) { this.roomNext = this.time + 0.2; this.best = Math.min(this.fit(t, this.cam.mid), this.fit(t, this.cam.now)); } this.room += clamp(this.best - this.room, -0.55 * dt, 0.12 * dt); if (fresh) this.room = this.best;
-    const c = this.cam.now, [along, across] = this.offset(c, Math.min(this.room, 1 - 0.92 * (this.duck || 0))), soft = fresh ? 1 : 1 - Math.exp(-dt * 1.6); if (fresh) this.rel = [along, across]; this.rel[0] += fresh ? 0 : clamp((along - this.rel[0]) * soft, -14 * dt, 14 * dt); this.rel[1] += fresh ? 0 : clamp((across - this.rel[1]) * soft, -14 * dt, 14 * dt); const m = this.place(t, this.rel), under = Math.min(...[...BRIDGES, OVER80].map(O => Math.hypot(t.x - O.x, t.z - O.z))); this.low = under < 75 && S.bridge(t.x, t.z, t.h) < 1 ? 1 : 0; this.duck = (this.duck || 0) + (this.low - (this.duck || 0)) * (1 - Math.exp(-dt * 1.2));
+    const c = this.cam.now, [along, across] = this.offset(c, Math.min(this.room, 1 - 0.92 * (this.duck || 0))), soft = fresh ? 1 : 1 - Math.exp(-dt * 1.6); if (fresh) this.rel = [along, across]; this.rel[0] += fresh ? 0 : clamp((along - this.rel[0]) * soft, -14 * dt, 14 * dt); this.rel[1] += fresh ? 0 : clamp((across - this.rel[1]) * soft, -14 * dt, 14 * dt); const m = this.place(t, this.rel); for (const q of this.near || []) { const d = Math.hypot(m.x - q.x, m.z - q.z), r = 2.8; if (d < r) { const k = d > 0.01 ? r / d : 1; m.x = q.x + (m.x - q.x) * k; m.z = q.z + (m.z - q.z) * k; } } /* it slides around a tree, never through one */ const under = Math.min(...[...BRIDGES, OVER80].map(O => Math.hypot(t.x - O.x, t.z - O.z))); this.low = under < 75 && S.bridge(t.x, t.z, t.h) < 1 ? 1 : 0; this.duck = (this.duck || 0) + (this.low - (this.duck || 0)) * (1 - Math.exp(-dt * 1.2));
     const lift = S.deck(t.x, t.z, t.h), y = Math.max(1.5, (c.y + (1 - this.room) * Math.max(0, 7.5 - c.y)) * (1 - this.duck) + Math.min(c.y, 3.4) * this.duck), up = 2.2 + c.d * (tall ? 0.2 : 0.05); // up: a little above the truck, for more sky than ground
     return { eye: [m.x, Math.max(y + lift, S.hill(m.x, m.z) + 1.5), m.z], at: [t.x + Math.sin(t.th) * (c.on - 3), up + lift, t.z + Math.cos(t.th) * (c.on - 3)] };
   }

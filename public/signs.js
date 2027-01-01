@@ -1,8 +1,8 @@
 // The big signs beside the roads: what they say and where they stand. No graphics: world.js draws them, the scenic drive keeps its camera clear of them,
 // and tests/signs.mjs fails when any part of one is over the pavement. The street name signs downtown are in world.js, because trucks can knock those over.
-import { OVER27, OVER33, OVERPASS, TOWN, on80 } from './roads.js';
+import { OVER10, OVER27, OVER33, OVER5, OVERPASS, TOWN, on80 } from './roads.js';
 import { END, beside } from './land.js';
-import { ANNAWAN, ATKINSON, EXIT19, EXIT27, EXIT33, EXIT45, GENESEO, REST, SHEFFIELD, WYANET } from './west.js';
+import { ANNAWAN, ATKINSON, EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO, REST, ROCK, SHEFFIELD, WYANET } from './west.js';
 import { LATHROP } from './towns.js';
 import * as S from './sim.js';
 const PI = Math.PI, W = (x, z) => ({ x: TOWN.x + x, z: TOWN.z + z }), R = (x, y) => W(1964 + (x - 652) * 0.964, 2461 + (y - 487) * 0.964), WELCOME = ['Welcome to', 'PRINCETON', 'City of Elms'], [farm, plant, mud] = S.THRU, SF = (x, z) => ({ x: SHEFFIELD.x + x, z: SHEFFIELD.z + z }), AN = (x, z) => ({ x: ANNAWAN.x + x, z: ANNAWAN.z + z }), WY = (x, z) => ({ x: WYANET.x + x, z: WYANET.z + z }), AT = (x, z) => ({ x: ATKINSON.x + x, z: ATKINSON.z + z }), GE = (e, n) => ({ x: GENESEO.x + e, z: GENESEO.z - n });
@@ -22,7 +22,15 @@ export const SIGNS = [
   at(['I-80 EAST', 'Princeton'], { x: EXIT45.x + 15, z: EXIT45.z + 170 }, 0, 8, 3.4, 2.4), at(['I-80 WEST', 'Quad Cities'], { x: EXIT45.x - 15, z: EXIT45.z - 236 }, PI, 8, 3.4, 2.4), at(['I-80 WEST', 'Quad Cities'], { x: EXIT45.x + 15, z: EXIT45.z - 165 }, 0, 8, 3.4, 2.4),
   by(['EXIT 33   IL 78', 'Annawan   Kewanee', '1 mile'], EXIT33.x + 850, -1, 10, 4.8, 2.4), by(['EXIT 33   IL 78', 'Annawan   Kewanee'], EXIT33.x + 458, -1, 10, 4, 3, 35), by(['EXIT 33   IL 78', 'Annawan   Kewanee', '1 mile'], EXIT33.x - 850, 1, 10, 4.8, 2.4), by(['EXIT 33   IL 78', 'Annawan   Kewanee'], EXIT33.x - 458, 1, 10, 4, 3, 35),
   by(['EXIT 27', 'Atkinson', '1 mile'], EXIT27.x + 850, -1, 10, 4.8, 2.4), by(['EXIT 27', 'Atkinson'], EXIT27.x + 458, -1, 10, 4, 3, 35), by(['EXIT 27', 'Atkinson', '1 mile'], EXIT27.x - 850, 1, 10, 4.8, 2.4), by(['EXIT 27', 'Atkinson'], EXIT27.x - 458, 1, 10, 4, 3, 35),
-  by(['EXIT 19   IL 82', 'Geneseo   Cambridge', '1 mile'], EXIT19.x + 850, -1, 10, 4.8, 2.4), by(['EXIT 19   IL 82', 'Geneseo   Cambridge'], EXIT19.x + 458, -1, 10, 4, 3, 35), by(['EXIT 19   IL 82', 'Geneseo   Cambridge'], EXIT19.x - 458, 1, 10, 4, 3, 35), by(['ROAD ENDS', 'Quad Cities', 'coming soon'], END + 50, -1, 10, 4.8, 2.4, 31, '#8a5a1f'),
+  by(['EXIT 19   IL 82', 'Geneseo   Cambridge', '1 mile'], EXIT19.x + 850, -1, 10, 4.8, 2.4), by(['EXIT 19   IL 82', 'Geneseo   Cambridge'], EXIT19.x + 458, -1, 10, 4, 3, 35), by(['EXIT 19   IL 82', 'Geneseo   Cambridge'], EXIT19.x - 458, 1, 10, 4, 3, 35), by(['EXIT 19   IL 82', 'Geneseo   Cambridge', '1 mile'], EXIT19.x - 850, 1, 10, 4.8, 2.4), by(['ROAD ENDS', 'Mississippi River', 'coming soon'], END + 50, -1, 10, 4.8, 2.4, 31, '#8a5a1f'),
+  // the Big X, the airport and the way up to Moline
+  by(['EXIT 10   I-80 West', 'I-74 East   Peoria', '1 mile'], EXIT10.x + 1190, -1, 11, 4.8, 2.4), by(['EXIT 10   I-80 West', 'I-74 East   Peoria'], EXIT10.x + 790, -1, 11, 4, 3, 35), by(['EXIT 10   I-80 West', 'I-74 East   Peoria', '1 mile'], EXIT10.x - 1190, 1, 11, 4.8, 2.4), by(['EXIT 10   I-80 West', 'I-74 East   Peoria'], EXIT10.x - 790, 1, 11, 4, 3, 35),
+  by(['I-74 WEST', 'Moline   Airport'], EXIT10.x + 940, -1, 9, 3.6, 2.4), by(['I-80 EAST', 'Princeton'], EXIT10.x - 940, 1, 9, 3.6, 2.4),
+  at(['ROAD ENDS', 'I-80 West coming later'], { x: EXIT10.x + 15, z: OVER10.z - 300 }, 0, 8, 3, 1.8, '#8a5a1f'), at(['ROAD ENDS', 'I-74 East coming later'], { x: EXIT10.x - 15, z: OVER10.z + 300 }, PI, 8, 3, 1.8, '#8a5a1f'),
+  by(['EXIT 5   US 6', 'Airport', '1 mile'], EXIT5.x + 850, -1, 10, 4.8, 2.4), by(['EXIT 5   US 6', 'Airport'], EXIT5.x + 458, -1, 10, 4, 3, 35), by(['EXIT 5   US 6', 'Airport', '1 mile'], EXIT5.x - 800, 1, 10, 4.8, 2.4), by(['EXIT 5   US 6', 'Airport'], EXIT5.x - 458, 1, 10, 4, 3, 35),
+  at(['I-74', 'EAST     WEST'], { x: EXIT5.x + 15, z: OVER5.z + 228 }, 0, 8, 3.4, 2.4), at(['I-74', 'WEST     EAST'], { x: EXIT5.x - 15, z: OVER5.z - 228 }, PI, 8, 3.4, 2.4), at(['AIRPORT', 'River Bend Air Freight'], { x: EXIT5.x - 15, z: EXIT5.z + 430 }, PI, 9, 3.2, 1.8, '#1f5a96'),
+  at(['US 6 EAST', 'ROAD ENDS'], { x: EXIT5.x + 250, z: EXIT5.z + 489 }, -PI / 2, 7, 3, 1.8, '#8a5a1f'), at(['ROAD ENDS'], { x: EXIT5.x - 380, z: EXIT5.z + 461 }, PI / 2, 6, 1.7, 2.2, '#8a5a1f'),
+  by(['ROCK RIVER'], ROCK.x + 175, -1, 7, 1.8, 2, 31, '#1f5a96'), by(['ROCK RIVER'], ROCK.x - 175, 1, 7, 1.8, 2, 31, '#1f5a96'), by(['Welcome to', 'MOLINE', 'Quad Cities'], ROCK.x - 420, -1, 9, 5, 1.4, 31, '#2c5a8a'),
   at(['I-80', 'EAST     WEST'], { x: EXIT33.x + 15, z: OVER33.z + 225 }, 0, 8, 3.4, 2.4), at(['I-80', 'WEST     EAST'], { x: EXIT33.x - 15, z: OVER33.z - 225 }, PI, 8, 3.4, 2.4),
   // the small towns, see towns.js
   at(['Welcome to', 'WYANET'], WY(-205, -14), -PI / 2, 8, 4, 1.4, '#6b4a7a'), at(['Welcome to', 'WYANET'], WY(530, 2), PI / 2, 8, 4, 1.4, '#6b4a7a'), at(['US 6 EAST', 'Princeton'], WY(470, 28), -PI / 2, 8, 3, 1.8), at(['US 6 WEST', 'IL 40   Sheffield'], WY(-225, -14), PI / 2, 8, 3, 1.8), at(WELCOME, { x: -3452, z: 250 }, -PI / 2, 9, 5, 1.4),

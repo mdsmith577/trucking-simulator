@@ -1,8 +1,8 @@
 // The ground west of Princeton: how high it is at any point. No graphics. Shared by phone and server. The facts are in west.js, plains.js puts trees and farms on it, prairie.js draws it.
 // East of EDGE everything is flat at 0, as Princeton always was. The hills are where they are in life. The owner wants them easy to notice, larger than their real grade (December 31, 2026), so they are taller too, see UP.
-import { EXIT19, EXIT27, EXIT33, EXIT45, GRID, OVER6, REST, overAt } from './west.js';
+import { EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, GRID, OVER6, REST, ROCK, overAt } from './west.js';
 import { PADS } from './towns.js';
-export const EDGE = -3380, END = -17700; // where the flat part ends (also the edge of a map square), and where I-80 ends
+export const EDGE = -3380, END = -25288, TURN = -23699; // where the flat part ends (also the edge of a map square), and where the highway ends. TURN: east of here a place on the highway is its x. West of here the road turns north, so it is counted in meters along the road instead, on from the same number (it is a whole slab, see prairie.js)
 export const UP = 2.4, MOST = 24; // gentle rises are 2.4 times as tall as in life, and nothing gets much over MOST meters up or down, so the deep valleys stay about as they are
 export const FLAT = 21, SIDE = 82; // meters from the middle of I-80: level up to here, and from here on the land is as it was. In between are the ditch and the slope
 export const STEEP = 0.075; // the steepest I-80 gets. Real interstates stop at about 0.04
@@ -21,19 +21,21 @@ function measured(x, z) {
   const row = b => curve(at(i - 1, b), at(i, b), at(i + 1, b), at(i + 2, b), u - i); const y = curve(row(j - 1), row(j), row(j + 1), row(j + 2), v - j) / 10; return Math.tanh(y * UP / MOST) * MOST;
 }
 
-/* I-80, looked up by x, because it never turns back on itself */
-const STEP = 4, N = Math.ceil((EDGE - END) / STEP) + 1, mid = new Float64Array(N), lean = new Float64Array(N), high = new Float64Array(N); let laid = false;
+/* I-80, and I-74 after it, looked up by x as far as TURN and by the meters along the road from there. Every x below that is handed to line, slant, beside, rise, median and so on is such a place. For a point of the map use foot(x, z) or spot80(x, z) */
+const STEP = 4, N = Math.ceil((EDGE - END) / STEP) + 1, mid = new Float64Array(N), lean = new Float64Array(N), high = new Float64Array(N), east = new Float64Array(N), BACK = Math.ceil((TURN - END) / STEP); let laid = false;
 const look = (list, x) => { const k = Math.max(0, Math.min(N - 1.001, (x - END) / STEP)), i = Math.floor(k); return list[i] + (list[i + 1] - list[i]) * (k - i); };
 // Where the ground is leveled wider than usual, for ramps and yards: the middle, how far to both sides along I-80 it is level, over how many meters that ends, and how wide.
-export const LEVEL = [{ x: EXIT45.x, long: 345, fade: 160, wide: 340, lanes: [-760, 40] }, { x: EXIT33.x, long: 270, fade: 160, wide: 340, lanes: [-445, 445] }, { x: EXIT27.x, long: 270, fade: 160, wide: 340, lanes: [-445, 445], y: -11 }, { x: EXIT19.x, long: 290, fade: 160, wide: 360, lanes: [-445, 445], y: -8 }, { x: REST, long: 135, fade: 95, wide: 145, lanes: [-345, 345] }]; // lanes: how far the exit lanes reach, to the west and to the east. y: the height, when the land in the middle would not do: Atkinson lies in the valley and its exit on the hill above it, and both are on one level here. It also has to be high enough that the hills beside it, at STEEP, do not reach into the level part, or the crossing road is tilted and grass covers its edge
-const CALM = [{ x: OVER6.x, long: 45, fade: 150 }]; // where I-80 runs level because its bridge is there, without leveling the land beside it
+export const LEVEL = [{ x: EXIT45.x, long: 345, fade: 160, wide: 340, lanes: [-760, 40] }, { x: EXIT33.x, long: 270, fade: 160, wide: 340, lanes: [-445, 445] }, { x: EXIT27.x, long: 270, fade: 160, wide: 340, lanes: [-445, 445], y: -11 }, { x: EXIT19.x, long: 290, fade: 160, wide: 360, lanes: [-445, 445], y: -8 }, { x: EXIT10.x, long: 345, fade: 160, wide: 340, lanes: [-760, 760] }, { x: EXIT5.x, long: 270, fade: 160, wide: 340, lanes: [-445, 445] }, { x: REST, long: 135, fade: 95, wide: 145, lanes: [-345, 345] }]; // lanes: how far the exit lanes reach, to the west and to the east. y: the height, when the land in the middle would not do: Atkinson lies in the valley and its exit on the hill above it, and both are on one level here. It also has to be high enough that the hills beside it, at STEEP, do not reach into the level part, or the crossing road is tilted and grass covers its edge
+const CALM = [{ x: OVER6.x, long: 45, fade: 150 }, { x: ROCK.x, long: 60, fade: 110 }]; // where I-80 runs level because its bridge is there, without leveling the land beside it
 const near = (q, x) => 1 - smooth((Math.abs(x - q.x) - q.long) / q.fade);
 // roads.js hands over the line it draws I-80 along, once.
 export function lay(pts) {
-  const l = [...pts].sort((a, b) => a[0] - b[0]); let j = 1; for (let i = 0; i < N; i++) { const x = END + i * STEP; while (j < l.length - 1 && l[j][0] < x) j++; const a = l[j - 1], b = l[j]; mid[i] = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0] || 1); }
-  for (let i = 0; i < N; i++) { const a = Math.max(0, i - 2), b = Math.min(N - 1, i + 2); lean[i] = Math.atan2(mid[b] - mid[a], (b - a) * STEP); }
+  const first1 = pts.findLastIndex(p => p[0] < TURN) + 1, l = pts.slice(first1 - 1); let j = 1; // pts: from west to east
+  for (let i = 0; i < N; i++) east[i] = END + i * STEP; { const q = pts[first1 - 1], r = pts[first1], k = (TURN - q[0]) / (r[0] - q[0]), way = [[TURN, q[1] + (r[1] - q[1]) * k], ...pts.slice(0, first1).reverse()]; let n = 1, s0 = 0, d = Math.hypot(way[1][0] - way[0][0], way[1][1] - way[0][1]); // back along the road from TURN
+    for (let i = BACK - 1; i >= 0; i--) { const s = TURN - (END + i * STEP); while (n < way.length - 1 && s0 + d < s) { s0 += d; n++; d = Math.hypot(way[n][0] - way[n - 1][0], way[n][1] - way[n - 1][1]); } const t = (s - s0) / (d || 1); east[i] = way[n - 1][0] + (way[n][0] - way[n - 1][0]) * t; mid[i] = way[n - 1][1] + (way[n][1] - way[n - 1][1]) * t; } } for (let i = BACK; i < N; i++) { const x = END + i * STEP; while (j < l.length - 1 && l[j][0] < x) j++; const a = l[j - 1], b = l[j]; mid[i] = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0] || 1); }
+  for (let i = 0; i < N; i++) { const a = Math.max(0, i - 2), b = Math.min(N - 1, i + 2); lean[i] = Math.atan2(mid[b] - mid[a], east[b] - east[a]); }
   // The road is never as steep as the land: it cuts through the tops and stands on a bank in the valleys, at most STEEP, and then it is rounded off.
-  const raw = [...mid].map((z, i) => { const x = END + i * STEP; return wild(x, z) * smooth((EDGE - x) / 170); }), g = STEEP * STEP, soft = (l, r) => i => { let s = 0, n = 0; for (let k = -Math.ceil(r * 2.5); k <= r * 2.5; k++) { const w = Math.exp(-k * k / (2 * r * r)); s += l[Math.max(0, Math.min(N - 1, i + k))] * w; n += w; } return s / n; }, first = soft(raw, 14);
+  const raw = [...mid].map((z, i) => { const x = END + i * STEP; return wild(east[i], z) * smooth((EDGE - x) / 170); }), g = STEEP * STEP, soft = (l, r) => i => { let s = 0, n = 0; for (let k = -Math.ceil(r * 2.5); k <= r * 2.5; k++) { const w = Math.exp(-k * k / (2 * r * r)); s += l[Math.max(0, Math.min(N - 1, i + k))] * w; n += w; } return s / n; }, first = soft(raw, 14);
   const want = raw.map((_, i) => { let y = first(i); for (const q of [...LEVEL, ...CALM]) { const k = near(q, END + i * STEP); if (k > 0) y += ((q.y ?? first(Math.round((q.x - END) / STEP))) - y) * k; } return y; }), up = [...want], down = [...want];
   for (let i = 1; i < N; i++) { up[i] = Math.max(up[i], up[i - 1] - g); down[i] = Math.min(down[i], down[i - 1] + g); } for (let i = N - 2; i >= 0; i--) { up[i] = Math.max(up[i], up[i + 1] - g); down[i] = Math.min(down[i], down[i + 1] + g); }
   const last = soft(up.map((v, i) => (v + down[i]) / 2), 7); for (let i = 0; i < N; i++) { const most = g * (Math.hypot(N - 1 - i, 12) - 12); high[i] = Math.max(-most, Math.min(most, last(i))); } // it leaves Princeton at 0
@@ -41,34 +43,46 @@ export function lay(pts) {
 }
 export const line = x => look(mid, x), slant = x => look(lean, x); // the middle of I-80 at x, and how far it is turned there
 // A place beside I-80: x along the map, o meters to the south of its middle (north is below 0). h: the way I-80 runs there, to the east
-export const beside = (x, o) => { const a = slant(x); return { x: x - Math.sin(a) * o, z: line(x) + Math.cos(a) * o, h: Math.PI / 2 - a }; };
+export const beside = (x, o) => { const a = slant(x); return { x: (x < TURN ? look(east, x) : x) - Math.sin(a) * o, z: line(x) + Math.cos(a) * o, h: Math.PI / 2 - a }; };
 // How far south of the middle of I-80 a point is.
-export const offset = (x, z) => { const o = (z - line(x)) * Math.cos(slant(x)), x2 = x + Math.sin(slant(x)) * o; return (z - line(x2)) / Math.cos(slant(x2)) * (1 - Math.sin(slant(x2)) ** 2) + (x - x2) * -Math.sin(slant(x2)); };
+// West of TURN: the closest point of the road. o: how far to its right when driving east, f: the place along it
+const ROOM80 = 60, coarse = new Map(); let lastX = NaN, lastZ = NaN, last80 = null;
+function close80(x, z) {
+  if (x === lastX && z === lastZ) return last80; const d2 = i => (east[i] - x) ** 2 + (mid[i] - z) ** 2, k = Math.floor(x / ROOM80) * 100003 + Math.floor(z / ROOM80); let c = coarse.get(k);
+  if (c === undefined) { const X = (Math.floor(x / ROOM80) + 0.5) * ROOM80, Z = (Math.floor(z / ROOM80) + 0.5) * ROOM80; let m = Infinity; for (let i = 0; i < BACK + 40; i += 5) { const d = (east[i] - X) ** 2 + (mid[i] - Z) ** 2; if (d < m) { m = d; c = i; } } coarse.set(k, c); }
+  while (c > 0 && d2(c - 1) < d2(c)) c--; while (c < N - 2 && d2(c + 1) < d2(c)) c++;
+  let out = null; for (const i of [c - 1, c]) { if (i < 0) continue; const ux = (east[i + 1] - east[i]) / STEP, uz = (mid[i + 1] - mid[i]) / STEP, t = (x - east[i]) * ux + (z - mid[i]) * uz, in0 = i ? Math.max(0, t) : t, s = Math.min(STEP, in0), o = (z - mid[i]) * ux - (x - east[i]) * uz, d = Math.hypot(o, t - s); if (!out || d < out.d - 1e-9) out = { o, f: END + i * STEP + s, d }; }
+  lastX = x; lastZ = z; return last80 = out;
+}
+export const offset = (x, z) => { if (x < TURN) return close80(x, z).o; const o = (z - line(x)) * Math.cos(slant(x)), x2 = x + Math.sin(slant(x)) * o; return (z - line(x2)) / Math.cos(slant(x2)) * (1 - Math.sin(slant(x2)) ** 2) + (x - x2) * -Math.sin(slant(x2)); };
 // The point of I-80 a place lies beside, as x along the map, and how high the road is there without its bridge
-export const foot = (x, z, o = offset(x, z)) => { let f = x + Math.sin(slant(x)) * o; f = x + Math.sin(slant(f)) * o; return f; }, road80 = x => look(high, x);
+export const foot = (x, z, o = offset(x, z)) => { if (x < TURN) return close80(x, z).f; let f = x + Math.sin(slant(x)) * o; f = x + Math.sin(slant(f)) * o; return f; }, road80 = x => look(high, x);
+
+// The place along the highway a point belongs to: just its x as far as TURN. gap80: about how far away the highway is, quick
+export const spot80 = (x, z) => x < TURN ? close80(x, z).f : x, gap80 = (x, z) => x < TURN ? Math.abs(close80(x, z).o) : Math.abs(z - line(x));
 
 /* I-80 on a bridge of its own: over US 6 and the railroad, and over IL 82 at Exit 19 (OVERS in west.js). The ground stays low there: the banks and the two decks are added on top, like at the other bridges */
 export const rise = x => { const O = overAt(x), d = Math.abs(x - O.x); if (d >= O.end) return 0; const k = Math.min(1, (O.end - d) / (O.end - O.flat)); return O.top * k * k * (3 - 2 * k); };
 export const inGap = f => { const O = overAt(f); return Math.abs(f - O.x) < O.half; }, DECK = 21.6, BANK = 18; // inGap: between the two walls, where the road below goes through. DECK: from the middle of I-80 to the edge of a deck. BANK: how wide the grass slope of the bank is
 // 0 to 1: how much the ground belongs to the road below instead of I-80, near such a bridge. far: how far from I-80 this is asked
-function gapAt(x, z, far) { const O = overAt(x); if (Math.abs(x - O.x) > 260 || Math.abs(z - line(x)) > 320) return 0; const o = offset(x, z); return Math.abs(o) > far ? 0 : 1 - smooth((Math.abs(foot(x, z, o) - O.x) - O.half - 5) / 30); }
+function gapAt(x, z, far) { const O = overAt(x); if (Math.abs(spot80(x, z) - O.x) > 260 || gap80(x, z) > 320) return 0; const o = offset(x, z); return Math.abs(o) > far ? 0 : 1 - smooth((Math.abs(foot(x, z, o) - O.x) - O.half - 5) / 30); }
 export const under80 = (x, z) => gapAt(x, z, 60);
 // How far above the ground a truck on I-80 stands there. 0 for one on the road below, which is told apart by the way it points, h
 export function over80(x, z, h = null) {
-  const O = overAt(x); if (Math.abs(x - O.x) > O.end + 40 || Math.abs(z - line(x)) > 90) return 0; const o = offset(x, z), a = Math.abs(o); if (a >= FLAT + BANK) return 0;
+  const O = overAt(x); if (Math.abs(spot80(x, z) - O.x) > O.end + 40 || gap80(x, z) > 90) return 0; const o = offset(x, z), a = Math.abs(o); if (a >= FLAT + BANK) return 0;
   const f = foot(x, z, o), up = rise(f); if (up <= 0) return 0; const s = slant(f), gap = inGap(f); if (gap && (a > DECK + 0.6 || (h !== null && Math.abs(Math.sin(h) * Math.cos(s) + Math.cos(h) * Math.sin(s)) < O.bar))) return 0;
   return Math.max(0, (road80(f) + up - hill(x, z, false)) * (gap ? 1 : 1 - smooth((a - FLAT) / BANK)));
 }
 // 0 to 1: how much a truck on the road below is under such a bridge, or right before or behind it. The camera comes down there, or the decks would hide the truck
-export function shade(x, z, h) { const O = overAt(x); if (Math.abs(x - O.x) > 160 || Math.abs(z - line(x)) > 160 || over80(x, z, h) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return inGap(f) || Math.abs(o) > DECK ? (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - O.x) - 60) / 40)) : 0; }
+export function shade(x, z, h) { const O = overAt(x); if (O.river || Math.abs(x - O.x) > 160 || Math.abs(z - line(x)) > 160 || over80(x, z, h) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return inGap(f) || Math.abs(o) > DECK ? (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - O.x) - 60) / 40)) : 0; }
 export const wideAt = x => { let w = 0; for (const q of LEVEL) w = Math.max(w, near(q, x) * q.wide); return w; };
 // The land with I-80 and its exits on it, before the towns and the other roads. trim: false leaves out the ditches and the dip in the median, for the big shapes only
 function bare(x, z, trim) {
-  if (x >= EDGE || !laid) return 0; const b = smooth((EDGE - x) / 170), side = offset(x, z), o = Math.abs(side), f = Math.abs(side) < 500 ? x + Math.sin(slant(x)) * side : x; // f: the point of I-80 it lies beside
+  if (x >= EDGE || !laid) return 0; const b = smooth((EDGE - x) / 170), side = offset(x, z), o = Math.abs(side), f = x < TURN ? foot(x, z) : Math.abs(side) < 500 ? x + Math.sin(slant(x)) * side : x; // f: the point of I-80 it lies beside
   let flat = FLAT; for (const q of LEVEL) { const m = (q.lanes[0] + q.lanes[1]) / 2; flat += 10 * smooth(((q.lanes[1] - q.lanes[0]) / 2 + 60 - Math.abs(f - q.x - m)) / 50); } // room for an exit lane
   const k = smooth((o - flat) / (SIDE - FLAT)), road = look(high, f); let y = road, w = 0; if (k > 0) y += (wild(x, z) * b - y) * k;
   for (const q of LEVEL) { const n = near(q, f) * (1 - smooth((o - q.wide) / 70)); if (n > 0) { w = Math.max(w, n); y += (road - y) * n; } }
-  if (trim && b) { const m = median(x), open = 1 - smooth(w * 3); if (o < m - 1) y -= 0.4 * b * smooth((m - 1 - o) / 3) * (1 - gapAt(x, z, 60)); if (open > 0 && o > flat) y -= 1.3 * b * open * smooth((o - flat) / 5) * (1 - smooth((o - flat - 7) / 8)); }
+  if (trim && b) { const m = median(f), open = 1 - smooth(w * 3); if (o < m - 1) y -= 0.4 * b * smooth((m - 1 - o) / 3) * (1 - gapAt(x, z, 60)); if (open > 0 && o > flat) y -= 1.3 * b * open * smooth((o - flat) / 5) * (1 - smooth((o - flat - 7) / 8)); }
   return y;
 }
 
@@ -77,11 +91,11 @@ const on = (q, x, z) => (1 - smooth((Math.abs(x - q.x) - q.w) / q.fade)) * (1 - 
 function padded(x, z, trim) { let y = bare(x, z, trim); for (const q of PADS) if (q.y !== undefined && Math.abs(x - q.x) < q.w + q.fade && Math.abs(z - q.z) < q.d + q.fade) y += (q.y - y) * on(q, x, z); return y; }
 // How level it is on purpose here, 0 to 1: 1 in a town, at an exit and in a yard. Roads lie flat on the ground there, and on a bank of their own everywhere else
 export function level(x, z) {
-  let n = 0; for (const q of PADS) if (Math.abs(x - q.x) < q.w + q.fade && Math.abs(z - q.z) < q.d + q.fade) n = Math.max(n, on(q, x, z)); const o = Math.abs(z - line(x)); if (o < 700) for (const q of LEVEL) { if (Math.abs(x - q.x) > 800) continue; const side = offset(x, z), f = x + Math.sin(slant(x)) * side; n = Math.max(n, near(q, f) * (1 - smooth((Math.abs(side) - q.wide) / 70))); } return n;
+  let n = 0; for (const q of PADS) if (Math.abs(x - q.x) < q.w + q.fade && Math.abs(z - q.z) < q.d + q.fade) n = Math.max(n, on(q, x, z)); const o = gap80(x, z); if (o < 700) for (const q of LEVEL) { if (Math.abs(spot80(x, z) - q.x) > 800) continue; const side = offset(x, z), f = x < TURN ? foot(x, z) : x + Math.sin(slant(x)) * side; n = Math.max(n, near(q, f) * (1 - smooth((Math.abs(side) - q.wide) / 70))); } return n;
 }
 
 /* the other roads, the railroad and the canal: each one lies on a bed of its own through the hills */
-// BEDS: { kind, pts: [{ x, z, y, s, u, v }], half, flat, grade }. u, v: one meter to its right. flat: level this far to both sides. grade: the steepest it gets. rides: it has no bed of its own, it lies on the bank of the road beside it
+// BEDS: { kind, pts: [{ x, z, y, s, u, v }], half, flat, grade }. u, v: one meter to its right. flat: level this far to both sides. grade: the steepest it gets. runs: a height of its own, like a river that cuts into the land. rides: it has no bed of its own, it lies on the bank of the road beside it
 export const BEDS = []; const BIT = 8, ROOM = 100, SLOPE = 58, beds = new Map(), home = (x, z) => Math.floor(x / ROOM) * 100003 + Math.floor(z / ROOM);
 export function lie(list) {
   for (const q of PADS) q.y = q.with !== undefined ? look(high, q.with) : [[0, 0], [0.6, 0.6], [-0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]].reduce((a, [i, j]) => a + bare(q.x + q.w * i, q.z + q.d * j, false) / 5, 0);
@@ -93,7 +107,7 @@ export function lie(list) {
     const cross = pts.map(p => gapAt(p.x, p.z, 60) > 0.999), held = pts.map((p, i) => cross[i] || level(p.x, p.z) > 0.999 || p.x > (q.home ?? EDGE - 560) || (pins[i] = pinned(p)) !== null), raw = pts.map((p, i) => pins[i] !== undefined && pins[i] !== null ? pins[i] : q.home && p.x > q.home ? 0 : cross[i] ? road80(overAt(p.x).x) : padded(p.x, p.z, false)), /* cross: under the bridge of I-80 */ soft = (v, r) => v.map((_, i) => { let a = 0, n = 0; for (let k = -Math.ceil(r * 2.5); k <= r * 2.5; k++) { const w = Math.exp(-k * k / (2 * r * r)); a += v[Math.max(0, Math.min(v.length - 1, i + k))] * w; n += w; } return a / n; });
     const lo = raw.map(() => -1e9), hi = raw.map(() => 1e9), g = i => q.grade * (pts[i].s - pts[i - 1].s); raw.forEach((y, i) => { if (held[i]) lo[i] = hi[i] = y; if (i) { lo[i] = Math.max(lo[i], lo[i - 1] - g(i)); hi[i] = Math.min(hi[i], hi[i - 1] + g(i)); } }); for (let i = raw.length - 2; i >= 0; i--) { lo[i] = Math.max(lo[i], lo[i + 1] - g(i + 1)); hi[i] = Math.min(hi[i], hi[i + 1] + g(i + 1)); }
     const fit = v => v.map((y, i) => held[i] ? raw[i] : lo[i] > hi[i] ? (lo[i] + hi[i]) / 2 : Math.max(lo[i], Math.min(hi[i], y))), want = fit(soft(raw, 4)); // calm: rounds off what is steeper than grade
-    const calm = v => { const a = [...v], b = [...v]; for (let i = 1; i < v.length; i++) { a[i] = Math.max(a[i], a[i - 1] - g(i)); b[i] = Math.min(b[i], b[i - 1] + g(i)); } for (let i = v.length - 2; i >= 0; i--) { a[i] = Math.max(a[i], a[i + 1] - g(i + 1)); b[i] = Math.min(b[i], b[i + 1] + g(i + 1)); } return a.map((y, i) => (y + b[i]) / 2); }, last = fit(calm(fit(soft(calm(want), 3)))); pts.forEach((p, i) => { p.y = last[i]; }); const bed = { ...q, pts }; sofar.push(bed); return bed;
+    const calm = v => { const a = [...v], b = [...v]; for (let i = 1; i < v.length; i++) { a[i] = Math.max(a[i], a[i - 1] - g(i)); b[i] = Math.min(b[i], b[i - 1] + g(i)); } for (let i = v.length - 2; i >= 0; i--) { a[i] = Math.max(a[i], a[i + 1] - g(i + 1)); b[i] = Math.min(b[i], b[i + 1] + g(i + 1)); } return a.map((y, i) => (y + b[i]) / 2); }, last = fit(calm(fit(soft(calm(want), 3)))); pts.forEach((p, i) => { p.y = q.runs ? q.runs(p) : last[i]; }); const bed = { ...q, pts }; sofar.push(bed); return bed;
   });
   made.forEach(b => { const n = BEDS.push(b) - 1; b.pts.forEach((p, i) => { if (i) for (const a of [-1, 0, 1]) for (const c of [-1, 0, 1]) { const k = home(p.x + a * ROOM, p.z + c * ROOM); (beds.get(k) || beds.set(k, []).get(k)).push([n, i]); } }); }); atX = NaN;
 }
@@ -111,5 +125,5 @@ export const bedGap = (x, z, kind) => { let m = Infinity; for (const o of bedsAt
 export function hill(x, z, trim = true) {
   if (x >= EDGE || !laid) return 0; let y = padded(x, z, trim); const l = bedsAt(x, z); if (!l) return y;
   let most = 0, sum = 0, all = 0; for (const o of l) { const k = 1 - smooth((o.d - o.b.flat) / SLOPE); if (k <= 0 || o.b.rides) continue; const w = k / (o.d * o.d + 0.01); most = Math.max(most, k); sum += w * o.y; all += w; }
-  if (!all) return y; const free = Math.abs(z - line(x)) < 160 ? Math.max(smooth((Math.abs(offset(x, z)) - 36) / 60), level(x, z), gapAt(x, z, 160)) : 1; return y + (sum / all - y) * most * free; // I-80 keeps its own ground
+  if (!all) return y; const free = gap80(x, z) < 160 ? Math.max(smooth((Math.abs(offset(x, z)) - 36) / 60), level(x, z), gapAt(x, z, 160)) : 1; return y + (sum / all - y) * most * free; // I-80 keeps its own ground
 }
