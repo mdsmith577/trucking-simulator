@@ -12,7 +12,7 @@ const SHOTS = {
   annawan: { at0: [-9267.3, -1235, 0], time: 10, cam: 'free', eye: [9, 7.5, -25], at: [-3, 1.5, 22] },
   atkinson: { at0: [-11567.5, -2375, Math.PI], time: 10, cam: 'free', eye: [11, 9, -27], at: [-4, 4, 40] },
   geneseo: { at0: [-14452, -3612, Math.PI], time: 10, cam: 'free', eye: [3, 7.5, -26], at: [-3, 5, 30] },
-  mississippi: { at0: [-21730, -5047, 1.24], time: 10.5, cam: 'free', eye: [-16, 15, -34], at: [12, -3, 30] },
+  mississippi: { at0: [-21665, -5069, 1.9], time: 62.2, cam: 'free', eye: [-17, 15, -14], at: [26, -5, 14] },
   moline: { at0: [-21564.20, -3552.67, -3.00], time: 10, cam: 'free', eye: [-27, 15, -24], at: [4, 0, 14] },
   rest: { lot: true, cam: 'free', eye: [24, 1.5, -26], at: [-16, -4.5, 12] },
   driving: { at0: [-3.5, 60, 0], cam: 'free', eye: [9, 5.5, 17], at: [0, 1.5, -3], bend: 0.35 },

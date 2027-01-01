@@ -49,6 +49,7 @@ import { Fade, ahead, country } from './fade.js';
 import { MOMENTS, Moments, hush, momentOf } from './moments.js';
 import { Windmills } from './windmills.js';
 import { River } from './river.js';
+import { ISLE, SHORE } from './moline.js';
 import { EDGE, shade } from './land.js';
 import { Nature } from './nature.js';
 import { pauseScreen } from './pause.js';
@@ -1496,10 +1497,11 @@ addEventListener('hashchange', () => location.reload()); // an invite opened in 
 const mapX = $('map').getContext('2d'), atlasX = $('atlasMap').getContext('2d'), SPOT = '#1f6fd6', ROUTE = '#2f8cff';
 const heading = () => C ? C.drivers.filter(d => d.id !== G.me && d.spot && online.includes(d.id)) : []; // teammates on the road with a spot picked
 const roadPath = S.EDGES.map(e => { const p = new Path2D(); e.pts.forEach((q, i) => { if (i % 3 === 0 || i === e.pts.length - 1) p.lineTo(q.x, q.z); }); return { e, p, x0: Math.min(...e.pts.map(q => q.x)), x1: Math.max(...e.pts.map(q => q.x)), z0: Math.min(...e.pts.map(q => q.z)), z1: Math.max(...e.pts.map(q => q.z)) }; });
+const WATER = new Path2D(); for (const l of [SHORE, ISLE]) { l.forEach(([x, z], i) => i ? WATER.lineTo(x, z) : WATER.moveTo(x, z)); WATER.closePath(); } // the Mississippi, with Arsenal Island left out
 function paintMap(c, W, H, cx, cz, k, dot, only = '', turn = 0, low = 0.5) { // center, pixels per meter, marker size, and the one kind of place to show (SEEKS). You, teammates and where you are headed always show. turn: how far the map is turned, low: how far down the center sits
   const cos = Math.cos(turn), sin = Math.sin(turn), mx = W / 2, my = H * low, at = (x, z) => [mx + ((x - cx) * cos - (z - cz) * sin) * k, my + ((x - cx) * sin + (z - cz) * cos) * k], reach = turn ? Math.hypot(W, H) / k : 0, hx = reach || W / 2 / k, hz = reach || H / 2 / k;
   const roads = () => c.setTransform(cos * k, sin * k, -sin * k, cos * k, mx - (cx * cos - cz * sin) * k, my - (cx * sin + cz * cos) * k);
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); roads(); c.lineCap = c.lineJoin = 'round';
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); roads(); if (cx - hx < -22800 && cz - hz < -4700) { c.fillStyle = 'rgba(74, 148, 172, 0.42)'; c.fill(WATER, 'evenodd'); } c.lineCap = c.lineJoin = 'round';
   for (const pass of [0, 1]) for (const r of roadPath) { if (r.x1 < cx - hx || r.x0 > cx + hx || r.z1 < cz - hz || r.z0 > cz + hz) continue; const big = r.e.kind === 'interstate', small = ['street', 'lane', 'local'].includes(r.e.kind); if (pass !== (small ? 0 : 1)) continue; c.strokeStyle = big ? '#c8322b' : small ? '#c3cbc7' : '#7f8b86'; c.lineWidth = Math.max(big ? 24 : small ? 11 : 16, (big ? 6 : small ? 2.5 : 4.5) * dot / 10 / k); c.stroke(r.p); }
   if (way) { // the way there, white underneath so it stands out from the roads
     for (const [wide, least, color] of [[19, 7.5, '#fff'], [13, 4.8, ROUTE]]) { c.lineWidth = Math.max(wide, least * dot / 10 / k); c.strokeStyle = color; way.legs.forEach((l, i) => { if (i && i < way.legs.length - 1) return c.stroke(roadPath[l.e.i].p); const lo = Math.min(l.from, l.to), hi = Math.max(l.from, l.to); c.beginPath(); if (!i) c.moveTo(t.x, t.z); const p = l.e.pts.filter(q => q.s > lo && q.s < hi); if (l.d < 0) p.reverse(); for (const q of p) c.lineTo(q.x, q.z); c.stroke(); }); }
