@@ -13,6 +13,8 @@ const SHOTS = {
   atkinson: { at0: [-11567.5, -2375, Math.PI], time: 10, cam: 'free', eye: [11, 9, -27], at: [-4, 4, 40] },
   geneseo: { at0: [-14452, -3612, Math.PI], time: 10, cam: 'free', eye: [3, 7.5, -26], at: [-3, 5, 30] },
   mississippi: { at0: [-21665, -5069, 1.9], time: 62.2, cam: 'free', eye: [-17, 15, -14], at: [26, -5, 14] },
+  bridge: { at0: [-22021.8, -5243, Math.PI + 0.204], time: 18.2, cam: 'free', eye: [30, 11, -40], at: [6, 9, 60], up: 1 },
+  overlook: { at0: [-21962, -5676, 1.627], time: 17.4, cam: 'free', eye: [26, 12, -30], at: [6, 1, 10] },
   moline: { at0: [-21564.20, -3552.67, -3.00], time: 10, cam: 'free', eye: [-27, 15, -24], at: [4, 0, 14] },
   rest: { lot: true, cam: 'free', eye: [24, 1.5, -26], at: [-16, -4.5, 12] },
   driving: { at0: [-3.5, 60, 0], cam: 'free', eye: [9, 5.5, 17], at: [0, 1.5, -3], bend: 0.35 },
@@ -38,7 +40,7 @@ for (const [name, q] of Object.entries(SHOTS)) {
     if (q.traffic) rig.setWorld('traffic', true); if (q.parked) rig.setWorld('parked', true); if (q.wx) { rig.setWorld('weather', true); rig.tryWx = { ...rig.Wx.CLEAR, ...q.wx }; } G.time = 1440 * 2 + (q.time ?? 10) * 60; G.job = null;
     if (q.road) { const L = await import('/land.js'), p = L.beside(q.road, -L.median(q.road) - 8.2); Object.assign(t, { x: p.x, z: p.z, h: p.h + Math.PI, th: p.h + Math.PI }); G.light = q.light; }
     if (q.lot) { const s = S.RESTS[1], h = S.wrap(s.h + Math.PI / 2); Object.assign(t, { ...S.toWorld(s, -9, S.PUMP_LANES[0]), h, th: h }); }
-    if (q.at0) Object.assign(t, { x: T.x + q.at0[0], z: T.z + q.at0[1], h: q.at0[2], th: q.at0[2] - (q.bend || 0) });
+    if (q.at0) Object.assign(t, { x: T.x + q.at0[0], z: T.z + q.at0[1], h: q.at0[2], th: q.at0[2] - (q.bend || 0), ...(q.up ? { up: 1 } : {}) });
     if (q.dock !== undefined) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI); G.job = { id: 'x', to: 'home', bay: 1, kind: 'reload', cargo: 'Pine lumber', weight: 20, health: 100, used: 0, pay: 1 }; Object.assign(t, { ...S.toWorld(s, S.BAYS[1] + 0.8, 62 - 12.6 - q.dock), h: h + 0.25, th: h + 0.06, gear: -1 }); }
     if (q.corn) { const s = S.THRU[0], h = S.wrap(s.h + Math.PI / 2); G.job = { id: 'c', to: 'plant', bay: 0, kind: 'corn', cargo: 'Corn', weight: 40, health: 100, used: 0, pour: 0.6, pay: 1 }; Object.assign(t, { ...S.toWorld(s, 5.5, S.LANE), h, th: h, grain: true }); }
     if (q.cars) { const s = S.SITES[0], h = S.wrap(s.h + Math.PI / 2); G.job = { id: 'a', to: 'home', bay: 0, kind: 'cars', cargo: 'New cars', weight: 14, health: 100, used: 0, pay: 1 }; Object.assign(t, { ...S.toWorld(s, S.CARS.x + 5.5, S.CARS.z), h, th: h, v: 0 }); await wait(1500); if (rig.rolls.get('me')) rig.rolls.get('me').age = 8.6; }
@@ -46,7 +48,7 @@ for (const [name, q] of Object.entries(SHOTS)) {
     if (q.haul) G.job = { id: 'h', to: 'home', bay: 1, kind: 'reload', cargo: q.haul, weight: 20, health: 100, used: 0, pay: 1 };
     if (q.pump) { const s = S.PUMPS[1], h = S.wrap(s.h + Math.PI / 2); Object.assign(t, { ...S.toWorld(s, -1, S.PUMP_LANES[0]), h, th: h }); }
     rig.setTarget(); rig.cam = q.cam === 'free' ? 'chase' : q.cam; await wait(q.traffic ? 14000 : q.parked ? 5000 : 1500); window.rigHold = true; await wait(400);
-    if (q.cam === 'free') { const c = Math.cos(t.h), s = Math.sin(t.h), up = (await import('/land.js')).hill(t.x, t.z), f = a => [t.x + a[0] * c + a[2] * s, a[1] + up, t.z - a[0] * s + a[2] * c]; rig.shot(f(q.eye), f(q.at)); }
+    if (q.cam === 'free') { const c = Math.cos(t.h), s = Math.sin(t.h), up = q.up ? S.deck(t.x, t.z, t.h, 1) : (await import('/land.js')).hill(t.x, t.z), f = a => [t.x + a[0] * c + a[2] * s, a[1] + up, t.z - a[0] * s + a[2] * c]; rig.shot(f(q.eye), f(q.at)); }
   }, q); await p.waitForTimeout(300); await keep(p, name); await p.context().close();
 }
 if (want('arrival')) { // the home screen at sunset

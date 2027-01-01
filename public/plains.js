@@ -2,7 +2,7 @@
 // It is worked out one map square at a time, when somebody first comes near. Every square has its own chain of random numbers, so changing one never moves anything in another, or in Princeton.
 import { DECK, EDGE, END, FLAT, BANK, LEVEL, SIDE, bedGap, beside, foot, hill, inGap, level, median, offset, rise, spot80, wideAt } from './land.js';
 import { EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, STREAMS as RUNS, overAt } from './west.js';
-import { afloat } from './moline.js';
+import { afloat, ashore } from './moline.js';
 import { BIG_BUREAU, COAL, GENESEO_CREEK, WEST_BUREAU } from './towns.js';
 export const wet = afloat;
 export const STREAMS = [...RUNS, COAL, GENESEO_CREEK, WEST_BUREAU, BIG_BUREAU];
@@ -44,15 +44,20 @@ export const farmsNear = (x, z, r) => { const out = []; if (x - r < EDGE) around
 /* guard rails, where I-80 stands on a high bank */
 export const RAILING = FLAT - 0.6;
 export const railed = (x, side) => { if (rise(x) > 1.4) return !inGap(x); if (x > EDGE - 30 || LEVEL.some(q => x > q.x + q.lanes[0] && x < q.x + q.lanes[1])) return false; const a = beside(x, side * FLAT), b = beside(x, side * (SIDE - 6)); return hill(a.x, a.z, false) - hill(b.x, b.z, false) > 3.2; };
+// Where the sides under I-74 are closed by a wall, because it is too low to go under it
+export const skirted = at => { const O = overAt(at); return !!O.long && Math.abs(at - O.x) < O.half && rise(at) < 6.2; };
 // What is solid here: a farm, a tree or a guard rail. Null for nothing
 export function solid(x, z, up = false) {
   if (x >= EDGE) return null; let hit = null; around(x, z, 12, c => { for (const b of c.boxes) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.w && Math.abs(dx * b.s + dz * b.c) < b.d) hit = 'building'; } if (!hit) for (const t of c.trees) if (Math.abs(t.x - x) < 0.8 && Math.abs(t.z - z) < 0.8) hit = 'tree'; }); if (hit) return hit;
   const o = offset(x, z), a = Math.abs(o), at = spot80(x, z);
+  // I-74 over Moline: the low walls that close the space under it near both ends, for a truck on the ground. See arches.js
+  if (at < -25400 && !up && Math.abs(a - DECK) < 0.7 && skirted(at)) return 'bank';
   // The bridge of I-80 itself: its rails, the barrier in the grass in front of the hole between the decks, and the walls for a truck on the road below
-  if (a < FLAT + BANK && rise(at) + rise(at + 40) + rise(at - 40) > 0) { const f = foot(x, z, o), O = overAt(f), d = Math.abs(f - O.x) - O.half; if (rise(f) > 0) { if (d < 0) return up && (Math.abs(a - DECK) < 0.5 || Math.abs(a - median(f) + 1.4) < 0.5) ? 'bank' : null; if (d < 1.6 && (up ? a < median(f) - 0.9 : true)) return 'bank'; return a > RAILING - 0.45 && a < RAILING + 0.45 && railed(f, 1) ? 'bank' : null; } }
+  if (a < FLAT + (overAt(at).bank || BANK) && rise(at) + rise(at + 40) + rise(at - 40) > 0) { const f = foot(x, z, o), O = overAt(f), d = Math.abs(f - O.x) - O.half; if (rise(f) > 0) { if (d < 0) return up && (Math.abs(a - DECK) < 0.5 || Math.abs(a - median(f) + 1.4) < 0.5) ? 'bank' : null; if (d < 1.6 && (up ? a < median(f) - 0.9 : true)) return 'bank'; return a > RAILING - 0.45 && a < RAILING + 0.45 && railed(f, 1) ? 'bank' : null; } }
   return Math.abs(Math.abs(o) - RAILING) < 0.45 && railed(at, Math.sign(o)) ? 'rail' : null;
 }
 // How far a truck may go: the fields beside I-80, more room at an exit, the towns, and the fields beside the other roads.
 // Is it level ground here, on purpose? Asked for every corner of a truck in every step, so the answer is kept for each 4 by 4 meters (version 53: a city has many pads, and working it out each time made driving there three times as much work)
 const kept = new Map(), even = (x, z) => { const i = Math.floor(x / 4), j = Math.floor(z / 4), k = i * 100003 + j; let q = kept.get(k); if (q === undefined) { if (kept.size > 20000) kept.clear(); kept.set(k, q = level(i * 4 + 2, j * 4 + 2) > 0.3); } return q; };
-export const past = (x, z) => (spot80(x, z) < END + 3 && !even(x, z)) || afloat(x, z) > -3 /* nor into the Mississippi */ || (x < -20800 && bedGap(x, z, 'river') < -2 && Math.abs(offset(x, z)) > DECK) /* nobody drives into the Rock River */ || !(Math.abs(offset(x, z)) < ([EXIT45, EXIT33, EXIT27, EXIT19, EXIT10, EXIT5].some(q => Math.abs(spot80(x, z) - q.x) < 400) ? 350 : 215) || even(x, z) || bedGap(x, z) < 80);
+// up: a truck on a bridge. Only it may be over the river, between the rails of I-74. Across the river there is only the highway and the overlook
+export const past = (x, z, up = false) => (spot80(x, z) < END + 3 && !even(x, z)) || (x < -22700 && z < -4700 && afloat(x, z) > -3 && !(up && Math.abs(offset(x, z)) < DECK)) /* nor into the Mississippi */ || (z < -5560 && x < -22700 && !ashore(x, z) && !(Math.abs(offset(x, z)) < DECK + 2 && spot80(x, z) > END + 1)) || (x < -20800 && bedGap(x, z, 'river') < -2 && Math.abs(offset(x, z)) > DECK) /* nobody drives into the Rock River */ || !((up && x < -24000) || Math.abs(offset(x, z)) < ([EXIT45, EXIT33, EXIT27, EXIT19, EXIT10, EXIT5].some(q => Math.abs(spot80(x, z) - q.x) < 400) ? 350 : 215) || even(x, z) || bedGap(x, z) < 80);

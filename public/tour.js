@@ -1,7 +1,7 @@
 // The scenic drive: your truck rolls along quiet country roads by itself, and you can take the wheel. It picks the road, steers, and says where the camera should be.
 // No page code and no graphics: main.js draws it and shows the buttons, tests/tour.mjs checks it. Nothing here is saved, sent or counted.
 import * as S from './sim.js';
-import { BRIDGES, OVER80, median } from './roads.js';
+import { BRIDGES, OVER80, medianAt } from './roads.js';
 import { SIGNS } from './signs.js';
 const { clamp, wrap, EDGES } = S;
 export const PACE = 13, REST = 1.2, SHOW = 4; // PACE: m/s, about 29 mph. REST: seconds after the last touch before the truck carries on by itself. SHOW: seconds the wheel and pedals stay on the screen
@@ -21,7 +21,7 @@ const lane = e => e.kind === 'interstate' ? 8.2 : e.half / 2; // from the middle
 
 const point = (e, s) => { const p = e.pts; s = clamp(s, 0, e.len); let i = 1; while (i < p.length - 1 && p[i].s < s) i++; const a = p[i - 1], b = p[i], l = b.s - a.s || 1, k = (s - a.s) / l; return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l }; };
 // The middle of the right lane, s meters along e, driving toward d. side: how far right of the middle of the road
-export function spot(e, d, s, side = lane(e)) { const p = point(e, s), h = Math.atan2(p.dx * d, p.dz * d); if (e.kind === 'interstate') side += median(p.x); return { x: p.x - Math.cos(h) * side, z: p.z + Math.sin(h) * side, h }; }
+export function spot(e, d, s, side = lane(e)) { const p = point(e, s), h = Math.atan2(p.dx * d, p.dz * d); if (e.kind === 'interstate') side += medianAt(p.x, p.z); return { x: p.x - Math.cos(h) * side, z: p.z + Math.sin(h) * side, h }; }
 // Where a drive can begin: well past the end of a road, and in the middle of the loop, both ways.
 export const STARTS = QUIET.flatMap(e => [[1, e.a], [-1, e.b]].filter(([, n]) => e.len > 450 && (!others(n, e).length || (e.len > 2000 && !out(e)))).map(([d, n]) => ({ e, d, s: others(n, e).length ? e.len * 0.45 : LAST - 30 }))).map(q => { let s = q.s; while (s < q.e.len * 0.7 && [0, 40, 80, 120].some(g => { const p = spot(q.e, q.d, q.d > 0 ? s + g : q.e.len - s - g); return S.nearLot(p.x, p.z, 45); })) s += 15; return { ...q, s }; }); // and never beside a depot or a truck stop
 const STEP = 3, CUT = 24, AHEAD = 280; // meters between two points of the line, how far from a crossing the turn begins, and how far ahead the line is laid
@@ -71,7 +71,7 @@ export class Tour {
   }
   // The driver let go somewhere else: carry on from there. False when there is no good way, and the picture has to melt to a new road
   resume(t) {
-    if (S.inLot(t.x, t.z)) return false; const n = S.nearestRoad(t.x, t.z, t.h, 20), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, d = face >= 0 ? 1 : -1; if (n.over > 9 || n.e.bridge || Math.abs(face) < 0.45) return false;
+    if (S.inLot(t.x, t.z)) return false; const n = S.nearestRoad(t.x, t.z, t.h, 20, t.up), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, d = face >= 0 ? 1 : -1; if (n.over > 9 || n.e.bridge || Math.abs(face) < 0.45) return false;
     const go = d > 0 ? n.e.len - n.off : n.off; if (quiet.has(n.e)) { if (go < 40) return false; this.lay(n.e, d, n.off + d * 8); return true; }
     let way = null; for (const q of QUIET) { const at = { id: `scenic ${q.i}`, e: q, off: q.len / 2 }, p = S.path(t, at); if (!p.back && p.legs.length > 1 && p.legs[0].e === n.e && p.legs[0].d === d && (!way || p.left < way.left)) way = p; }
     if (!way || way.left > 5000 || go < 30) return false; this.lay(n.e, d, n.off + d * 8); const l = way.legs.map(q => q.e).slice(1); this.line.length = 1; this.tail = { e: n.e, d, s: n.off + d * 8, done: false }; this.path = l; this.grow(); return true;

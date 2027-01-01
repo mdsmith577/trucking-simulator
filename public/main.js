@@ -211,7 +211,7 @@ function dress(color, company, truckName, type, look = null) { // look: the part
   if (out.spots.van) { const art = labelTexture(1024, 287, (x, w, h) => vanArt(x, w, h, company || 'Tamarack Haul', fitText)); banner[0].material.map?.dispose(); for (const m of banner) { m.material.map = art; m.material.needsUpdate = true; } }
 }
 function pose(p, dt, braking, lit = 0) { // lit: headlights, 0 off, 1 on, 2 brights
-  const y = S.deck(p.x, p.z, p.h), nose = S.deck(p.x + Math.sin(p.h) * 5, p.z + Math.cos(p.h) * 5, p.h), tail = S.deck(p.x - Math.sin(p.th) * 9.5, p.z - Math.cos(p.th) * 9.5, p.th);
+  const y = S.deck(p.x, p.z, p.h, p.up), nose = S.deck(p.x + Math.sin(p.h) * 5, p.z + Math.cos(p.h) * 5, p.h, p.up), tail = S.deck(p.x - Math.sin(p.th) * 9.5, p.z - Math.cos(p.th) * 9.5, p.th, p.up);
   cab.position.set(p.x, y + 0.1, p.z); cab.rotation.set(-Math.atan((nose - y) / 5), p.h, 0, 'YXZ'); trailer.position.set(p.x, y + 0.1, p.z); trailer.rotation.set(-Math.atan((y - tail) / 9.5), p.th, 0, 'YXZ'); if (p.solo) trailer.visible = false;
   for (const w of fronts) w.rotation.y = p.steer; for (const r of rollers) r.rotation.x += p.v / 0.52 * dt;
   tailMat.color.set(braking ? 0xff3b2e : lit ? 0xc2261c : 0x8c1d18); if (under.mesh.visible) under.mat.opacity = 0.2 + sky.night * 0.7; for (const m of doorMat) m.color.setScalar(1 - sky.night * 0.6); halo.visible = lit > 0; halo.opacity = lit > 1 ? 1 : 0.7; if (halo.size !== lit) { halo.size = lit; for (const o of cab.children) if (o.isSprite) o.scale.setScalar(lit > 1 ? 3.4 : 2.1); }
@@ -258,7 +258,7 @@ const pinMat = new T.MeshBasicMaterial({ color: 0x2bd07f, transparent: true, opa
 { const lane = new T.Mesh(new T.PlaneGeometry(1.4, 13), pinMat); lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.2, 7.6); const beam = new T.Mesh(new T.BoxGeometry(1.4, 26, 0.3), new T.MeshBasicMaterial({ color: 0x2bd07f, transparent: true, opacity: 0.28, depthWrite: false })); beam.position.set(0, 17, -5.5); pin.add(lane, beam); pin.beam = beam; }
 function drawPin(t) {
   const r = goalTrailer() || (t.solo && t.gear < 0 ? S.nearHitch(t, lot(), 20) : null); pin.visible = !!r; if (!r) return;
-  const q = S.hitchState(t, r); pin.position.set(r.x, S.deck(r.x, r.z, r.h), r.z); pin.rotation.y = r.h; pin.beam.visible = r.id === G.aim && Math.hypot(t.x - r.x, t.z - r.z) > 18; pinMat.opacity = q.ok ? 0.85 : q.lined ? 0.65 : 0.45;
+  const q = S.hitchState(t, r); pin.position.set(r.x, S.deck(r.x, r.z, r.h, r.up), r.z); pin.rotation.y = r.h; pin.beam.visible = r.id === G.aim && Math.hypot(t.x - r.x, t.z - r.z) > 18; pinMat.opacity = q.ok ? 0.85 : q.lined ? 0.65 : 0.45;
 }
 
 /* the yellow box where a blind side delivery starts */
@@ -362,7 +362,7 @@ function drawChute() {
 /* the blue marker on the spot picked on the map */
 const flag = new T.Group(); scene.add(flag);
 for (const [a, b, h, y, o] of [[1.1, 1.1, 60, 30, 0.35], [4.5, 4.5, 0.3, 0.25, 0.55]]) { const m = new T.Mesh(new T.CylinderGeometry(a, b, h, 20, 1, h > 1), new T.MeshBasicMaterial({ color: 0x1f6fd6, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide, fog: false })); m.position.y = y; flag.add(m); }
-function drawFlag() { const p = spotOf(); flag.visible = !!p; if (p) flag.position.set(p.ix, p.e.kind === 'interstate' ? S.hill(p.ix, p.iz) : S.deck(p.ix, p.iz), p.iz); }
+function drawFlag() { const p = spotOf(); flag.visible = !!p; if (p) flag.position.set(p.ix, p.e.kind === 'interstate' && p.ix > -24000 ? S.hill(p.ix, p.iz) : S.deck(p.ix, p.iz, null, p.e.kind === 'interstate' ? 1 : 0), p.iz); }
 
 /* reverse guide: where the back corners of the trailer are heading */
 const marks = new T.InstancedMesh(new T.BoxGeometry(0.22, 0.03, 0.8), new T.MeshBasicMaterial({ color: 0xffe14a }), 28); marks.frustumCulled = false; scene.add(marks);
@@ -531,7 +531,7 @@ function act(what) { // the buttons at the bottom of the screen
   } else if (what === 'garage') { goGarage();
   } else if (what === 'route') { if (mayStart()) openRoute();
   } else if (what === 'unhitch' && !t.solo) {
-    const at = { x: t.x, z: t.z, h: t.th }; t.v = 0;
+    const at = { x: t.x, z: t.z, h: t.th, up: t.up ? 1 : 0 }; t.v = 0;
     if (G.job && leaves(G.job)) { const d = docking(); if (d.ok) return delivered(d, at); }
     if (G.code) { if (link.send({ t: 'unhitch', ...at, health: G.job?.health ?? 100, used: Math.round(G.job?.used || 0), rough: Math.round(G.job?.rough || 0), full: !!G.job?.full, ...(G.job?.traffic === false ? { traffic: false } : {}), ...(G.job?.weather === false ? { weather: false } : {}), o: Math.round(G.odo) })) wait('unhitch'); else toast('No signal. Try again when it is back.'); return; }
     const r = { id: 't' + ++G.parked, ...at, job: G.job, legs: {}, paint: G.paint, grain: !!t.grain }; G.trailers.push(r); cut(); G.aim = r.job ? r.id : null; unhitched(r);
@@ -950,7 +950,7 @@ function drawLot() {
   const list = waiting(); $('lotSub').textContent = t.solo ? 'Pick one to go and hitch' : 'Unhitch your trailer first to pick one of these up';
   $('lots').replaceChildren(...list.map(r => {
     const row = el('div', 'lot'), text = el('div', ''), box = el('div', ''), s = S.inYard(r.x, r.z), far = Math.hypot(r.x - t.x, r.z - t.z), ways = Object.keys(r.legs || {}).filter(id => id !== G.me).map(id => C?.drivers.find(d => d.id === id)?.name).filter(Boolean);
-    text.style.display = 'block'; text.append(el('b', '', cargoOf(r)), el('span', '', `${s ? 'At ' + s.name : 'On ' + S.nearestRoad(r.x, r.z).e.label}, ${(far / 1609 * 4).toFixed(1)} mi away`)); if (r.job) text.append(el('span', '', `Going to ${siteOf(r.job.to).name}, ${money(worth(r.job))}${ways.length ? `. Started by ${ways.join(' and ')}` : ''}`));
+    text.style.display = 'block'; text.append(el('b', '', cargoOf(r)), el('span', '', `${s ? 'At ' + s.name : 'On ' + S.nearestRoad(r.x, r.z, null, 0, r.up).e.label}, ${(far / 1609 * 4).toFixed(1)} mi away`)); if (r.job) text.append(el('span', '', `Going to ${siteOf(r.job.to).name}, ${money(worth(r.job))}${ways.length ? `. Started by ${ways.join(' and ')}` : ''}`));
     const add = (name, go) => { const b = el('button', '', name); b.onclick = go; box.append(b); };
     if (t.solo) add('Take me there', () => { G.aim = r.id; goTo(null); save(); show(null); });
     add('Tow to a depot', () => { if (G.code) { if (!link.send({ t: 'towtrailer', id: r.id })) toast('No signal. Try again when it is back.'); return; } const to = towTrailer(r, G.trailers, [t]); toast(to ? `Towed to ${to.name}` : 'Every yard is full right now', 3000); G.trailers = tidy(G.trailers, [t]); save(); drawLot(); });
@@ -1251,18 +1251,18 @@ function moveMates(dt) {
   for (const q of mates.values()) {
     const p = q.d.pos, on = live(q);
     q.now = (on && q.track.at(now)) || (p ? { x: p[0], z: p[1], h: p[2], th: p[3], v: 0, steer: p[5], gear: p[6], flags: 0 } : null);
-    q.rig.cab.visible = q.rig.trailer.visible = q.tag.visible = !!q.now; if (!q.now) { weird.hide(q.rig); continue; } q.now.solo = !!q.d.solo; q.asleep = on && !!(q.now.flags & 32); q.rig.doze(q.asleep); q.rig.fill(!!q.d.grain, q.d.job?.full ? 1 : 0, q.d.job, rollFor(q.d.id, q.d.job, q.d.solo));
+    q.rig.cab.visible = q.rig.trailer.visible = q.tag.visible = !!q.now; if (!q.now) { weird.hide(q.rig); continue; } q.now.solo = !!q.d.solo; q.now.up = (q.now.flags || p?.[7]) & 512 ? 1 : 0; /* on I-74 over Moline, or on a street below it */ q.asleep = on && !!(q.now.flags & 32); q.rig.doze(q.asleep); q.rig.fill(!!q.d.grain, q.d.job?.full ? 1 : 0, q.d.job, rollFor(q.d.id, q.d.job, q.d.solo));
     { const f = on ? q.now.flags : 0, now = clock % BLINK < BLINK / 2; q.rig.blinker(!!(f & 128) && now, !!(f & 256) && now); }
     q.lit = on && q.now.flags & 4 && (lightsOn(looks()) || (q.d.world?.includes('weather') && Wx.gloomy(air))) ? q.now.flags & 16 ? 2 : 1 : 0; q.rig.pose(q.now, dt, !!(q.now.flags & 2), q.lit); { const worn = wornBy(q); weird.truck(q.rig, worn, q.now, dt, clock, { odd: on && q.now.gear > 0 && !S.nearLot(q.now.x, q.now.z), boost: on && !!(q.now.flags & 64), going: on && !!(q.now.flags & 4), night: sky.night > 0.3 }); if (worn.includes('yodel')) q.sound.kind = 'yodel'; else q.sound.kind = q.d.horn || 'air'; } skids.lay(q.rig.trail, q.now, on && !!(q.now.flags & 8), clock);
     q.away = Math.hypot(q.now.x - t.x, q.now.z - t.z);
     const see = camera.position.distanceTo(q.rig.cab.position), size = Math.max(5, see * 0.13);
-    q.tag.position.set(q.now.x, S.deck(q.now.x, q.now.z, q.now.h) + 6 + size * 0.14, q.now.z); q.tag.scale.set(size, size / 4, 1); q.tag.material.opacity = on ? 1 : 0.55;
+    q.tag.position.set(q.now.x, S.deck(q.now.x, q.now.z, q.now.h, q.now.up) + 6 + size * 0.14, q.now.z); q.tag.scale.set(size, size / 4, 1); q.tag.material.opacity = on ? 1 : 0.55;
     q.sound.set(on && q.horn && now - q.heard < 3000, q.away);
     if (on && q.now.gear < 0 && Math.abs(q.now.v) > 0.15 && q.away < 150 && now > (q.beep || 0)) { blip(1150, 0.32, 0.03 * hornLevel(q.away)); q.beep = now + 950; }
   }
 }
 function mateLamp() { // the second lamp goes to the closest teammate with lights on
-  const q = [...mates.values()].filter(q => q.now && q.lit && q.away < 400).sort((a, b) => a.away - b.away)[0], p = q?.now; sky.lamp(1, q ? q.lit : 0, p, along => S.deck(p.x + Math.sin(p.h) * along, p.z + Math.cos(p.h) * along, p.h));
+  const q = [...mates.values()].filter(q => q.now && q.lit && q.away < 400).sort((a, b) => a.away - b.away)[0], p = q?.now; sky.lamp(1, q ? q.lit : 0, p, along => S.deck(p.x + Math.sin(p.h) * along, p.z + Math.cos(p.h) * along, p.h, p.up));
 }
 const solidMates = () => [...mates.values()].filter(q => q.now && live(q) && q.now.flags & 4).map(q => q.now);
 
@@ -1271,7 +1271,7 @@ let sent = 0, sentKey = '', wasHorn = false;
 function report(keep = false) {
   if (!link.up) return;
   const now = performance.now(), horn = press.horn || !!keys.KeyH, on = playing && horn && G.sound, near = [...mates.values()].some(q => live(q) && q.away < 350);
-  const p = [t.x, t.z, t.h, t.th, playing ? t.v : 0, t.steer].map(v => Math.round(v * 1000) / 1000).concat(t.gear, (on ? 1 : 0) | (playing && input.brake > 0.1 ? 2 : 0) | (playing ? 4 : 0) | (playing && skidding ? 8 : 0) | (playing && brights ? 16 : 0) | (nap ? 32 : 0) | (playing && t.boost ? 64 : 0) | (hazard || (playing && side > 0) ? 128 : 0) | (hazard || (playing && side < 0) ? 256 : 0), G.job?.health ?? 100, Math.round(G.odo), Math.round(G.job?.used || 0), G.knocks, Math.round(G.job?.rough || 0)), key = p.join();
+  const p = [t.x, t.z, t.h, t.th, playing ? t.v : 0, t.steer].map(v => Math.round(v * 1000) / 1000).concat(t.gear, (on ? 1 : 0) | (playing && input.brake > 0.1 ? 2 : 0) | (playing ? 4 : 0) | (playing && skidding ? 8 : 0) | (playing && brights ? 16 : 0) | (nap ? 32 : 0) | (playing && t.boost ? 64 : 0) | (hazard || (playing && side > 0) ? 128 : 0) | (hazard || (playing && side < 0) ? 256 : 0) | (t.up ? 512 : 0), G.job?.health ?? 100, Math.round(G.odo), Math.round(G.job?.used || 0), G.knocks, Math.round(G.job?.rough || 0)), key = p.join();
   const alone = online.length < 2, gap = key === sentKey && !on ? 9000 : playing && worldOn('traffic') ? near ? 100 : 160 : alone ? 5000 : near ? 100 : 400; // the server needs to know where the truck is to keep cars out of its way
   if (!keep && on === wasHorn && now - sent < gap) return;
   wasHorn = on; sent = now; sentKey = key; link.send({ t: 'pos', p, s: Math.round(now), ...(keep ? { keep: 1 } : {}) });
@@ -1533,9 +1533,9 @@ function drawAtlas() {
   for (const r of lot()) if ((r.job || !S.inYard(r.x, r.z)) && (!seek || seek === 'trailer' || (t.solo && r.id === G.aim))) put(cargoOf(r), X(r.x), Y(r.z) - 13 * d, 12, r.id === G.aim ? '#b8440b' : '#7a5608');
   const goal = (G.job && goalOf(G.job).id) || held()?.from; for (const s of [...S.ALL].sort((a, b) => (b.id === goal) - (a.id === goal))) { if (((seek && seek !== kindOf(s)) || (wide && !seek)) && s.id !== goal) continue; /* from far away only the towns have names */ const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 13, s.id === goal ? '#b8440b' : '#0a6248'); }
   if ((!seek && !wide) || seek === 'pump') for (const s of S.PUMPS) { const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 12, '#17231f'); }
-  if (!seek || seek === 'rest') { const s = S.RESTS[0], p = S.toWorld(s, 0, 25); put('Rest area', X(p.x), Y(p.z) + 24 * d, 12, '#2c5a8a'); }
+  if (!seek || seek === 'rest') { const s = S.RESTS[0], p = S.toWorld(s, 0, 25); put('Rest area', X(p.x), Y(p.z) + 24 * d, 12, '#2c5a8a'); const o = S.RESTS.find(q => q.view), q = S.toWorld(o, 0, 25); if (!wide || seek) put(o.name, X(q.x), Y(q.z) + 24 * d, 12, '#2c5a8a'); }
   if (!seek || seek === 'hq') { const p = S.toWorld(S.BASE, 0, 25); put('Headquarters', X(p.x), Y(p.z) + 24 * d, 13, '#a3261f'); }
-  if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'), put('HENNEPIN', X(S.TOWN.x + 2900), Y(S.TOWN.z + 2900), 14, '#17231f'), put('WYANET', X(-5050), Y(-700), 14, '#17231f'), put('SHEFFIELD', X(-8372), Y(480), 14, '#17231f'), put('ANNAWAN', X(-11864), Y(-560), 14, '#17231f'), put('ATKINSON', X(-14171), Y(-1380), 14, '#17231f'), put('GENESEO', X(-17140), Y(-4300), 14, '#17231f'), put('MOLINE', X(-24000), Y(-5480), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
+  if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'), put('HENNEPIN', X(S.TOWN.x + 2900), Y(S.TOWN.z + 2900), 14, '#17231f'), put('WYANET', X(-5050), Y(-700), 14, '#17231f'), put('SHEFFIELD', X(-8372), Y(480), 14, '#17231f'), put('ANNAWAN', X(-11864), Y(-560), 14, '#17231f'), put('ATKINSON', X(-14171), Y(-1380), 14, '#17231f'), put('GENESEO', X(-17140), Y(-4300), 14, '#17231f'), put('MOLINE', X(-25500), Y(-4150), 14, '#17231f'), put('BETTENDORF', X(-24700), Y(-6050), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
   $('aZoom').textContent = wide ? 'Zoom in' : 'Whole region'; drawPick();
 }
 /* the full map: drag, pinch, and tap a place for directions */
@@ -1565,10 +1565,10 @@ function found(kind) { // every place of a kind: what a tap on it would pick, a 
   const job = G.job && goalOf(G.job).id, next = held()?.from, out = [], add = (at, pick, name, sub, p) => out.push({ key: `${pick.kind} ${pick.id || ''}`, pick: { at: { x: at.x, z: at.z }, ...pick }, name, sub, left: p ? roadTo(p) : Infinity });
   const yard = (s, pick, sub) => add(S.toWorld(s, 0, 25), pick, s.name, sub, S.spotAt(s.ix, s.iz));
   if (kind === 'pump') for (const s of S.PUMPS) yard(s, { kind: 'pump', id: s.id }, s.place);
-  if (kind === 'rest') for (const s of S.RESTS) yard(s, { kind: 'rest', id: s.id }, `For trucks on ${s.place}`);
+  if (kind === 'rest') for (const s of S.RESTS) yard(s, { kind: 'rest', id: s.id }, s.view ? `${s.place}, by the river` : `For trucks on ${s.place}`);
   if (kind === 'depot' || kind === 'corn') for (const s of S.ALL) if (kindOf(s) === kind) yard(s, { kind: 'depot', id: s.id }, s.id === job ? 'Your delivery' : s.id === next ? 'Your next pickup' : s.id === 'farm' ? 'Fills corn trailers' : s.thru ? 'Buys the corn' : s.place || 'Tamarack Loop');
   if (kind === 'hq') yard(S.BASE, { kind: 'hq' }, S.BASE.place);
-  if (kind === 'trailer') for (const r of lot()) if (r.id !== 'left' && (r.job || !S.inYard(r.x, r.z))) { const s = S.inLot(r.x, r.z); add(S.trailerAt(S.asParked(r), -5.5), { kind: 'trailer', id: r.id }, cargoOf(r), `${s ? 'At ' + s.name : 'On ' + S.nearestRoad(r.x, r.z).e.label}`, S.spotAt(r.x, r.z)); }
+  if (kind === 'trailer') for (const r of lot()) if (r.id !== 'left' && (r.job || !S.inYard(r.x, r.z))) { const s = S.inLot(r.x, r.z); add(S.trailerAt(S.asParked(r), -5.5), { kind: 'trailer', id: r.id }, cargoOf(r), `${s ? 'At ' + s.name : 'On ' + S.nearestRoad(r.x, r.z, null, 0, r.up).e.label}`, S.spotAt(r.x, r.z)); }
   if (kind === 'mate') for (const q of mates.values()) if (q.now && live(q)) { const p = S.spotAt(q.now.x, q.now.z); add(q.now, { kind: 'mate', id: q.d.id }, q.d.name, p ? `On ${S.spotPlace(p).name}`.replace(/^On (?=Headquarters)/, 'At ') : '', p); }
   return out.sort((a, b) => a.left - b.left);
 }
@@ -1772,7 +1772,7 @@ function moveCamera(dt, t) {
     const E = inside.eye; camera.position.copy(mine.cab.localToWorld(seat.set(...E))); if (shake > 0) { camera.position.y += Math.sin(shake * 60) * shake * 0.08; shake = Math.max(0, shake - dt * 2); }
     const y = gaze.yaw, x = gaze.tilt - 0.16, d = Math.cos(x) * 10; look.set(E[0] - Math.sin(y) * d, E[1] + Math.sin(x) * 10, E[2] + Math.cos(y) * d); mine.cab.localToWorld(look); eye.copy(camera.position); camera.lookAt(look); wasEye.set(0, 0, 0); return;
   }
-  const yard = S.inYard(t.x, t.z), tall = camera.aspect < 0.9, low = shade(t.x, t.z, t.h); // low: under the bridge of I-80
+  const yard = S.inYard(t.x, t.z), tall = camera.aspect < 0.9, low = shade(t.x, t.z, t.h, t.up); // low: under the bridge of I-80
   if (camMode === 'top' && blindSide()) { // from the driver's side. The trailer hides part of the bay, which is the hard part.
     const d = [Math.sin(t.h), Math.cos(t.h)], r = S.trailerAt(t, -S.TRAILER_REAR), out = tall ? 15 : 11; wantEye.set(t.x + d[1] * out + d[0] * 5, tall ? 13 : 9, t.z - d[0] * out + d[1] * 5); wantLook.set(r.x, 1, r.z);
   } else if (camMode === 'top' && t.solo) { // close up on the hitch
@@ -1784,7 +1784,7 @@ function moveCamera(dt, t) {
     const s = siteOf(G.job.to), d = rolls.get('me').way, c = S.carAt(s, d), x = c.x - d * S.CARS.x, z = c.z - S.CARS.z, e = S.toWorld(s, x + d * (tall ? -50 : -8.5), z + (tall ? 26 : -8)), l = S.toWorld(s, x + d * -8.5, z + (tall ? 16 : 20)); wantEye.set(e.x, tall ? 22 : 11.5, e.z); wantLook.set(l.x, tall ? -1 : 3, l.z);
   }
   if (errand) { const q = errand.view(tall); wantEye.set(...q.eye); wantLook.set(...q.at); } // watching the walk to the porch
-  const lift = S.deck(t.x, t.z, t.h); wantEye.y += lift; wantLook.y += lift;
+  const lift = S.deck(t.x, t.z, t.h, t.up); wantEye.y += lift; wantLook.y += lift;
   if (tour) { const q = tour.view(dt, t, { tall, watch: !!moments.on || !tour.auto || tour.idle < 3, still: calm() }); wantEye.set(...q.eye); wantLook.set(...q.at); } // the scenic drive has a camera of its own
   const rate = 4.5;
   if (snap || tour) { eye.copy(wantEye); look.copy(wantLook); snap = false; } else if (dt > 0 && wasEye.lengthSq()) { follow(eye, wasEye, wantEye, rate, dt); follow(look, wasLook, wantLook, rate, dt); }
@@ -1826,7 +1826,7 @@ function tick(dt, now) {
   if (isVan()) runRound(dt);
 }
 function pose(dt, t, inside = false) {
-  mine.trailer.visible = true; mine.fill(!!t.grain, cornLevel(), G.job, rollFor('me', G.job, t.solo)); const lit = beams(); mine.pose(t, dt, input.brake > 0.1, lit); weird.truck(mine, wearing(), t, dt, clock, { odd: oddHere(), boost: t.boost, inside, going: playing, night: sky.night > 0.3 }); mine.doze(!!nap); sky.lamp(0, lit, t, along => S.deck(t.x + Math.sin(t.h) * along, t.z + Math.cos(t.h) * along, t.h));
+  mine.trailer.visible = true; mine.fill(!!t.grain, cornLevel(), G.job, rollFor('me', G.job, t.solo)); const lit = beams(); mine.pose(t, dt, input.brake > 0.1, lit); weird.truck(mine, wearing(), t, dt, clock, { odd: oddHere(), boost: t.boost, inside, going: playing, night: sky.night > 0.3 }); mine.doze(!!nap); sky.lamp(0, lit, t, along => S.deck(t.x + Math.sin(t.h) * along, t.z + Math.cos(t.h) * along, t.h, t.up));
   ground.position.set(t.x, t.x < EDGE ? Math.min(0, S.hill(t.x, t.z)) - Math.min(8, (EDGE - t.x) / 20) : 0, t.z); /* in the hills it lies below the land, only for what is past the last square */ brink.visible = t.x > EDGE - 150 && t.x < EDGE + 900; brink.material.uniforms.wet.value = rainy(); showNear(t.x, t.z, scene.fog.far);
 }
 // The truck moves in fixed 60 Hz steps that rarely line up with the screen. Draw it part way between the last two.
@@ -1851,7 +1851,7 @@ function smallMoments(dt, p) {
   moments.step(playing ? dt : 0, { use: G.moments && (!drill || show), open: playing && !drill && onOpen, next: $('guide').hidden ? Infinity : ahead(way), steer: input.steer, gear: t.gear, time: G.time, hour: hourOf(looks()), w: shown, rained: worldOn('weather') && Wx.dayOf(seed(), Math.floor(G.time / 1440) - 1).kind === 'rain' && G.time > 1440, seed: seed(), sun: sky.sunAt,
     me: { id: G.me || '', x: p.x, z: p.z, h: p.h, v: Math.max(0, p.v) }, others: [...mates.values()].filter(q => q.now && live(q) && q.now.flags & 4).map(q => ({ id: q.d.id, x: q.now.x, z: q.now.z, h: q.now.h, v: Math.max(0, q.now.v) })) });
   }
-  nature.draw(moments.on, moments.age, p, S.deck(p.x, p.z, p.h), camera, sky, (id, loud, away) => Snd.shot(id, loud * Snd.hushed(), away));
+  nature.draw(moments.on, moments.age, p, S.deck(p.x, p.z, p.h, p.up), camera, sky, (id, loud, away) => Snd.shot(id, loud * Snd.hushed(), away));
 }
 /* the scenic drive, see tour.js: a made-up game with no slot, like a lesson, so nothing is saved, sent or counted */
 let tour = null, tourShow = 0, tourSeed = 0, awake = null; // tourShow: seconds the wheel, the pedals and End stay on the screen. awake: what keeps the phone from going dark
@@ -1884,7 +1884,7 @@ $('hTour').onclick = () => show('tour'); $('tBack').onclick = () => goHome(true)
 /* a rainy night, see wet.js: which lights are near, and where they are on the wet road */
 const rainy = () => shown.rain * sky.night, LAMPS = { warm: [1, 0.76, 0.44], yard: [0.8, 0.6, 0.36], head: [0.85, 0.8, 0.66], tail: [0.55, 0.08, 0.05], stop: [1, 0.16, 0.1] };
 function truckLights(rig, p, lit, braking) { // tail lights are on the trailer, or on the cab when it is alone
-  if (!lit || !p || Math.abs(S.deck(p.x, p.z, p.h)) > 0.5) return; const e = camera.position, at = (h, x, z) => [p.x + Math.cos(h) * x + Math.sin(h) * z, p.z - Math.sin(h) * x + Math.cos(h) * z], h = p.solo ? p.h : p.th, back = p.solo ? -1.4 : -12.1, [x, y, z] = rig.spots.lamp;
+  if (!lit || !p || Math.abs(S.deck(p.x, p.z, p.h, p.up)) > 0.5) return; const e = camera.position, at = (h, x, z) => [p.x + Math.cos(h) * x + Math.sin(h) * z, p.z - Math.sin(h) * x + Math.cos(h) * z], h = p.solo ? p.h : p.th, back = p.solo ? -1.4 : -12.1, [x, y, z] = rig.spots.lamp;
   for (const d of [1, -1]) { const [a, b] = at(h, 0.95 * d, back), [m, n] = at(p.h, x * d, z); wet.lamp(a, 1, b, 0.4, 1.8, braking ? LAMPS.stop : LAMPS.tail, e, [-Math.sin(h), -Math.cos(h)]); wet.lamp(m, y, n, 0.6, 2.6, LAMPS.head, e, [Math.sin(p.h), Math.cos(p.h)]); }
 }
 function drawWet(p, home = false) {
@@ -1905,7 +1905,7 @@ for (const e of ['touchend', 'click']) document.addEventListener(e, () => { if (
 function scenic(dt) {
   moments.stop(); nature.draw(null);
   const road = !slot; if (road) arrival.step(dt, hourOf(looks())); else dt = 0;
-  const p = road ? { ...arrival.truck, solo: t.solo || isVan(), grain: t.grain } : t, w = innerWidth, h = innerHeight, tall = w < h, y = S.deck(p.x, p.z, p.h);
+  const p = road ? { ...arrival.truck, solo: t.solo || isVan(), grain: t.grain } : t, w = innerWidth, h = innerHeight, tall = w < h, y = S.deck(p.x, p.z, p.h, p.up);
   if (road) { const q = arrival.view(tall, clock); camera.position.set(...q.eye); camera.lookAt(...q.at); if (!gliding && clock > clearing) { veil.style.transition = 'none'; veil.style.zIndex = ''; veil.style.background = tone(); veil.style.opacity = arrival.dip; } }
   else { const a = p.h + 0.75 + Math.sin(clock * 0.12) * 0.45, d = tall ? 21 : 17; camera.position.set(p.x + Math.sin(a) * d, y + 5, p.z + Math.cos(a) * d); camera.lookAt(p.x, y + 2, p.z); }
   if (!$('home').hidden) camera.setViewOffset(w, h, tall ? 0 : w * 0.22, tall ? h * 0.05 : 0, w, h); else if (camera.view?.enabled) camera.clearViewOffset();
@@ -1927,7 +1927,7 @@ function loop(now) {
   report(); sounds(undrawn); playVoices(); drawMic(); undrawn = 0;
 }
 await Promise.race([Promise.all(['600 20px Overpass', '900 20px Overpass'].map(f => document.fonts.load(f))).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
-resize(); showNear = buildWorld(scene, S, words); props = new Props(scene, S, { picture: labelTexture, spark, posts: showNear.posts, glow: sky.glow, clang: away => Snd.shot('clang', 0.4, away), beep: away => Snd.shot('beep', 0.35, away) }); buildDepots(); buildDoor(); showNear.land.glass = o => wet.window(o); sky.glow.push(n => { showNear.windows.emissiveIntensity = n * 0.95; });
+resize(); showNear = buildWorld(scene, S, words); props = new Props(scene, S, { picture: labelTexture, spark, posts: showNear.posts, glow: sky.glow, clang: away => Snd.shot('clang', 0.4, away), beep: away => Snd.shot('beep', 0.35, away) }); buildDepots(); buildDoor(); showNear.land.glass = o => wet.window(o); sky.glow.push(n => { showNear.windows.emissiveIntensity = n * 0.95; showNear.white.emissiveIntensity = n * 0.5; });
 {
   const code = location.hash.slice(1).toUpperCase().replace(Net.LETTERS, ''); let again = 0; // again: this page reloaded itself for a new version in the middle of a game
   try { again = Number(sessionStorage.getItem('resume')); sessionStorage.removeItem('resume'); } catch { /* storage is off */ }

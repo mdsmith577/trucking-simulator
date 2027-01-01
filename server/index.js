@@ -17,7 +17,7 @@ import { APP, VERSION } from '../public/version.js';
 import * as Voice from '../public/voice.js';
 import { newSeed, slower, weatherAt } from '../public/weather.js';
 
-const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 15, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_DRIVERS = 4, SITES = DEPOTS.map(s => s.id), MAP = 16, LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const HEADERS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: HEADERS });
 const text = (v, max, fallback) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '') || fallback;
@@ -144,7 +144,7 @@ export class Company extends DurableObject {
     if (this.wheel || !this.drivers(d => wants(d, 'traffic')).length) return; this.cars ||= new Traffic(); let last = Date.now();
     this.wheel = setInterval(() => {
       const on = this.drivers(d => wants(d, 'traffic') && d.pos), now = Date.now(), ids = on.map(q => q[1].id); if (!on.length) { clearInterval(this.wheel); this.wheel = null; this.cars = null; return; }
-      const trucks = this.c.drivers.filter(d => d.pos && wants(d, 'traffic')).map(d => ({ id: d.id, x: d.pos[0], z: d.pos[1], h: d.pos[2], th: d.pos[3], v: ids.includes(d.id) ? d.pos[4] : 0, gear: d.pos[6], solo: !!d.solo, busy: ids.includes(d.id) }));
+      const trucks = this.c.drivers.filter(d => d.pos && wants(d, 'traffic')).map(d => ({ id: d.id, x: d.pos[0], z: d.pos[1], h: d.pos[2], th: d.pos[3], v: ids.includes(d.id) ? d.pos[4] : 0, gear: d.pos[6], up: d.pos[7] & 512 ? 1 : 0, solo: !!d.solo, busy: ids.includes(d.id) }));
       this.cars.ease = on.some(q => wants(q[1], 'weather')) ? slower(weatherAt(this.c.wx, this.minutes())) : 1; this.cars.step(Math.min(0.4, (now - last) / 1000), this.minutes(), trucks, this.trailers().filter(r => !inYard(r.x, r.z)).map(asParked)); last = now;
       for (const [w, d] of on) this.send(w, { t: 'cars', s: now, l: this.cars.list(d.pos[0], d.pos[1]) });
     }, STEP * 1000);
@@ -155,8 +155,8 @@ export class Company extends DurableObject {
 
   /* ---------- parked trailers: { id, x, z, h, job, legs, paint, grain }. grain: a grain trailer. legs: meters each driver has hauled the load so far ---------- */
   trailers() { return this.c.trailers ||= []; }
-  trucks(but) { const on = this.online(); return this.c.drivers.filter(d => d !== but && d.pos && on.includes(d.id)).map(d => ({ x: d.pos[0], z: d.pos[1], h: d.pos[2], th: d.pos[3], solo: !!d.solo })); }
-  park(d, at, job, legs, grain) { this.c.parked = (this.c.parked || 0) + 1; const r = { id: 't' + this.c.parked, x: at.x, z: at.z, h: at.h, job, legs: legs || {}, paint: d.paint, ...(grain ? { grain: true } : {}) }; this.trailers().push(r); return r; }
+  trucks(but) { const on = this.online(); return this.c.drivers.filter(d => d !== but && d.pos && on.includes(d.id)).map(d => ({ x: d.pos[0], z: d.pos[1], h: d.pos[2], th: d.pos[3], up: d.pos[7] & 512 ? 1 : 0, solo: !!d.solo })); }
+  park(d, at, job, legs, grain) { this.c.parked = (this.c.parked || 0) + 1; const r = { id: 't' + this.c.parked, x: at.x, z: at.z, h: at.h, job, legs: legs || {}, paint: d.paint, ...(at.up === 1 || at.up === 0 ? { up: at.up } : {}), ...(grain ? { grain: true } : {}) }; this.trailers().push(r); return r; }
   clean() { const now = this.trailers(), kept = tidy(now, this.trucks()); if (kept.length === now.length) return false; this.c.trailers = kept; return true; }
   legsOf(d) { const l = { ...d.legs }; l[d.id] = (l[d.id] || 0) + Math.max(0, (d.odo || 0) - (d.since ?? d.odo ?? 0)); return l; }
   haul(d, job, legs) { d.job = job; if (job) d.grain = job.kind === 'corn'; d.used = job?.used || 0; d.rough = job?.rough || 0; d.legs = legs || {}; d.since = d.odo || 0; d.aim = null; }

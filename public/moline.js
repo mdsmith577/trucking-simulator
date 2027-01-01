@@ -26,7 +26,7 @@ export const streetOf = k => street(k), corner = (k, i) => X[k][i]; // i: 0 Rive
 
 // Level ground. turn: lies on the slant. at: this high
 const pad = (u0, u1, v0, v1, fade) => { const [x, z] = at5((u0 + u1) / 2, (v0 + v1) / 2); return { x, z, w: (u1 - u0) / 2, d: (v1 - v0) / 2, fade, turn: TILT, at: CITY_Y, city: true }; };
-export const CITY_PADS = [pad(-350, 440, -215, 172, 75), { x: -25165, z: -4740, w: 135, d: 112, fade: 75, at: CITY_Y, city: true }, pad(330, 690, -215, -20, 80)]; // downtown, the tractor works in the west, and the river freight in the east
+export const CITY_PADS = [pad(-350, 440, -215, 172, 75), { x: -25165, z: -4740, w: 135, d: 112, fade: 75, at: CITY_Y, city: true }, pad(330, 690, -215, -20, 80), { x: -24600, z: -5685, w: 155, d: 92, fade: 55, at: CITY_Y, city: true }]; // downtown, the tractor works in the west, the river freight in the east, and the landing in Bettendorf
 
 // The Mississippi and its side channel, Sylvan Slough. SHORE: all around the water. ISLE: Arsenal Island in it. Each shore stands a little further out than in life where a yard needs the room
 export const SHORE = [[-26900, -4775], [-25800, -4820], [-25400, -4846], [-25060, -4846], [-24985, -4838], [-24930, -4850], [-24885, -4900], [-24840, -4962], [-24780, -5010], [-24700, -5048], [-24620, -5075], [-24500, -5092], [-24400, -5112], [-24330, -5150], [-24170, -5195], [-24000, -5222], [-23700, -5250], [-22800, -5290],
@@ -37,6 +37,10 @@ const gap = (P, x, z) => { let d = Infinity, hit = false; for (let i = 0, j = P.
 let lastX = NaN, lastZ = NaN, last = 0;
 export function afloat(x, z) { if (z > -4700 || z < -5850 || x > -22700) return -Infinity; if (x === lastX && z === lastZ) return last; lastX = x; lastZ = z; return last = Math.min(gap(SHORE, x, z), -gap(ISLE, x, z)); }
 
+// The landing in Bettendorf (version 54). I-74 ends at a barrier just before US 67, and a short road leads to an overlook by the river. Nothing else there can be driven to yet: ashore is where trucks may go, next to the highway itself
+export const JOIN = [-24680, -5744], OVERLOOK_DR = [JOIN, [-24640, -5742], [-24480, -5733]], OVERLOOK = { x: -24562, z: -5737.6, w: 58, d: 98 };
+export const ashore = (x, z) => x > -24672 && x < -24474 && z > -5752 && z < -5641;
+
 // Homes stand only up along the bluff and east of downtown. The rest is shops, offices and parks
 export const homely = (x, z) => { const q = uv(x, z); return q.v > 108 || (q.u > 330 && q.v > -45); };
 
@@ -46,7 +50,7 @@ const q = (kind, [x, z], h, w, d, cx, cz, more = {}) => ({ kind, x, z, h, w, d, 
 export const CITY_MARKS = [
   q('arena', [-24968, -4774], 0.2, 58, 38, 36, 27, { name: 'CATFISH ARENA' }), q('park', at5(-120, -164), NO, 0, 0, 27, 21, { name: 'RIVERFRONT PARK' }), q('office', at5(2, -186), NO, 30, 16, 20, 14, { name: 'RIVERSIDE HOTEL', tall: 7, c: 0xc9a27e }), q('office', at5(88, -190), NO, 26, 16, 18, 14, { name: 'MILL LOFTS', tall: 5, c: 0xa8654a }),
   q('hall', block(15, 16, 3), N, 14, 20, 15, 13, { name: 'CITY HALL' }), q('church', block(16, 17, 3), N, 10, 20, 12, 14), q('firehouse', block(17, 18, 3), N, 22, 14, 15, 14, { name: 'FIRE DEPT' }), q('square', block(18, 19, 3), NO, 0, 0, 20, 15, { name: 'STEPHENS SQUARE' }), q('office', block(14, 15, 3), N, 22, 16, 15, 13, { name: 'PLOW CITY BANK', tall: 6, c: 0xd6c3a1 }),
-  q('office', at5(-262, 84), N, 26, 15, 17, 13, { name: 'RIVER BEND CLINIC', tall: 3, c: 0xcfd9dc }), q('square', at5(-210, 84), NO, 0, 0, 20, 15, { name: 'PLOWMAN SQUARE' }), q('motel', at5(262, 6), N, 46, 11, 26, 14, { name: 'RIVER INN' }), q('tower', at5(412, -62), TILT, 5, 5, 12, 12, { name: 'MOLINE' }),
+  q('office', at5(-262, 84), N, 26, 15, 17, 13, { name: 'RIVER BEND CLINIC', tall: 3, c: 0xcfd9dc }), q('square', at5(-210, 84), NO, 0, 0, 20, 15, { name: 'PLOWMAN SQUARE' }), q('motel', at5(296, 6), N, 46, 11, 26, 14, { name: 'RIVER INN' }), q('tower', at5(412, -62), TILT, 5, 5, 12, 12, { name: 'MOLINE' }),
   q('church', at5(292, 74), N, 10, 20, 12, 15), q('office', at5(-92, -23.5), NO, 24, 15, 16, 12, { name: 'FIFTH AVENUE BUILDING', tall: 8, c: 0xb9a58a }),
 ];
 // Shops: in the middle of every block of 5th Ave on both sides, and a few on River Dr. n: how many side by side

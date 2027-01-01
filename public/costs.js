@@ -44,6 +44,7 @@ export const MENU = { // what each truck stop serves
   leaf: { snack: 'Maple Kettle Corn', meal: 'Maple Glazed Ham Supper' },
   frank: { snack: 'Full Tank Franks', meal: 'Frank\'s Pork Chop Plate' },
   resteast: { snack: 'Machine Row B Peanuts' }, restwest: { snack: 'Machine Row D Pretzels' }, // vending machines only
+  overlook: { snack: 'Two Arches Soft Pretzel' }, // the snack bar by the river in Bettendorf
 };
 const left = (d, k) => Math.min(lasts(d), Math.max(0, (d[k] || 0) - (d.odo || 0)));
 export const fed = d => left(d, 'fed') / MILE, rested = d => left(d, 'rested') / MILE; // miles left

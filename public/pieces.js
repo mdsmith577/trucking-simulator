@@ -77,8 +77,8 @@ export class Pieces {
       const { real } = l, c = real.cells.get(q.k); real.cells.clear(); real.only = ''; if (!c) continue;
       for (let i = 0; i < c.p.length; i += 3) { c.p[i] -= q.x; c.p[i + 2] -= q.z; } // counted from the middle of the square, so nothing shakes far from the middle of the map
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(c.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c.c, 3));
-      const o = new T.Mesh(g, real.material); o.position.set(q.x, 0, q.z); o.castShadow = l.solid && !real.glow; o.receiveShadow = true; o.renderOrder = l.solid ? l.order : l.order + l.ranks.get(q.k) * 1e-5; // flat ground is painted in the order it was noted down
-      this.scene.add(o); made.push(o); if (real.glow) this.glass?.(o);
+      const o = new T.Mesh(g, real.material); o.position.set(q.x, 0, q.z); o.castShadow = l.solid && (!real.glow || !!real.calm); o.receiveShadow = true; o.renderOrder = l.solid ? l.order : l.order + l.ranks.get(q.k) * 1e-5; // flat ground is painted in the order it was noted down
+      this.scene.add(o); made.push(o); if (real.glow && !real.calm) this.glass?.(o);
     }
     q.made = made; q.d = Math.hypot(q.x - this.x, q.z - this.z); this.show(q);
   }

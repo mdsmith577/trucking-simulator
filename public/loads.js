@@ -119,6 +119,6 @@ export function tidy(list, trucks) {
 // Moves a trailer to the closest depot with room.
 export function towTrailer(r, list, trucks) {
   const rest = list.filter(q => q !== r);
-  for (const s of [...S.SITES].sort((a, b) => Math.hypot(a.ix - r.x, a.iz - r.z) - Math.hypot(b.ix - r.x, b.iz - r.z))) { const p = S.parkSpot(s, rest, trucks); if (p) { Object.assign(r, p); return s; } }
+  for (const s of [...S.SITES].sort((a, b) => Math.hypot(a.ix - r.x, a.iz - r.z) - Math.hypot(b.ix - r.x, b.iz - r.z))) { const p = S.parkSpot(s, rest, trucks); if (p) { Object.assign(r, p, { up: 0 }); return s; } }
   return null;
 }

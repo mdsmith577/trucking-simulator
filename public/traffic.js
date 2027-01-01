@@ -1,6 +1,6 @@
 // Cars and stoplights: where they are and what they do. No graphics. Runs on the company server in a shared game,
 // and on the phone in a solo game or with no signal. The phone draws what it is told either way (see cars.js).
-import { EDGES, NODES, TOWN, bridge, median, nearestRoad } from './roads.js';
+import { EDGES, NODES, TOWN, bridge, medianAt, nearestRoad } from './roads.js';
 import { DAY, hourOf } from './clock.js';
 import { townAt } from './towns.js';
 
@@ -51,7 +51,7 @@ const limit = (e, x, z) => { const town = inTown(x, z) || townAt(x, z); return {
 // The place s meters along a road for a car going dir, off meters right of the middle.
 function spot(e, dir, s, off) {
   const n = e.pts.length - 1, q = clamp(dir > 0 ? s : e.len - s, 0, e.len); let i = clamp(Math.ceil(q / e.len * n), 1, n); while (i > 1 && e.pts[i - 1].s > q) i--; while (i < n && e.pts[i].s < q) i++;
-  const a = e.pts[i - 1], b = e.pts[i], k = (q - a.s) / (b.s - a.s || 1), a0 = e.pts[Math.max(0, i - 2)], b1 = e.pts[Math.min(n, i + 1)], dx = (b.x - a0.x) * (1 - k) + (b1.x - a.x) * k, dz = (b.z - a0.z) * (1 - k) + (b1.z - a.z) * k, h = Math.atan2(dx * dir, dz * dir); if (e.kind === 'interstate') off += median(a.x + (b.x - a.x) * k); // past the grass in the middle
+  const a = e.pts[i - 1], b = e.pts[i], k = (q - a.s) / (b.s - a.s || 1), a0 = e.pts[Math.max(0, i - 2)], b1 = e.pts[Math.min(n, i + 1)], dx = (b.x - a0.x) * (1 - k) + (b1.x - a.x) * k, dz = (b.z - a0.z) * (1 - k) + (b1.z - a.z) * k, h = Math.atan2(dx * dir, dz * dir); if (e.kind === 'interstate') off += medianAt(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k); // past the grass in the middle
   return { x: a.x + (b.x - a.x) * k - Math.cos(h) * off, z: a.z + (b.z - a.z) * k + Math.sin(h) * off, h };
 }
 const cutOf = e => Math.min(e.kind === 'ramp' ? 20 : 12, e.len * 0.3); // where a car leaves its road to cross or turn
@@ -115,10 +115,10 @@ export class Traffic {
     // bends, in the road or at a corner
     let last = at.h; for (const d of [5, 12, 20, 30]) { const p = this.ahead(c, d), k = Math.abs(wrap(p.h - last)) / (d === 5 ? 5 : d === 12 ? 7 : d === 20 ? 8 : 10); last = p.h; if (k > 0.004) top = Math.min(top, Math.sqrt(2.8 / k + 2 * 2 * Math.max(0, d - 8))); } if (v > top) acc = Math.min(acc, (top - v) * 1.5);
     // whatever is in the way: trucks, trailers and other cars
-    const cars = this.cars.filter(o => o !== c && !o.hit && Math.abs(o.at.x - at.x) < look + 6 && Math.abs(o.at.z - at.z) < look + 6), big = this.solid.filter(b => Math.abs(b.t.x - at.x) < look + 22 && Math.abs(b.t.z - at.z) < look + 22), y = bridge(at.x, at.z, at.h); let inside = false;
+    const cars = this.cars.filter(o => o !== c && !o.hit && Math.abs(o.at.x - at.x) < look + 6 && Math.abs(o.at.z - at.z) < look + 6), y = bridge(at.x, at.z, at.h), big = this.solid.filter(b => Math.abs(b.t.x - at.x) < look + 22 && Math.abs(b.t.z - at.z) < look + 22 && Math.abs(bridge(b.t.x, b.t.z, b.t.h, b.t.up) - y) < 5); /* nobody makes way for a truck on another level */ let inside = false;
     if (cars.length || big.length) for (let d = 0, stop = false; d <= look && !stop; d += 2.5) {
       const p = this.ahead(c, d);
-      for (const b of big) if (Math.abs(bridge(b.t.x, b.t.z, b.t.h) - y) < 3) for (const l of b.lines) { const g = lineGap(p, l); if (g > 2.6) continue; if (d < 2 && g < 1.6) inside = true; slow(d - LONG - 0.6, Math.max(0, b.v * Math.cos(b.t.h - p.h)), b.t.gear < 0 ? 9 : 4, b); stop = true; }
+      for (const b of big) if (Math.abs(bridge(b.t.x, b.t.z, b.t.h, b.t.up) - y) < 3) for (const l of b.lines) { const g = lineGap(p, l); if (g > 2.6) continue; if (d < 2 && g < 1.6) inside = true; slow(d - LONG - 0.6, Math.max(0, b.v * Math.cos(b.t.h - p.h)), b.t.gear < 0 ? 9 : 4, b); stop = true; }
       if (d > 2) for (const o of cars) if (Math.hypot(o.at.x - p.x, o.at.z - p.z) < 1.9 && Math.abs(bridge(o.at.x, o.at.z, o.at.h) - y) < 3) { if (o.near === c.id && o.id > c.id) continue; const lead = o.v * Math.cos(o.at.h - p.h); slow(d - LONG * 2, Math.max(0, lead), 2.2, null); if (d < 9) c.near = o.id; stop = true; }
       if (d > 8) c.near = 0;
     }

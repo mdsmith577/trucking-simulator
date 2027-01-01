@@ -9,6 +9,7 @@ import { Pieces } from './pieces.js';
 export { Layer, Spot } from './shapes.js';
 import { PAVED } from './wet.js';
 import { riverside } from './river.js';
+import { Arches, overlook } from './arches.js';
 import { CROSSINGS, WATERS } from './towns.js';
 import { CURB, street } from './street.js';
 import { SIGNS } from './signs.js';
@@ -18,7 +19,7 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
   const posts = []; // the street name signs, which can be knocked over. See props.js
   const C = S.scenery(), land = new Pieces(scene, label), text = (rows, f, x, y, ...more) => land.text(rows, f, x, y + hill(f.x, f.z), ...more), strip = (L, pts, o1, o2, y, color, lift) => land.strip(L, pts, o1, o2, y, color, lift === true ? deck : lift || null);
   // order: what is painted over what. The last two numbers: how white it gets in snow and how wet in rain.
-  const fields = land.layer(-9, false, [0.96, 0.15]), lawns = land.layer(-8.5, false, [0.96, 0.15]), water = land.layer(-8, false, [0.2, 0.3]), pads = land.layer(-7, false, [0.82, 0.7], PAVED), road = land.layer(-6, false, [0.2, 1], PAVED), lines = land.layer(-5, false, [0, 0.4]), solid = land.layer(0, true, [0.92, 0.3]), windows = land.layer(0, true, [0.92, 0.3], null, 0xffc56a); // PAVED: lights are reflected on these when it rains at night
+  const fields = land.layer(-9, false, [0.96, 0.15]), lawns = land.layer(-8.5, false, [0.96, 0.15]), water = land.layer(-8, false, [0.2, 0.3]), pads = land.layer(-7, false, [0.82, 0.7], PAVED), road = land.layer(-6, false, [0.2, 1], PAVED), lines = land.layer(-5, false, [0, 0.4]), solid = land.layer(0, true, [0.92, 0.3]), windows = land.layer(0, true, [0.92, 0.3], null, 0xffc56a), white = land.layer(0, true, [0.3, 0.2], null, 0xa9bbd6); white.real.calm = true; // white: the arches of the I-74 bridge, which are lit up at night. calm: no windows // PAVED: lights are reflected on these when it rains at night
   // West of EDGE the ground has hills, so what lies flat on it needs depth to be hidden behind them. These lie a hair closer to you than the land, and are still painted one over the other
   const over = n => ({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 * n }), pads2 = land.layer(0.1, false, [0.9, 0.5], over(1)), road2 = land.layer(0.2, false, [0.2, 1], over(2)), lines2 = land.layer(0.3, false, [0, 0.4], over(3));
   solid.real.lit = windows.real;
@@ -211,7 +212,8 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
   restArea.plant = plant; new Prairie(land, solid, farm, plant).note(); hamlets({ at, solid, pads: pads2, lines: lines2, text, plant }); riverside({ land, at, solid, wet: road2, text, plant });
   for (const [x, z, h] of CROSSINGS) for (const k of [0, 1]) crossbuck({ x: x + (k ? 1 : -1) * (Math.cos(h) * 9.5 + Math.sin(h) * 11), z: z + (k ? 1 : -1) * (Math.cos(h) * 11 - Math.sin(h) * 9.5), h: h + (k ? 0 : Math.PI) }); // where a road crosses the tracks
   for (const [x, z, h = 0, long = 22] of WATERS) for (const k of [-1, 1]) { const f = at(solid, { x: x + k * 7.6 * Math.cos(h), z: z - k * 7.6 * Math.sin(h), h }); f.box(0, 0, 0, 0.4, 0.95, long, 0xcfcfc8); f.box(0, -0.2, 0, 0.7, 0.4, long + 0.6, 0xb9b8b0); if (h) { f.box(k * 0.75, -3, 0, 0.5, 3.05, long + 3, 0xb9b8b0); f.box(k * 1.02, -3, 0, 0.1, 2.5, long * 0.5, 0x2f3a38); } } // the low walls where a road crosses the canal
-  for (const s of S.RESTS) restArea(s, { solid, road: road2, lines: lines2, pads: pads2, at, S, face, text });
+  new Arches(land, solid, white).note();
+  for (const s of S.RESTS) (s.view ? overlook : restArea)(s, { solid, road: road2, lines: lines2, pads: pads2, at, S, face, text, plant });
 
   /* signs */
   function sign(rows, p, h, w, hh, up, color = '#0a6248') { const f = at(solid, { ...p, h }); for (const x of [-w * 0.36, w * 0.36]) f.box(x, 0, -0.15, 0.2, up + hh, 0.2, 0x55595c); f.box(0, up - 0.08, -0.1, w + 0.2, hh + 0.16, 0.1, 0xf4f4ee); text(rows, { ...p, h }, 0, up + hh / 2, 0, w, hh, color, '#ffffff'); }
@@ -228,5 +230,5 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
     for (const q of Q.zebras) { const f = at(lines, { x: q.x, z: q.z, h: q.along }), n = Math.floor((q.half - 0.4) / 0.6); for (let i = -n; i <= n; i += 1) if ((i + n) % 2 === 0) f.flat(i * 0.6, 0, 0.6, 2.4, white, 0.14); } }
 
   const near = (x, z, far) => land.near(x, z, far); // far: how far you can see, less in bad weather
-  return Object.assign(near, { land, windows: windows.real.material, posts });
+  return Object.assign(near, { land, windows: windows.real.material, white: white.real.material, posts });
 }

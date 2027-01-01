@@ -1,11 +1,11 @@
 // The road network: every road is drawn as a line, and crossings are found automatically.
 // Princeton follows the real street layout at half scale (from OpenStreetMap data).
 import { RIDGE_ROADS } from './ridge.js';
-import { TURN, beside, hill, lay, lie, median, offset, over80, spot80 } from './land.js';
-import { EAST_FOOT, TILT, TRACK_M, WEST_FOOT } from './moline.js';
-import { ATKINSON, EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO, OVER19, OVER6, REST, ROAD, ROCK } from './west.js';
+import { TURN, beside, hill, lay, lie, median, medianAt, offset, over80, spot80, stacked } from './land.js';
+import { EAST_FOOT, OVERLOOK_DR, TILT, TRACK_M, WEST_FOOT } from './moline.js';
+import { ATKINSON, EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO, OVER19, OVER6, OVER74, REST, ROAD, ROCK } from './west.js';
 import { BIG_BUREAU, CANAL, HEAD, IL82, LATHROP, ROCK_RIVER, STREETS, TAIL, TRACK, US6, US6E, US6W, WEST_BUREAU } from './towns.js';
-export { hill, median };
+export { hill, median, medianAt };
 export const TOWN = { x: -2600, z: 35 };            // Main St and Peru St, Princeton
 const P = (x, z) => [TOWN.x + x, TOWN.z + z];       // east, south, in game meters
 const KIND = { loop: 6.5, highway: 6.5, main: 7, street: 5.5, interstate: 11, ramp: 5.5, lane: 5, local: 5 };
@@ -61,17 +61,18 @@ const down2 = (side, [x, z]) => { const l = side * (LANE + median(EXIT2.x)), s =
 // The rest areas: off I-80, past the parking, and back on. side: 1 south, for trucks going east, -1 north, for trucks going west
 export const AWAY = 52, rest = side => [[-330, 0], [-240, 1], [-165, 1], [-100, 2], [100, 2], [165, 1], [240, 1], [330, 0]].map(([a, o]) => on80(REST + a * side, side * [0, LANE + median(REST), AWAY][o]));
 // Height of a bridge above the ground, under a truck at x,z facing h. Zero anywhere else, including on I-80 below it.
-export function bridge(x, z, h = null) {
+// up: the level a truck remembers where I-74 runs over Moline, see tier in sim.js
+export function bridge(x, z, h = null, up = null) {
   for (const O of BRIDGES) {
     const dx = x - O.x, dz = z - O.z, s = Math.abs(dx * O.ux + dz * O.uz);
     if (s > O.end || Math.abs(dx * O.uz - dz * O.ux) > 9.5) continue;
     if (h !== null && Math.abs(Math.sin(h) * O.ux + Math.cos(h) * O.uz) < 0.7) return 0;
     const k = Math.min(1, (O.end - s) / (O.end - O.flat)); return O.top * k * k * (3 - 2 * k);
   }
-  return over80(x, z, h); // I-80 on its own bridge, see land.js
+  return over80(x, z, h, up); // I-80 on its own bridge, see land.js
 }
 // How high a truck stands there: the hill, and the bridge when it is on one.
-export const deck = (x, z, h = null) => { const b = bridge(x, z, h); return hill(x, z, !b) + b; }; // on a bridge the ditch and the dip below it do not count
+export const deck = (x, z, h = null, up = null) => { const b = bridge(x, z, h, up); return hill(x, z, !b) + b; }; // on a bridge the ditch and the dip below it do not count
 
 const street = (name, pts, kind = 'street', more = {}) => ({ name, pts, kind, r: 60, ...more });
 const roads = [
@@ -114,7 +115,7 @@ roads.push(street('IL 40', [[X45, EXIT45.z - 335], [X45, US6[0][1]]], 'highway',
   ...[1, -1].map(side => street('Rest area', rest(side), 'ramp', { r: 60, one: 1, exit: 'Rest Area', rest: true, label: 'Rest Area' })),
   // Exit 33, US 6 and the two small towns, see towns.js
   street('IL 78', [[X33, OVER33.z - 335], [X33, -737]], 'highway', { over: 'I-80' }), ...[[330, 177], [-330, -177], [-330, 177], [330, -177]].map(([e, m]) => street('I-80 ramp', diamond(OVER33, e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 33', label: e > 0 ? 'I-80 East' : 'I-80 West' })),
-  street('US 6', US6, 'highway', { r: 34, over: 'I-80' }), street('Lathrop St', LATHROP, 'highway'), ...STREETS.map(([name, kind, pts, town, label]) => street(name, pts, kind, { town, ...(label ? { label } : {}) })),
+  street('US 6', US6, 'highway', { r: 34, over: 'I-80' }), street('Lathrop St', LATHROP, 'highway'), ...STREETS.map(([name, kind, pts, town, label]) => street(name, pts, kind, { town, ...(town === 'Moline' ? { over: 'I-80' } : {}), ...(label ? { label } : {}) })),
   // Exit 27 and State St in Atkinson
   street('S State St', [[ATKINSON.x, ATKINSON.z], [ATKINSON.x, OVER27.z + 335]], 'highway', { over: 'I-80' }), ...[[330, 177], [-330, -177], [-330, 177], [330, -177]].map(([e, m]) => street('I-80 ramp', diamond(OVER27, e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 27', label: e > 0 ? 'I-80 East' : 'I-80 West' })),
   // Exit 19 and IL 82 in Geneseo. Here I-80 is the road on top. The ramps are as big as in life and stay on the level ground
@@ -125,6 +126,8 @@ roads.push(street('IL 40', [[X45, EXIT45.z - 335], [X45, US6[0][1]]], 'highway',
   street('Airport Rd', [[EXIT5.x, OVER5.z - 300], [EXIT5.x, US6W[0][1]]], 'highway', { over: 'I-80' }), ...[[330, 177], [-330, -177], [-330, 177], [330, -177]].map(([e, m]) => street('I-80 ramp', diamond(OVER5, e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 5', label: e > 0 ? 'I-74 East' : 'I-74 West' })), street('69th Ave', US6W, 'highway', { label: 'US 6' }),
   // Exit 2, downtown Moline
   ...[[-1, EAST_FOOT], [1, WEST_FOOT]].map(([side, foot]) => street('I-80 ramp', down2(side, foot), 'ramp', { r: 60, one: -side, exit: 'Exit 2', label: 'I-74 East' })),
+  // Across the river in Bettendorf: from the end of I-74 to the overlook
+  street('Overlook Dr', OVERLOOK_DR, 'main', { r: 30, rest: true }),
   // US 6 on from IL 40 through Wyanet to the end of Peru St in Princeton
   street('US 6', US6E, 'highway', { r: 230, east: true }));
 // They lie on beds of their own through the hills, see land.js. half: to the edge of what is on it, flat: level this far
@@ -138,7 +141,10 @@ const row = (O, a, u, w) => [-17.5, -8.5, 8.5, 17.5].map(o => {
 });
 export const PIERS = [...(() => { const i = US6.findIndex(q => q[0] < OVER6.x), u = unit(US6[i], US6[i - 1]); return row(OVER6, US6[i - 1], u, 12.5); })(), // one row, 12.5 m north of US 6, between it and the tracks
   ...[13, -13].flatMap(w => row(OVER19, [GENESEO.x, GENESEO.z + 200], [0, 1], w)), // one on each side of IL 82
-  ...[-22.75, 0, 22.75].flatMap(w => { const p = beside(ROCK.x, -150), q = beside(ROCK.x, 150), u = unit([p.x, p.z], [q.x, q.z]); return row(ROCK, [p.x, p.z], u.map(v => -v), w); })]; // three rows in the Rock River
+  ...[-22.75, 0, 22.75].flatMap(w => { const p = beside(ROCK.x, -150), q = beside(ROCK.x, 150), u = unit([p.x, p.z], [q.x, q.z]); return row(ROCK, [p.x, p.z], u.map(v => -v), w); }), // three rows in the Rock River
+  // Under I-74 in Moline and in the river: a row about every 28 m, moved or left out where a street, the tracks or the channel under the arches is (version 54). The feet of the arches are drawn in arches.js
+  ...(() => { const ways = [...roads.filter(r => r.town === 'Moline' || r.exit === 'Exit 2').map(r => [round(r.pts, r.r), KIND[r.kind] + 4.5]), [round(TRACK_M, 60), 9]], clear = (f, far = 0) => [-17.5, -8.5, 8.5, 17.5].every(o => { const p = beside(f, o); return ways.every(([l, w]) => l.every((q, i) => { if (!i) return true; const a = l[i - 1], dx = q[0] - a[0], dz = q[1] - a[1], t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p.x - a[0] - dx * t, p.z - a[1] - dz * t) > w + far; })); }), out = [];
+    for (let s = -62; s < 905; s += 28) { if (s > 652 && s < 792) continue; const d = [0, 4, -4, 8, -8, 12, -12].find(d => clear(EXIT2.x - s - d)); if (d === undefined) continue; const f = EXIT2.x - s - d, { h } = beside(f, 0); for (const o of [-17.5, -8.5, 8.5, 17.5]) { const p = beside(f, o); out.push({ x: p.x, z: p.z, o, h: h + Math.PI / 2, O: OVER74, f }); } } return out; })()];
 
 /* ---------- find crossings and split the roads into a network ---------- */
 export const NODES = [], EDGES = [];
@@ -177,22 +183,23 @@ export const NODES = [], EDGES = [];
 
 /* ---------- nearest road, using a grid so it stays quick ---------- */
 // How far off the pavement a point is, d meters from the middle of a road. I-80 west of town has grass in the middle
-const beyond = (e, d, x) => { if (e.kind !== 'interstate') return d - e.half; const m = median(x); return Math.max(d - m * 1.5 - e.half, m - d); }; // and a paved shoulder, 3 m wide
+const beyond = (e, d, x, z) => { if (e.kind !== 'interstate') return d - e.half; const m = medianAt(x, z); return Math.max(d - m * 1.5 - e.half, m - d); }; // and a paved shoulder, 3 m wide
 
 // A ramp meets I-80 at a crossing in its middle, because that is how the network is joined. Beside that point it stays in the right lane, so nobody drives over the grass
 for (const e of EDGES) if (e.kind === 'ramp') { const side = Math.sign(from80(e.pts[e.pts.length >> 2].x, e.pts[e.pts.length >> 2].z)), end = Math.sign(from80(e.pts.at(-1 - (e.pts.length >> 2)).x, e.pts.at(-1 - (e.pts.length >> 2)).z)); e.pts.forEach((p, i) => { if (!i || i === e.pts.length - 1) return; const m = median(p.x) + 5.5; if (Math.abs(from80(p.x, p.z)) < m) [p.x, p.z] = on80(spot80(p.x, p.z), (i < e.pts.length / 2 ? side : end) * m); }); e.pts.forEach((p, i) => { p.s = i ? e.pts[i - 1].s + Math.hypot(p.x - e.pts[i - 1].x, p.z - e.pts[i - 1].z) : 0; }); e.len = e.pts.at(-1).s; }
 // near: added to the distance when looking for the road a point is on. An exit lane runs right beside I-80, and this puts the border between them on the painted line, 11 m from the middle. The grass in the middle of I-80 is not part of the distance
 const beside80 = c => Math.max(4, (c < 8.8 ? 11.6 : 10.6) - Math.abs(c - 11)); // c: how far the middle of the ramp is from the middle of its half of I-80
-for (const e of EDGES) for (const p of e.pts) p.near = e.kind === 'ramp' ? beside80(Math.abs(from80(p.x, p.z)) - median(p.x)) : e.kind === 'interstate' ? -median(p.x) : 0;
+for (const e of EDGES) for (const p of e.pts) p.near = e.kind === 'ramp' ? beside80(Math.abs(from80(p.x, p.z)) - median(p.x)) : e.kind === 'interstate' ? -medianAt(p.x, p.z) : 0;
+
 const CELL = 50, grid = new Map(), key = (i, j) => i * 100003 + j;
 for (const e of EDGES) e.pts.forEach((p, k) => { const c = key(Math.floor(p.x / CELL), Math.floor(p.z / CELL)); (grid.get(c) || grid.set(c, []).get(c)).push([e, k]); });
-export function nearestRoad(x, z, h = null, line = 0) { // line: how much to favor the road the truck is lined up with
-  const i = Math.floor(x / CELL), j = Math.floor(z / CELL); let best = null, score = 1e9;
-  const look = r => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (r > 1 && Math.max(Math.abs(a), Math.abs(b)) < r) continue; for (const [e, k] of grid.get(key(i + a, j + b)) || []) { const p = e.pts[k]; let d = Math.hypot(p.x - x, p.z - z); if (p.near) d = Math.abs(d + p.near); if (d > score) continue; if (h !== null) { const q = e.pts[k ? k - 1 : 1], l = Math.hypot(p.x - q.x, p.z - q.z) || 1, along = Math.abs((p.x - q.x) * Math.sin(h) + (p.z - q.z) * Math.cos(h)) / l; if (line) d += line * (1 - along); else if (along < 0.6) d += 9; } if (d < score) { score = d; best = [e, k]; } } } };
+export function nearestRoad(x, z, h = null, line = 0, up = null) { // up: the level of the truck, so one on a street below I-74 is never told that it is on the bridge // line: how much to favor the road the truck is lined up with
+  const i = Math.floor(x / CELL), j = Math.floor(z / CELL); let best = null, score = 1e9; const level = typeof up === 'number' && x < -24000 && stacked(x, z) ? up === 1 : null;
+  const look = r => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (r > 1 && Math.max(Math.abs(a), Math.abs(b)) < r) continue; for (const [e, k] of grid.get(key(i + a, j + b)) || []) { const p = e.pts[k]; if (level !== null && level !== (e.kind === 'interstate')) continue; let d = Math.hypot(p.x - x, p.z - z); if (p.near) d = Math.abs(d + p.near); if (d > score) continue; if (h !== null) { const q = e.pts[k ? k - 1 : 1], l = Math.hypot(p.x - q.x, p.z - q.z) || 1, along = Math.abs((p.x - q.x) * Math.sin(h) + (p.z - q.z) * Math.cos(h)) / l; if (line) d += line * (1 - along); else if (along < 0.6) d += 9; } if (d < score) { score = d; best = [e, k]; } } } };
   look(1); for (let r = 2; !best && r < 60; r++) look(r);
   if (!best) return { e: EDGES[0], off: 0, d: 1e4, over: 1e4, x: EDGES[0].pts[0].x, z: EDGES[0].pts[0].z };
   const [e, k] = best; let out = null;
-  for (const m of [k, k + 1]) { const a = e.pts[m - 1], b = e.pts[m]; if (!a || !b) continue; const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz); if (!out || d < out.d) { const l = Math.hypot(dx, dz) || 1; out = { e, k: m, off: a.s + (b.s - a.s) * t, d, over: beyond(e, d, px), x: px, z: pz, dx: dx / l, dz: dz / l }; } }
+  for (const m of [k, k + 1]) { const a = e.pts[m - 1], b = e.pts[m]; if (!a || !b) continue; const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz); if (!out || d < out.d) { const l = Math.hypot(dx, dz) || 1; out = { e, k: m, off: a.s + (b.s - a.s) * t, d, over: beyond(e, d, px, pz), x: px, z: pz, dx: dx / l, dz: dz / l }; } }
   return out;
 }
 
@@ -219,7 +226,7 @@ export function plan(place) { // from the end of every way to a place that has .
 }
 // The closest point of one road, like nearestRoad.
 function onto(e, x, z) {
-  let out = null; for (let k = 1; k < e.pts.length; k++) { const a = e.pts[k - 1], b = e.pts[k], dx = b.x - a.x, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))), px = a.x + dx * u, pz = a.z + dz * u, d = Math.hypot(x - px, z - pz), l = Math.hypot(dx, dz) || 1; if (!out || d < out.d) out = { e, k, off: a.s + (b.s - a.s) * u, d, over: beyond(e, d, px), x: px, z: pz, dx: dx / l, dz: dz / l }; }
+  let out = null; for (let k = 1; k < e.pts.length; k++) { const a = e.pts[k - 1], b = e.pts[k], dx = b.x - a.x, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))), px = a.x + dx * u, pz = a.z + dz * u, d = Math.hypot(x - px, z - pz), l = Math.hypot(dx, dz) || 1; if (!out || d < out.d) out = { e, k, off: a.s + (b.s - a.s) * u, d, over: beyond(e, d, px, pz), x: px, z: pz, dx: dx / l, dz: dz / l }; }
   return out;
 }
 // A truck that has just reached an exit still counts as on I-80, so the exit is offered until it is clearly behind. Without this the sign would call it missed right as you take it.
@@ -235,7 +242,7 @@ function taking(n, t, p) {
   return n;
 }
 function start(t, place) { // where the truck is on the road, and which way to go from there
-  const p = plan(place), { dist, cost, via } = p, n = taking(nearestRoad(t.x, t.z, t.h, 60), t, p), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => (face * f < -0.35 ? 90 : 0) + (n.e.one && n.e.one !== f ? 400 : 0), l = way(n.e, -1), r = way(n.e, 1); // the wrong way down a ramp only when there is hardly another
+  const p = plan(place), { dist, cost, via } = p, n = taking(nearestRoad(t.x, t.z, t.h, 60, t.up), t, p), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => (face * f < -0.35 ? 90 : 0) + (n.e.one && n.e.one !== f ? 400 : 0), l = way(n.e, -1), r = way(n.e, 1); // the wrong way down a ramp only when there is hardly another
   const ways = [{ dir: -1, left: n.off + dist[l], cost: n.off + cost[l] + wrong(-1) }, { dir: 1, left: n.e.len - n.off + dist[r], cost: n.e.len - n.off + cost[r] + wrong(1) }];
   if (n.e === place.e) { const gap = place.off - n.off, dir = Math.sign(gap) || 1; ways.push({ dir, left: Math.abs(gap), cost: Math.abs(gap) + wrong(dir), direct: true }); }
   ways.sort((a, b) => a.cost - b.cost);

@@ -1,8 +1,9 @@
 // World layout and truck physics. No graphics in here, so it can be tested on its own.
 // Headings: forward = (sin h, cos h) in x,z. Turning right makes h smaller.
 
-import { AWAY, CORNERS, EDGES, TOWN, bridge, deck, hill, nearestRoad, distance, route as findRoute } from './roads.js';
-import { EDGE, beside } from './land.js';
+import { AWAY, CORNERS, EDGES, TOWN, bridge, deck, hill, medianAt, nearestRoad, distance, route as findRoute } from './roads.js';
+import { EDGE, beside, stacked } from './land.js';
+import { OVERLOOK } from './moline.js';
 import { ANNAWAN, ATKINSON, EXIT5, GENESEO, REST, WYANET } from './west.js';
 import { past } from './plains.js';
 import * as Scene from './scenery.js';
@@ -81,7 +82,9 @@ export const toWorld = (s, x, z) => ({ x: s.x + x * Math.cos(s.h) + z * Math.sin
 export const toLocal = (s, x, z) => { const dx = x - s.x, dz = z - s.z; return { x: dx * Math.cos(s.h) - dz * Math.sin(s.h), z: dx * Math.sin(s.h) + dz * Math.cos(s.h) }; };
 // The rest area on I-80, the real one at mile 51: one for each direction, like the truck stops but with parking places instead of pumps. In none of the lists above. The road past it is the front of the lot.
 const stopover = (id, place, side) => { const p = beside(REST, side * AWAY); return { id, name: 'Great Sauk Trail Rest Area', place, x: p.x, z: p.z, h: p.h + (side > 0 ? -1 : 1) * Math.PI / 2, color: 0x7a4a2f, w: 60, d: 86, boxes: [[-13, 13, 64, 76], [-36.5, -27.5, 65, 72], [27.5, 36.5, 65, 72], [-0.5, 0.5, 60, 61]] }; }; // the building, two picnic shelters and the flagpole
-export const RESTS = [stopover('resteast', 'I-80 East', 1), stopover('restwest', 'I-80 West', -1)];
+export const RESTS = [stopover('resteast', 'I-80 East', 1), stopover('restwest', 'I-80 West', -1),
+  // The overlook across the river in Bettendorf (version 54): the same snack and nap. view: drawn in arches.js, with places to park along the river and room to turn a trailer around the snack bar
+  { id: 'overlook', name: 'White Arch Overlook', place: 'Bettendorf', view: true, ...OVERLOOK, h: Math.atan2(0.056, 0.9984), color: 0x2c5a8a, boxes: [[-15, 15, 19, 31], [-58, 58, 95.2, 96.2], [-58, -57, 12, 96], [57, 58, 12, 96], [-24.5, -23.5, 25.5, 26.5]] }];
 for (const s of [...ALL, ...PUMPS, BASE, ...RESTS]) { const n = nearestRoad(s.x, s.z), p = toWorld(s, 0, 30); s.e = n.e; s.off = n.off; s.ix = p.x; s.iz = p.z; }
 
 const within = (list, x, z) => { for (const s of list) { if (Math.abs(x - s.x) > 140 || Math.abs(z - s.z) > 140) continue; const p = toLocal(s, x, z), w = s.w || 42; if (p.x > -w && p.x < w + (s.side || 0) && p.z > -2 && p.z < (s.d || 88)) return s; } return null; };
@@ -96,6 +99,16 @@ export function atPump(t) { const x = t.x + Math.sin(t.h) * 2.5, z = t.z + Math.
 
 let ready = false; // scenery is only worked out when a truck needs it, so the server starts fast
 export const scenery = () => { if (!ready) { ready = true; Scene.build(ALL, toLocal, [...PUMPS, BASE]); } return Scene; };
+
+/* ---------- two levels ---------- */
+// I-74 runs over the streets of Moline. Whoever is there keeps the level it came in on: up 1 on the bridge, 0 below it. Called for a truck before every step, and it is saved and sent with it. A truck put down somewhere else forgets it, and then its heading decides once (bridge)
+const lastAt = new WeakMap(), LEAP = 14;
+export function tier(t) {
+  const was = lastAt.get(t); if (was && Math.hypot(was.x - t.x, was.z - t.z) > LEAP) t.up = undefined;
+  if (was) { was.x = t.x; was.z = t.z; } else lastAt.set(t, { x: t.x, z: t.z });
+  if (!(t.x < -24000)) t.up = 0; else if (!stacked(t.x, t.z) || typeof t.up !== 'number') t.up = bridge(t.x, t.z, t.h) > 0.15 ? 1 : 0;
+  return t.up;
+}
 
 /* ---------- truck ---------- */
 export function newTruck(siteId = 'home', lane = 0) {
@@ -117,10 +130,11 @@ const trailerPoints = t => t.solo ? [] : [
   trailerAt(t, 1, 1.25), trailerAt(t, 1, -1.25), trailerAt(t, -4, 1.25), trailerAt(t, -4, -1.25),
   trailerAt(t, -8, 1.25), trailerAt(t, -8, -1.25), trailerAt(t, -TRAILER_REAR, 1.25), trailerAt(t, -TRAILER_REAR, -1.25), trailerAt(t, -TRAILER_REAR, 0), ...(t.bare ? [trailerAt(t, -5.5)] : []), // the middle, for two in exactly the same place
 ];
+const aloft = (t, h) => t.x < -24000 && typeof t.up === 'number' ? t.up === 1 : bridge(t.x, t.z, h) > 1; // over Moline a truck that has just left the bridge still has its trailer on it
 export function hits(t) {
   scenery();
-  for (const [pts, up] of [[cabPoints(t), bridge(t.x, t.z, t.h) > 1], [trailerPoints(t), bridge(t.x, t.z, t.th) > 1]]) for (const p of pts) {
-    if (p.x < EDGE - 40 ? past(p.x, p.z) : p.x > 770 || p.z < -1880 || p.z > (p.x > -300 ? 3190 : 2930)) return 'edge';
+  for (const [pts, up] of [[cabPoints(t), aloft(t, t.h)], [trailerPoints(t), aloft(t, t.th)]]) for (const p of pts) {
+    if (p.x < EDGE - 40 ? past(p.x, p.z, up) : p.x > 770 || p.z < -1880 || p.z > (p.x > -300 ? 3190 : 2930)) return 'edge';
     const s = inLot(p.x, p.z);
     if (s) { const q = toLocal(s, p.x, p.z); for (const b of s.boxes || BOXES) if (q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]) return 'building'; }
     const hit = Scene.solidAt(p.x, p.z, up); if (hit) return hit;
@@ -139,13 +153,13 @@ const inside = (t, p) => {
   const part = (h, a, b) => { const f = dx * Math.sin(h) + dz * Math.cos(h), s = dx * Math.cos(h) - dz * Math.sin(h); return Math.abs(s) < 1.2 && f > a && f < b; };
   return (!t.bare && part(t.h, t.solo ? -1.3 : 1.5, 6.2)) || (!t.solo && part(t.th, -TRAILER_REAR, 1));
 };
-export const overlap = (a, b) => Math.abs(bridge(a.x, a.z, a.h) - bridge(b.x, b.z, b.h)) < 3 && Math.hypot(a.x - b.x, a.z - b.z) < 30 && (points(a).some(p => inside(b, p)) || points(b).some(p => inside(a, p)));
+export const overlap = (a, b) => Math.abs(bridge(a.x, a.z, a.h, a.up) - bridge(b.x, b.z, b.h, b.up)) < 3 && Math.hypot(a.x - b.x, a.z - b.z) < 30 && (points(a).some(p => inside(b, p)) || points(b).some(p => inside(a, p)));
 
 // Is this truck on top of a small thing, like a lamppost or a mailbox?
 export const runsOver = (t, p) => inside(t, p);
 // Does this truck touch a car? c: { x, z, h }, the middle of the car.
 export function strikes(t, c) {
-  const dx = t.x - c.x, dz = t.z - c.z; if (dx * dx + dz * dz > 400 || Math.abs(bridge(t.x, t.z, t.h) - bridge(c.x, c.z, c.h)) > 3) return false;
+  const dx = t.x - c.x, dz = t.z - c.z; if (dx * dx + dz * dz > 400 || Math.abs(bridge(t.x, t.z, t.h, t.up) - bridge(c.x, c.z, c.h)) > 3) return false;
   const s = Math.sin(c.h), k = Math.cos(c.h), at = (f, w) => ({ x: c.x + s * f + k * w, z: c.z + k * f - s * w });
   for (const f of [-2.2, 0, 2.2]) for (const w of [-0.9, 0.9]) if (inside(t, at(f, w))) return true;
   return points(t).some(p => { const x = p.x - c.x, z = p.z - c.z; return Math.abs(x * s + z * k) < 2.2 && Math.abs(x * k - z * s) < 0.9; });
@@ -153,16 +167,16 @@ export function strikes(t, c) {
 
 /* ---------- parked trailers ---------- */
 // A parked trailer is { id, x, z, h, job }: x and z are its hitch pin, h the way its nose points. job is the load on it, or null when it is empty.
-export const asParked = r => ({ x: r.x, z: r.z, h: r.h, th: r.h, bare: true });
+export const asParked = r => ({ x: r.x, z: r.z, h: r.h, th: r.h, bare: true, ...(typeof r.up === 'number' ? { up: r.up } : {}) });
 // Where the cab's hitch plate is, seen from a parked trailer. gap: how far in front of the pin.
 export function hitchState(t, r) {
   const dx = t.x - r.x, dz = t.z - r.z, gap = dx * Math.sin(r.h) + dz * Math.cos(r.h), side = dx * Math.cos(r.h) - dz * Math.sin(r.h), angle = wrap(t.h - r.h) * 180 / Math.PI;
-  const lined = Math.abs(side) < 0.7 && Math.abs(angle) < 35 && gap > -0.8 && Math.abs(bridge(t.x, t.z, t.h) - bridge(r.x, r.z, r.h)) < 2;
+  const lined = Math.abs(side) < 0.7 && Math.abs(angle) < 35 && gap > -0.8 && Math.abs(bridge(t.x, t.z, t.h, t.up) - bridge(r.x, r.z, r.h, r.up)) < 2;
   return { side, gap, angle, lined, ok: lined && gap < 0.7 };
 }
 // The parked trailer a cab on its own is closest to backing up to.
 export function nearHitch(t, parked, far = 35) {
-  let best = null, d = far; if (t.solo && !t.van) for (const r of parked) { if (r.prop) continue; const q = Math.hypot(t.x - r.x, t.z - r.z); if (q < d) { d = q; best = r; } }
+  let best = null, d = far; if (t.solo && !t.van) for (const r of parked) { if (r.prop) continue; const q = Math.hypot(t.x - r.x, t.z - r.z); if (q < d && Math.abs(bridge(t.x, t.z, t.h, t.up) - bridge(r.x, r.z, r.h, r.up)) < 3) { d = q; best = r; } }
   return best;
 }
 const middle = t => t.solo ? cabAt(t, 2, 0) : trailerAt(t, -5.5);
@@ -179,7 +193,7 @@ export function parkSpot(s, parked, trucks = []) {
 }
 export const nearestSite = (x, z) => ALL.reduce((a, s) => Math.hypot(s.ix - x, s.iz - z) < Math.hypot(a.ix - x, a.iz - z) ? s : a);
 // A parked trailer as a place the directions can lead to.
-export function placeOf(r) { const n = nearestRoad(r.x, r.z); return { id: `trailer ${r.id} ${Math.round(r.x)} ${Math.round(r.z)}`, e: n.e, off: n.off, ix: r.x, iz: r.z }; }
+export function placeOf(r) { const n = nearestRoad(r.x, r.z, null, 0, r.up); return { id: `trailer ${r.id} ${Math.round(r.x)} ${Math.round(r.z)}`, e: n.e, off: n.off, ix: r.x, iz: r.z }; }
 
 // Turns the thumb position (-1 left, 1 right) into a front wheel angle.
 export function wheelAngle(t, thumb, easy, hook = null) {
@@ -215,11 +229,11 @@ const ROCKET = 44, CAB_ROCKET = 54; // about 100 and 120 mph, only while boostin
 export const topSpeed = t => t.solo ? CAB_TOP + (t.fast || 0) : 29;
 
 export function step(t, input, dt, easy, mates = [], parked = []) {
-  const solo = !!t.solo, hook = solo && t.gear < 0 ? nearHitch(t, parked) : null;
+  tier(t); const solo = !!t.solo, hook = solo && t.gear < 0 ? nearHitch(t, parked) : null;
   const target = wheelAngle(t, input.steer, easy, hook), rate = ((t.gear < 0 && easy) || solo ? 1.6 : 1.3) * dt;
   t.steer += clamp(target - t.steer, -rate, rate);
 
-  const yard = inLot(t.x, t.z), paved = yard || nearestRoad(t.x, t.z, t.h).over < 1.8;
+  const yard = inLot(t.x, t.z), paved = yard || nearestRoad(t.x, t.z, t.h, 0, t.up).over < 1.8;
   const extra = solo ? 0 : Math.max(0, t.load - 1),
     speed = Math.abs(t.v), dir = Math.sign(t.v) || t.gear, perk = t.perk || 1;
   let a = 0;
@@ -310,7 +324,7 @@ export const reached = (t, p) => { const s = inLot(p.x, p.z); return s ? inLot(t
 export const roadBetween = (a, b) => distance(a, b);
 // A clear spot on the nearest road, facing the right way.
 export function towSpot(t, goal, parked = []) {
-  const n = nearestRoad(t.x, t.z), fits = (e, off, dir) => { let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < off) i++; const a = e.pts[i - 1], b = e.pts[i], h = Math.atan2((b.x - a.x) * dir, (b.z - a.z) * dir), o = e.half / 2; const c = { x: a.x - Math.cos(h) * o, z: a.z + Math.sin(h) * o, h, th: h, v: 0, steer: 0, gear: 1, solo: !!t.solo }; return hits(c) || parked.some(r => overlap(c, asParked(r))) ? null : c; };
+  const n = nearestRoad(t.x, t.z, null, 0, t.up), fits = (e, off, dir) => { let i = 1; while (i < e.pts.length - 1 && e.pts[i].s < off) i++; const a = e.pts[i - 1], b = e.pts[i], h = Math.atan2((b.x - a.x) * dir, (b.z - a.z) * dir), o = e.kind === 'interstate' ? medianAt(a.x, a.z) + e.half / 2 : e.half / 2; /* not on the grass in the middle, or in the hole between two decks */ const c = { x: a.x - Math.cos(h) * o, z: a.z + Math.sin(h) * o, h, th: h, v: 0, steer: 0, gear: 1, solo: !!t.solo, up: e.kind === 'interstate' ? 1 : 0 }; return hits(c) || parked.some(r => overlap(c, asParked(r))) ? null : c; };
   const dir = goal ? route({ ...t, v: 0 }, goal).dir : 1, tries = [];
   for (let k = 0; k < 40; k++) for (const g of [1, -1]) tries.push([n.e, n.off + g * k * 6, dir]);
   for (const e of [...EDGES].filter(e => e !== n.e && !e.bridge).sort((a, b) => Math.hypot(a.pts[0].x - t.x, a.pts[0].z - t.z) - Math.hypot(b.pts[0].x - t.x, b.pts[0].z - t.z)).slice(0, 12)) for (let k = 14; k < e.len - 14; k += 9) tries.push([e, k, 1]);
