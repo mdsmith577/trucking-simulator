@@ -20,6 +20,9 @@ How it works, and what to look out for:
 - Here on Claude's machine lavapipe works too and is several times faster: `apt-get install mesa-vulkan-drivers libvulkan1`, then `REAL=/usr/bin/google-chrome CHROME=$PWD/tools/chrome.sh node ...` (December 31, 2026).
 - Pictures of only the newest roads: `SHOTS=folder PAST=-14600 GAP=240 ALL=1` with `tests/towns.mjs`.
 - `tests/geneseo.mjs` is the second half of the pictures in `towns.mjs` (west of Exit 27). Together they took more than the 15 minutes a test may have. A next piece of map needs its own file the same way.
+- `tests/wyanet.mjs` is the same for US 6 from IL 40 to Princeton and Wyanet (`EAST` in `towns.mjs`).
+- All pictures on one sheet: `ffmpeg -pattern_type glob -i 'folder/*.png' -vf "scale=400:-1,tile=5x11" -frames:v 1 sheet.png`. 52 views took one look (December 31, 2026).
+- The rules tests took over 10 minutes one after another on December 31, 2026 (`guide` alone 3). Here it is faster to start them side by side: `RULES=1 node tests/NAME.mjs &`.
 - GitHub hands out computers of different speeds. A test that passes on one and fails on another is usually too heavy: close phones it is done with (`done` in `garage.mjs`). To find out, run it eight times side by side on a throwaway branch.
 - Files for the private preview must be under `/home/claude`, not `/tmp`, or they cannot be uploaded. Publish only the files that changed; the others stay.
 - When a phone test crashes, `tests/lastlook.mjs` says what each phone had on its screen (LAST LOOK in the results). Read that first.
