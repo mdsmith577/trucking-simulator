@@ -75,7 +75,7 @@ Short reminders of what the owner decided, so nobody undoes it by accident. The 
 
 ## Before every push
 
-1. Work on a branch named `test/` and the feature, never on `main`. While building, run just the tests you need here: `node tests/run.mjs rules` (1.5 minutes), or `node tests/run.mjs phone help` for one phone test. That starts and stops its own server, and needs playwright (`npm i --no-save playwright`, or `node_modules` in the folder above).
+1. Work on a branch named `test/` and the feature, never on `main`. While building, run just the tests you need here: `node tests/run.mjs rules` (side by side, about 10 minutes here, so name one: `node tests/run.mjs rules towns`), or `node tests/run.mjs phone help` for one phone test. That starts and stops its own server, and needs playwright (`npm i --no-save playwright`, or `node_modules` in the folder above).
 2. Commit, then `git push -u origin test/NAME`. That starts every test and changes nothing in the live game.
 3. `tools/results.sh`, once, with a 10 minute time limit. It waits quietly and prints what failed, what needed a second try and what is known. Do not look again and again in between. If it says Not finished, run it once more.
 4. Something failed: fix it on the branch and push again. Never take a check out or loosen it to get a pass.
