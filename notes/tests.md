@@ -26,6 +26,7 @@ How it works, and what to look out for:
 - GitHub hands out computers of different speeds. A test that passes on one and fails on another is usually too heavy: close phones it is done with (`done` in `garage.mjs`). To find out, run it eight times side by side on a throwaway branch.
 - Files for the private preview must be under `/home/claude`, not `/tmp`, or they cannot be uploaded. Publish only the files that changed; the others stay.
 - Real touches: `hand`, `slide` and `lose` in `helpers.mjs` (version 52). `lose` is a finger whose lift never arrives. Every screen that is dragged has a check with it. In `touchEnd` a point names the finger that lifts, not the ones that stay.
+- The daily race changes every day, and some are won by one delivery in a test (2 perfect docks, January 1, 2027: `jobs` and `trailers` failed twice, on the live version too). A test that compares the bank must leave prizes out: entries with `prize` in `rig.C.log`.
 - When a phone test crashes, `tests/lastlook.mjs` says what each phone had on its screen (LAST LOOK in the results). Read that first.
 - The upgrade tests (`upgrade.mjs`, `slot-upgrade.mjs`, `save-upgrade.mjs`) need two versions and are still run by hand, see Easy to break.
 - GitHub down? `node tests/run.mjs rules`, then `node tests/run.mjs phones` with nothing else going, about 50 minutes.
