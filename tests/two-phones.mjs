@@ -30,6 +30,9 @@ const put=(p,i,o=3)=>p.evaluate(([i,o])=>{const S=rig.S,R=S.EDGES.filter(e=>e.na
 await put(A,40);await put(B,49);await w(1500);
 const seen=()=>Promise.all([A.evaluate(()=>{const q=[...rig.mates.values()][0];return{x:q.now.x,z:q.now.z,away:q.away,live:rig.live(q)}}),B.evaluate(()=>({x:rig.t.x,z:rig.t.z,v:rig.t.v}))]);
 let s=await seen();ok('A sees B where B is',Math.hypot(s[0].x-s[1].x,s[0].z-s[1].z)<.5&&s[0].live,`${s[0].away.toFixed(0)} m apart`);
+// I-74 over Moline: A up on it, B on the ground right below and pointing the same way. Both phones show both of them on the right level
+{const level=(p,up)=>p.evaluate(async up=>{const L=await import('/land.js'),W=await import('/west.js'),q=L.beside(W.EXIT2.x-100,14);Object.assign(rig.t,{x:q.x,z:q.z,h:q.h+Math.PI,th:q.h+Math.PI,v:0,steer:0,gear:1});rig.cam='chase';await new Promise(r=>setTimeout(r,400));rig.t.up=up},up);await level(A,1);await level(B,0);await w(2500);
+const look=p=>p.evaluate(()=>{const q=[...rig.mates.values()][0];return{me:rig.S.deck(rig.t.x,rig.t.z,rig.t.h,rig.t.up),mate:q.rig.cab.position.y,apart:Math.hypot(q.now.x-rig.t.x,q.now.z-rig.t.z)}}),a=await look(A),b=await look(B);ok('one on I-74 and one below it, and both phones show it so',a.apart<2&&a.me-a.mate>6&&b.mate-b.me>6,`${(a.me-a.mate).toFixed(1)} ${(b.mate-b.me).toFixed(1)}`);await put(A,40);await put(B,49);await w(1500)}
 await A.waitForTimeout(400);await A.screenshot({path:'/tmp/d3.png'});
 // horn
 await B.evaluate(()=>{rig.press.horn=true});const lvl=()=>A.evaluate(()=>[...rig.mates.values()][0].sound.level||0);
