@@ -49,4 +49,4 @@ export function solid(x, z, up = false) {
   return Math.abs(Math.abs(o) - RAILING) < 0.45 && railed(at, Math.sign(o)) ? 'rail' : null;
 }
 // How far a truck may go: the fields beside I-80, more room at an exit, the towns, and the fields beside the other roads.
-export const past = (x, z) => spot80(x, z) < END + 3 || (bedGap(x, z, 'river') < -2 && Math.abs(offset(x, z)) > DECK) /* nobody drives into the Rock River */ || !(Math.abs(offset(x, z)) < ([EXIT45, EXIT33, EXIT27, EXIT19, EXIT10, EXIT5].some(q => Math.abs(spot80(x, z) - q.x) < 400) ? 350 : 215) || level(x, z) > 0.3 || bedGap(x, z) < 80);
+export const past = (x, z) => spot80(x, z) < END + 3 || (x < -20800 && bedGap(x, z, 'river') < -2 && Math.abs(offset(x, z)) > DECK) /* nobody drives into the Rock River */ || !(Math.abs(offset(x, z)) < ([EXIT45, EXIT33, EXIT27, EXIT19, EXIT10, EXIT5].some(q => Math.abs(spot80(x, z) - q.x) < 400) ? 350 : 215) || level(x, z) > 0.3 || bedGap(x, z) < 80);
