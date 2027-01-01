@@ -48,6 +48,7 @@ import { COLORS, PARTS, SLOTS, cleanLook, cleanParts, lookKey, partsIn, secondOf
 import { Fade, ahead, country } from './fade.js';
 import { MOMENTS, Moments, hush, momentOf } from './moments.js';
 import { Windmills } from './windmills.js';
+import { River } from './river.js';
 import { EDGE, shade } from './land.js';
 import { Nature } from './nature.js';
 import { pauseScreen } from './pause.js';
@@ -224,7 +225,7 @@ const out = { cab, shell, trailer, wheels, bin, zs, doze, paintMat, blinks, blin
 let inside = null; // your own cab from the inside, made again when the truck type changes
 function sitIn(type, look) { const key = [type, look?.cabin, look?.toy].join(); if (inside?.key === key) return; inside?.remove(); inside = makeCab(mine.cab, mine.paintMat, { mat, box, labelTexture }, type, look); inside.type = type; inside.key = key; }
 const mine = makeRig(); sitIn(FIRST);
-const  skids = new Skids(scene, S), weird = new Weird(scene, { S, mat, box, spark, metal: M.chrome }), cars = new Cars(scene, S, spark), storm = new Storm(scene), wet = new Wet(scene), thunder = new Thunder(), moments = new Moments(), nature = new Nature(scene), mills = new Windmills(scene);
+const  skids = new Skids(scene, S), weird = new Weird(scene, { S, mat, box, spark, metal: M.chrome }), cars = new Cars(scene, S, spark), storm = new Storm(scene), wet = new Wet(scene), thunder = new Thunder(), moments = new Moments(), nature = new Nature(scene), mills = new Windmills(scene), river = new River(scene);
 // The company's name on the headquarters, on the porch and on the sign by the road
 const nameplate = [new T.MeshLambertMaterial(), new T.MeshLambertMaterial()];
 for (const [m, x, y, z, w, h, turn] of [[0, -10, 6.5, 61.55, 7.6, 1.5, Math.PI], [1, 0, 3.2, 11.28, 8.2, 2.6, Math.PI], [1, 0, 3.2, 11.72, 8.2, 2.6, 0]]) { const o = new T.Mesh(new T.PlaneGeometry(w, h), nameplate[m]), p = S.toWorld(S.BASE, x, z); o.position.set(p.x, y, p.z); o.rotation.y = S.BASE.h + turn; scene.add(o); }
@@ -1532,7 +1533,7 @@ function drawAtlas() {
   if ((!seek && !wide) || seek === 'pump') for (const s of S.PUMPS) { const p = S.toWorld(s, 0, 25); put(s.name, X(p.x), Y(p.z) + 24 * d, 12, '#17231f'); }
   if (!seek || seek === 'rest') { const s = S.RESTS[0], p = S.toWorld(s, 0, 25); put('Rest area', X(p.x), Y(p.z) + 24 * d, 12, '#2c5a8a'); }
   if (!seek || seek === 'hq') { const p = S.toWorld(S.BASE, 0, 25); put('Headquarters', X(p.x), Y(p.z) + 24 * d, 13, '#a3261f'); }
-  if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'), put('HENNEPIN', X(S.TOWN.x + 2900), Y(S.TOWN.z + 2900), 14, '#17231f'), put('WYANET', X(-5050), Y(-700), 14, '#17231f'), put('SHEFFIELD', X(-8372), Y(480), 14, '#17231f'), put('ANNAWAN', X(-11864), Y(-560), 14, '#17231f'), put('ATKINSON', X(-14171), Y(-1380), 14, '#17231f'), put('GENESEO', X(-17140), Y(-4300), 14, '#17231f'), put('MOLINE', X(-23300), Y(-4500), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
+  if (wide) put('PRINCETON', X(S.TOWN.x + 150), Y(S.TOWN.z - 340), 18, '#17231f'), put('TIMBER RIDGE', X(S.TOWN.x + 1600), Y(S.TOWN.z + 2560), 14, '#17231f'), put('HENNEPIN', X(S.TOWN.x + 2900), Y(S.TOWN.z + 2900), 14, '#17231f'), put('WYANET', X(-5050), Y(-700), 14, '#17231f'), put('SHEFFIELD', X(-8372), Y(480), 14, '#17231f'), put('ANNAWAN', X(-11864), Y(-560), 14, '#17231f'), put('ATKINSON', X(-14171), Y(-1380), 14, '#17231f'), put('GENESEO', X(-17140), Y(-4300), 14, '#17231f'), put('MOLINE', X(-24000), Y(-5480), 14, '#17231f'); else { const named = new Set(); for (const e of [...S.EDGES].sort((a, b) => b.len - a.len)) { if (named.has(e.label)) continue; const m = e.pts[e.pts.length >> 1], x = X(m.x), y = Y(m.z); if (x < 0 || y < 0 || x > W || y > H) continue; named.add(e.label); put(e.label, x, y + 4 * d, 12, '#4a5752'); } }
   $('aZoom').textContent = wide ? 'Zoom in' : 'Whole region'; drawPick();
 }
 /* the full map: drag, pinch, and tap a place for directions */
@@ -1840,7 +1841,7 @@ export function render(dt = 0, seen = t) {
   moveCamera(dt, seen); drawSky(); smallMoments(dt, seen); drawWet(seen); storm.draw(dt, shown, camera, sky.night, sky.u.low.value, cabin ? mine.cab.localToWorld(dryAt.set(0, 2.5 + mine.spots.seat[0], 3.6 + mine.spots.seat[1])) : null); sky.place(seen, camera); if (playing) { if (tour) drawTour(dt); else { drawHud(); quietly(dt); } } renderer.render(scene, camera);
 }
 const dryAt = new T.Vector3();
-function drawSky() { sky.time(looks(), shown); mills.draw(clock, camera, camera.position.x, { night: sky.night, clear: sky.u.clear.value, low: sky.u.low.value, sun: sky.sun.color }); }
+function drawSky() { sky.time(looks(), shown); mills.draw(clock, camera, camera.position.x, { night: sky.night, clear: sky.u.clear.value, low: sky.u.low.value, sun: sky.sun.color }); river.draw(G.time, camera, { night: sky.night, clear: sky.u.clear.value, low: sky.u.low.value, sun: sky.sun.color }); }
 // Small moments on the open road, see moments.js. In a lesson only the geese, in the step about the quiet road.
 function smallMoments(dt, p) {
   if (tour) moments.step(playing ? dt : 0, { use: G.moments && !drill, open: playing && tour.auto && !gliding, next: tour.turning ? 0 : tour.left, steer: input.steer, gear: 1, time: tour.time * QUICK, hour: hourOf(looks()), w: shown, rained: false, seed: tourSeed, sun: sky.sunAt, me: { id: '', x: p.x, z: p.z, h: p.h, v: Math.max(0, p.v) }, others: [] }); else {

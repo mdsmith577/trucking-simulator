@@ -2,7 +2,9 @@
 // It is worked out one map square at a time, when somebody first comes near. Every square has its own chain of random numbers, so changing one never moves anything in another, or in Princeton.
 import { DECK, EDGE, END, FLAT, BANK, LEVEL, SIDE, bedGap, beside, foot, hill, inGap, level, median, offset, rise, spot80, wideAt } from './land.js';
 import { EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, STREAMS as RUNS, overAt } from './west.js';
+import { afloat } from './moline.js';
 import { BIG_BUREAU, COAL, GENESEO_CREEK, WEST_BUREAU } from './towns.js';
+export const wet = afloat;
 export const STREAMS = [...RUNS, COAL, GENESEO_CREEK, WEST_BUREAU, BIG_BUREAU];
 export const CELL = 260, FIELD = [260, 173.34]; // how big a field is, east to west and north to south: the land there is laid out square to the compass
 const gapTo = (L, x, z) => { let d = 1e9; for (let i = 1; i < L.length; i++) { const [ax, az] = L[i - 1], [bx, bz] = L[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return d; };
@@ -10,7 +12,7 @@ const BOX = STREAMS.map(s => [0, 1].flatMap(k => [Math.min(...s.map(p => p[k])) 
 export const stream = (x, z) => { let d = 1e9; for (let i = 0; i < BOX.length; i++) { const b = BOX[i]; if (x > b[0] && x < b[1] && z > b[2] && z < b[3]) d = Math.min(d, gapTo(STREAMS[i], x, z)); } return d; };
 export const dice = (a, b, c = 0) => { let h = Math.imul(a ^ 0x5bd1e995, 0x9e3779b1) ^ Math.imul(b ^ 0x2545f491, 0x85ebca6b) ^ Math.imul(c + 1, 0xc2b2ae35); h ^= h >>> 13; h = Math.imul(h, 0x9e3779b1); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 // Clear of I-80 and its ramps, the leveled ground around them, the towns, and the other roads, the railroad and the canal
-const open = (x, z, r) => { const o = Math.abs(offset(x, z)), w = wideAt(spot80(x, z)); return x < EDGE - r && o > Math.max(FLAT + 24, w > 1 ? w + 14 : 0) + r && bedGap(x, z) > 9 + r && level(x, z) < 0.6; };
+const open = (x, z, r) => { if (afloat(x, z) > -22 - r) return false; const o = Math.abs(offset(x, z)), w = wideAt(spot80(x, z)); return x < EDGE - r && o > Math.max(FLAT + 24, w > 1 ? w + 14 : 0) + r && bedGap(x, z) > 9 + r && level(x, z) < 0.6; };
 let rail = []; export const track = l => { rail = l.map(p => [p.x, p.z]); }; // the railroad, handed over by scenery.js
 const cells = new Map();
 export function cell(i, j) {
@@ -18,6 +20,8 @@ export function cell(i, j) {
   let n = 0; const rnd = () => dice(i, j, ++n), x0 = i * CELL, z0 = j * CELL, inside = (x, z) => x >= x0 && x < x0 + CELL && z >= z0 && z < z0 + CELL, dry = (x, z, r) => stream(x, z) > 7 + r && gapTo(rail, x, z) > 9 + r;
   const tree = (x, z, size, kind) => { if (inside(x, z) && open(x, z, 2) && dry(x, z, 1) && !c.boxes.some(b => Math.abs(b.x - x) < b.r + 3 && Math.abs(b.z - z) < b.r + 3)) c.trees.push({ x, z, size, kind, tint: rnd() }); };
   const block = (x, z, h, w, d) => c.boxes.push({ x, z, s: Math.sin(h), c: Math.cos(h), w: w / 2, d: d / 2, r: Math.hypot(w, d) / 2 });
+  // the cities: no farms or fields. Woods on the sides of the bluff and on Arsenal Island, and trees between the homes across the river
+  if (x0 < -23300 && z0 < -4150) { for (let k = 0; k < 75; k++) { const x = x0 + rnd() * CELL, z = z0 + rnd() * CELL, y = hill(x, z), isle = z < -4900 && z > -5620 && x < -24700, side = z > -5300 && y > -17 && y < 9, t = rnd(); if (t < (isle ? 0.8 : side ? 0.9 : z < -5500 ? 0.3 : 0.22)) tree(x, z, 0.8 + rnd() * 0.7, rnd() < 0.15 ? 'pine' : 'elm'); } return c; }
   // a farm in some squares, facing I-80
   if (rnd() < 0.42) for (let g = 0; g < 6; g++) {
     const x = x0 + 45 + rnd() * (CELL - 90), z = z0 + 45 + rnd() * (CELL - 90), o = offset(x, z), h = (o > 0 ? Math.PI : 0) + (rnd() < 0.3 ? Math.PI / 2 : 0); if (Math.abs(o) < 112 || !open(x, z, 32) || stream(x, z) < 60 || !dry(x, z, 40) || Math.abs(hill(x + 20, z) - hill(x - 20, z)) + Math.abs(hill(x, z + 20) - hill(x, z - 20)) > 4.5) continue;
@@ -49,4 +53,4 @@ export function solid(x, z, up = false) {
   return Math.abs(Math.abs(o) - RAILING) < 0.45 && railed(at, Math.sign(o)) ? 'rail' : null;
 }
 // How far a truck may go: the fields beside I-80, more room at an exit, the towns, and the fields beside the other roads.
-export const past = (x, z) => spot80(x, z) < END + 3 || (x < -20800 && bedGap(x, z, 'river') < -2 && Math.abs(offset(x, z)) > DECK) /* nobody drives into the Rock River */ || !(Math.abs(offset(x, z)) < ([EXIT45, EXIT33, EXIT27, EXIT19, EXIT10, EXIT5].some(q => Math.abs(spot80(x, z) - q.x) < 400) ? 350 : 215) || level(x, z) > 0.3 || bedGap(x, z) < 80);
+export const past = (x, z) => (spot80(x, z) < END + 3 && !(level(x, z) > 0.3)) || afloat(x, z) > -3 /* nor into the Mississippi */ || (x < -20800 && bedGap(x, z, 'river') < -2 && Math.abs(offset(x, z)) > DECK) /* nobody drives into the Rock River */ || !(Math.abs(offset(x, z)) < ([EXIT45, EXIT33, EXIT27, EXIT19, EXIT10, EXIT5].some(q => Math.abs(spot80(x, z) - q.x) < 400) ? 350 : 215) || level(x, z) > 0.3 || bedGap(x, z) < 80);

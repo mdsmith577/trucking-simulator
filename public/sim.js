@@ -44,6 +44,8 @@ export const SITES = [
   wide(out('twin', 'Twin Windmill Freight', 'Geneseo', GENESEO.x, GENESEO.z + 330, -Math.PI / 2, 0x3f7f9a)), wide(out('maple', 'Maple City Cold Storage', 'Geneseo', GENESEO.x + 302, GENESEO.z - 1117, Math.PI, 0xa8432f)),
   wide(out('air', 'River Bend Air Freight', 'Moline', EXIT5.x - 230, EXIT5.z + 475, Math.PI, 0x5a6f9e)), // by the airport, on US 6
   wide(out('towpath', 'Towpath Freight', 'Wyanet', WYANET.x - 135, WYANET.z, 0, 0x4f7a5a)),
+  // Moline, both on River Dr with the river behind them: the tractor works west of downtown, across from the tracks, and the river freight east of I-74
+  wide(out('plow', 'Plow City Tractor Works', 'Moline', -25112, -4706, Math.PI, 0x3f7f45)), wide(out('muddy', 'Big Muddy River Freight', 'Moline', -24259, -5036, Math.PI, 0x8a6a3f)),
 ];
 // Drive-through places for corn: the elevator fills, the plant takes the dump. The lane runs along the building, z = LANE in the yard, with the spout or grate at x = 0.
 // w and d: half the width and the depth of the yard. boxes: what is solid in it, like BOXES. Names here are made up.

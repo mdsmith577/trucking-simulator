@@ -13,9 +13,9 @@ const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 
 const ALONE = ['pieces', 'street', 'cargo'], LONG = ['tour', 'speech', 'guide', 'routes', 'towns'];
 // Phones: QUIET ones have the one-time questions answered first (quiet.mjs), ASKED ones look at the questions themselves. The longest go first.
 const ASKED = ['help', 'clips', 'voice', 'traffic', 'weather', 'street', 'speech'];
-const QUIET = ['towns', 'geneseo', 'towns2', 'geneseo2', 'wyanet', 'cities', 'toss', 'garage', 'two-phones', 'controls', 'cruise', 'sounds', 'views', 'games', 'trailers', 'free', 'nearest', 'guide', 'cargo', 'clock', 'jobs', 'corn', 'cars', 'money', 'naps', 'goals', 'weird', 'hq', 'shift', 'facts', 'light', 'rain', 'fade', 'menus', 'arrival', 'moments', 'tour', 'parcels', 'edge', 'fuel'];
+const QUIET = ['towns', 'geneseo', 'towns2', 'geneseo2', 'wyanet', 'cities', 'moline', 'toss', 'garage', 'two-phones', 'controls', 'cruise', 'sounds', 'views', 'games', 'trailers', 'free', 'nearest', 'guide', 'cargo', 'clock', 'jobs', 'corn', 'cars', 'money', 'naps', 'goals', 'weird', 'hq', 'shift', 'facts', 'light', 'rain', 'fade', 'menus', 'arrival', 'moments', 'tour', 'parcels', 'edge', 'fuel'];
 // GitHub has 20 machines for about 46 phone tests, so the longest start first, or everybody waits for them at the end.
-const EARLY = ['tour', 'speech', 'help', 'guide', 'towns', 'cities', 'towns2', 'geneseo', 'geneseo2', 'fade', 'parcels', 'wyanet', 'toss', 'voice'];
+const EARLY = ['tour', 'speech', 'help', 'guide', 'towns', 'cities', 'moline', 'towns2', 'geneseo', 'geneseo2', 'fade', 'parcels', 'wyanet', 'toss', 'voice'];
 // Not run here: helpers, and the upgrade tests, which need two versions (steps at the top of each file).
 const OTHER = ['run', 'helpers', 'quiet', 'lastlook', 'screenshots', 'upgrade', 'slot-upgrade', 'save-upgrade'];
 // Checks that fail on the live version too. They are always reported, never hidden, but do not stop a push. Take a line out once it is fixed.

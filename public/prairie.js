@@ -1,8 +1,9 @@
 // Draws the land west of Princeton: hills with fields, I-80 with its shoulders, ditches and the grass in the middle, trees and farms. The height of the ground is in land.js, what stands on it in plains.js.
 // Everything here is worked out for one map square at a time, only when pieces.js builds that square. So a longer road costs nothing at the start.
 import { BEDS, DECK, EDGE, END, FLAT, TURN, gap80, spot80, bedGap, beside, hill, inGap, level, line, median, offset, over80, rise, road80, under80, wideAt } from './land.js';
-import { EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, OVERS, REST, TOP } from './west.js';
+import { EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, OVERS, REST } from './west.js';
 import { CELL, FIELD, RAILING, STREAMS, cell, dice, railed, stream } from './plains.js';
+import { afloat } from './moline.js';
 import { OVERPASS, PIERS } from './roads.js';
 import { townAt } from './towns.js';
 import { SIZE, Spot } from './shapes.js';
@@ -10,16 +11,16 @@ import { SIZE, Spot } from './shapes.js';
 const CROPS = [0xd9bf62, 0xc4a94f, 0xa9b95c, 0x8fae58, 0xd2b75a, 0xb7a865, 0x7fa04e], GRASS = 0x8db05a, ROAD = 0x565b5f, WHITE = 0xf4f4ee, YELLOW = 0xf2c230, PAVED = 0x74797b;
 const shade = (hex, k) => [16, 8, 0].reduce((s, b) => s | Math.min(255, Math.round((hex >> b & 255) * k)) << b, 0), TONES = new Map(), tone = (hex, n) => { let l = TONES.get(hex); if (!l) TONES.set(hex, l = [0.97, 0.99, 1.008, 1.025].map(k => shade(hex, k))); return l[n]; };
 // Is there an exit lane beside I-80 here? The same on both sides, see ramps in roads.js. The painted edge is a broken line there.
-export const lane80 = x => [[OVERPASS.x, 215, 400], [EXIT33.x, 215, 392], [EXIT27.x, 215, 392], [EXIT19.x, 215, 392], [EXIT5.x, 215, 392], [REST, 155, 296]].some(([c, a, b]) => Math.abs(x - c) > a && Math.abs(x - c) < b) || [[-707, -520], [-205, -58]].some(([a, b]) => (x - EXIT45.x > a && x - EXIT45.x < b) || (Math.abs(x - EXIT10.x) > -b && Math.abs(x - EXIT10.x) < -a));
-const SOUTH = [[EDGE, 420], [-4300, 250], [-5300, 0], [-6900, -150], [-8000, 330], [-8900, 330], [-11300, -640], [-12400, -640], [-13500, -1150], [-17700, -1150], [-18600, -3000], [-22900, -3000], [-23000, -2090], [-24200, -2090], [-26000, -2090]], south = x => { for (let i = 1; i < SOUTH.length; i++) { const [a, z] = SOUTH[i - 1], [b, y] = SOUTH[i]; if (x >= b) return z + (y - z) * Math.min(1, Math.max(0, (a - x) / (a - b))); } return -640; }; // how far south there is something to drive to
-const north = x => x < -22900 ? TOP[1] - 870 : x < -15900 ? -4620 : x < -13000 ? -3500 : 1e9; // how far north the land is drawn at least: there is a town there
+export const lane80 = x => [[OVERPASS.x, 215, 400], [EXIT33.x, 215, 392], [EXIT27.x, 215, 392], [EXIT19.x, 215, 392], [EXIT5.x, 215, 392], [REST, 155, 296]].some(([c, a, b]) => Math.abs(x - c) > a && Math.abs(x - c) < b) || (x > EXIT2.x + 205 && x < EXIT2.x + 392) || [[-707, -520], [-205, -58]].some(([a, b]) => (x - EXIT45.x > a && x - EXIT45.x < b) || (Math.abs(x - EXIT10.x) > -b && Math.abs(x - EXIT10.x) < -a));
+const SOUTH = [[EDGE, 420], [-4300, 250], [-5300, 0], [-6900, -150], [-8000, 330], [-8900, 330], [-11300, -640], [-12400, -640], [-13500, -1150], [-17700, -1150], [-18600, -3000], [-22900, -3000], [-23000, -2090], [-24200, -2090], [-24900, -3500], [-27000, -3500]], south = x => { for (let i = 1; i < SOUTH.length; i++) { const [a, z] = SOUTH[i - 1], [b, y] = SOUTH[i]; if (x >= b) return z + (y - z) * Math.min(1, Math.max(0, (a - x) / (a - b))); } return -640; }; // how far south there is something to drive to
+const north = x => x < -22900 ? -6080 : x < -15900 ? -4620 : x < -13000 ? -3500 : 1e9; // how far north the land is drawn at least: there is a town there
 const FINE = SIZE / 13, SLAB = SIZE / 40; // meters between two points of the land, and between two of I-80
 
 export class Prairie {
   // land: Pieces. solid: the layer for all of it. farm and plant: how world.js draws those
   constructor(land, solid, farm, plant) { this.land = land; this.solid = solid; this.farm = farm; this.plant = plant; }
   note() { // one small note for each part of each square. The order in time matters little, because all of it has depth
-    for (let i = Math.floor((TOP[0] - 860) / SIZE); (i + 1) * SIZE <= EDGE + 1; i++) { const z = line(Math.max(TURN, Math.min(EDGE, (i + 0.5) * SIZE))); for (let j = Math.floor(Math.min(z - 980, north((i + 0.5) * SIZE)) / SIZE); j <= Math.floor(Math.max(z + 980, south((i + 0.5) * SIZE) + 780) / SIZE); j++) for (const part of ['ground', 'road', 'beds', 'things']) this.land.note(this.solid, this, 'draw', [part, i, j], [`${i},${j}`]); }
+    for (let i = Math.floor(-26260 / SIZE); (i + 1) * SIZE <= EDGE + 1; i++) { const z = line(Math.max(TURN, Math.min(EDGE, (i + 0.5) * SIZE))); for (let j = Math.floor(Math.min(z - 980, north((i + 0.5) * SIZE)) / SIZE); j <= Math.floor(Math.max(z + 980, south((i + 0.5) * SIZE) + 780) / SIZE); j++) for (const part of ['ground', 'road', 'beds', 'things']) this.land.note(this.solid, this, 'draw', [part, i, j], [`${i},${j}`]); }
   }
   // A triangle belongs to the square of its first corner, so each square draws a little past its edges and keeps only its own.
   draw(part, i, j) { const L = this.solid.real, lit = L.lit, was = [L.only, lit.only]; L.only = lit.only = `${i},${j}`; this[part](L, i, j); [L.only, lit.only] = was; }
@@ -41,8 +42,9 @@ export class Prairie {
     const n = 13, P = []; for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) { const x = i * SIZE + a * FINE, z = j * SIZE + b * FINE; P.push([x, this.low(x, z), z]); }
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
       const p = P[a * (n + 1) + b], q = P[(a + 1) * (n + 1) + b], r = P[(a + 1) * (n + 1) + b + 1], s = P[a * (n + 1) + b + 1], x = p[0] + FINE / 2, z = p[2] + FINE / 2, o = Math.abs(offset(x, z)), fi = Math.floor(x / FIELD[0]), fj = Math.floor(z / FIELD[1]);
-      const near = o < 56 || Math.min(Math.abs(x - EXIT45.x + 180) < 230 ? 235 : 190, wideAt(spot80(x, z))) > o - 16 || bedGap(x, z) < 24 || townAt(x, z), wet = stream(x, z) < 26, edge = (z - fj * FIELD[1] < 9 || x - fi * FIELD[0] < 9) && dice(fi, fj, 5) < 0.6, c = near || edge ? GRASS : wet ? 0x7ba052 : CROPS[Math.floor(dice(fi, fj, 3) * 7)], row = near || wet || edge ? Math.floor(dice(a + i * 13, b + j * 13, 9) * 4) : (dice(fi, fj, 4) < 0.5 ? a : b) % 2 ? 1 : 2;
-      L.quad(p, s, r, q, tone(c, row)); // p first: it is always inside this square. Starting at s left out the last row of every square (fixed in version 46)
+      const near = o < 56 || Math.min(Math.abs(x - EXIT45.x + 180) < 230 ? 235 : 190, wideAt(spot80(x, z))) > o - 16 || bedGap(x, z) < 24 || townAt(x, z) || (x < -23300 && z < -4200), /* the cities: no fields */ wet = stream(x, z) < 26, edge = (z - fj * FIELD[1] < 9 || x - fi * FIELD[0] < 9) && dice(fi, fj, 5) < 0.6, c = near || edge ? GRASS : wet ? 0x7ba052 : CROPS[Math.floor(dice(fi, fj, 3) * 7)], row = near || wet || edge ? Math.floor(dice(a + i * 13, b + j * 13, 9) * 4) : (dice(fi, fj, 4) < 0.5 ? a : b) % 2 ? 1 : 2;
+      const w = afloat(x, z); if (w > -38 && w < 34) { const m = 4, g = FINE / m, h = []; for (let u = 0; u <= m; u++) for (let v = 0; v <= m; v++) { const X = p[0] + u * g, Z = p[2] + v * g; h.push([X, this.low(X, Z), Z]); } for (let u = 0; u < m; u++) for (let v = 0; v < m; v++) { const k = u * (m + 1) + v, e = afloat(p[0] + (u + 0.5) * g, p[2] + (v + 0.5) * g); L.quad(h[k], h[k + 1], h[k + m + 2], h[k + m + 1], tone(e > -5 ? 0xb3a88e : e > -11 ? 0xa3a578 : GRASS, (u + v * 2 + row) % 4)); } continue; } /* finer along the Mississippi, or its banks are all corners */
+      L.quad(p, s, r, q, tone(w > 0 ? 0x4f7f8c : c, row)); // p first: it is always inside this square. Starting at s left out the last row of every square (fixed in version 46)
     }
   }
   road(L, i, j) {

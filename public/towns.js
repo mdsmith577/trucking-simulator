@@ -1,6 +1,7 @@
 // The small towns west of Princeton as plain facts: streets, landmarks and the level ground they stand on. No graphics: roads.js, land.js and scenery.js work with it, hamlet.js draws the landmarks.
 // Sheffield, Annawan, Atkinson and Geneseo are half size, like Princeton (the owner, December 31, 2026), laid out from one fixed point each. The land, I-80 and US 6 between them are at one quarter.
 // The streets were read off openstreetmap.org (© OpenStreetMap contributors). About a third of the back streets are left out, in Geneseo about half. x is east, z is south, in game meters.
+import { CITY_MARKS, CITY_PADS, CITY_ROWS, CROSS_M, MOLINE, TRACK_M, streetOf } from './moline.js';
 import { ANNAWAN as A, ATKINSON as K, EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO as G, SHEFFIELD as M, WYANET as Y } from './west.js';
 const s = (x, z) => [M.x + x, M.z + z], a = (x, z) => [A.x + x, A.z + z], k = (x, z) => [K.x + x, K.z + z], g = (e, n) => [G.x + e, G.z - n], y = (x, z) => [Y.x + x, Y.z + z]; // y: meters east and south of Main St at West St in Wyanet. // g: meters east and north of Exit 19
 // US 6 from IL 40 through Sheffield and Annawan, under I-80, through Atkinson to IL 82 in Geneseo, where it goes on along Oakwood Ave and Main St. In Sheffield it is Mason St and then Railroad St, in Annawan Front St, in Atkinson Henry St
@@ -44,6 +45,7 @@ export const STREETS = [
     ['College Ave', 'highway', [g(-66, 967), g(-66, 1080), g(-27, 1155), g(-27, 1474)], 'IL 82'], ['S Henry St', 'street', [g(-66, 894), g(-66, 967)]], ['S Center St', 'street', [g(11, 894), g(11, 1117)]], ['Ward St', 'street', [g(-168, 1042), g(-168, 1258)]], ['N Oakwood Ave', 'street', [g(160, 1258), g(160, 1392)]],
     ['S Spring St', 'street', [g(233, 747), g(233, 1117)]], ['S Congress St', 'street', [g(410, 747), g(410, 1117)]], ['S Chicago St', 'highway', [g(568, 383), g(579, 747), g(579, 1258)]], ['N Chicago St', 'highway', [g(579, 1258), g(579, 1392)]], ['N Spring St', 'street', [g(233, 1392), g(233, 1474)]],
     ['E Chestnut St', 'street', [g(85, 747), g(579, 747)]], ['South St', 'street', [g(-66, 894), g(410, 894)]], ['Pearl St', 'street', [g(-168, 1042), g(579, 1042)]], ['North St', 'street', [g(-168, 1117), g(579, 1117)]], ['2nd St', 'street', [g(-168, 1187), g(160, 1187)]], ['1st St', 'street', [g(-168, 1258), g(160, 1258)]], ['Park St', 'street', [g(-27, 1392), g(579, 1392)]], ['Palace Row', 'street', [g(-27, 1474), g(233, 1474)]]].map(([a, b, c, label]) => [a, b, c, 'Geneseo', label]),
+  ...MOLINE, // see moline.js
 ];
 // Level ground: the middle, half the size east to west and north to south, and over how many meters it runs out into the hills. with: as high as I-80 at this x, or as high as the land in the middle is on average
 export const PADS = [
@@ -56,9 +58,10 @@ export const PADS = [
   { x: Y.x + 170, z: Y.z + 120, w: 375, d: 225, fade: 110 }, // Wyanet, with the depot west of it
   { x: EXIT5.x - 60, z: EXIT5.z + 610, w: 420, d: 300, fade: 120, with: EXIT5.x }, // the airport, US 6 there and the depot, as high as the exit
   { x: K.x + 105, z: K.z - 125, w: 535, d: 295, fade: 120, with: EXIT27.x }, // Atkinson, with the seed company east of it, as high as its exit
+  ...CITY_PADS, // Moline
 ];
 // Is this in one of the small towns? By name, or null
-const AREAS = [['Wyanet', Y.x - 40, Y.x + 540, Y.z - 105, Y.z + 345], ['Sheffield', M.x - 215, M.x + 220, M.z - 70, M.z + 400], ['Annawan', A.x - 420, A.x + 70, A.z - 330, A.z + 300], ['Atkinson', K.x - 225, K.x + 285, K.z - 410, K.z + 130], ['Geneseo', G.x - 565, G.x + 640, G.z - 1510, G.z - 430]];
+const AREAS = [['Wyanet', Y.x - 40, Y.x + 540, Y.z - 105, Y.z + 345], ['Sheffield', M.x - 215, M.x + 220, M.z - 70, M.z + 400], ['Annawan', A.x - 420, A.x + 70, A.z - 330, A.z + 300], ['Atkinson', K.x - 225, K.x + 285, K.z - 410, K.z + 130], ['Geneseo', G.x - 565, G.x + 640, G.z - 1510, G.z - 430], ['Moline', -25260, -24130, -5140, -4575]];
 export const townAt = (x, z) => AREAS.find(q => x > q[1] && x < q[2] && z > q[3] && z < q[4])?.[0] || null;
 // Landmarks. h: the way the front faces (0 south, PI north, PI/2 east, -PI/2 west). w and d: how much of it is solid, clear: meters kept free of houses and trees around the middle, across and along
 const E = Math.PI / 2, W = -Math.PI / 2, N = Math.PI, mark = (kind, [x, z], h, w, d, cx, cz, more = {}) => ({ kind, x, z, h, w, d, cx, cz, ...more });
@@ -78,8 +81,11 @@ export const MARKS = [
   mark('plane', [EXIT5.x - 138, EXIT5.z + 612], -0.5, 5, 26, 20, 20, { paint: 0x2c5a8a }), mark('plane', [EXIT5.x - 92, EXIT5.z + 612], -0.5, 5, 26, 20, 20, { paint: 0xb5432f }), mark('runway', [EXIT5.x - 60, EXIT5.z + 690], 0, 0, 0, 340, 34),
   // the long ponds south of US 6, where coal was once dug
   ...[[60, 205, 24, 54, 0.1], [110, 178, 22, 74, 0.5], [172, 92, 24, 66, 0.35], [214, 66, 22, 72, 0.45], [262, 78, 20, 80, 0.4], [318, 96, 26, 70, 0.3]].map(([x, z, w, d, h]) => mark('pond', k(x, z), h, 0, 0, w * 0.5 + 18, d * 0.5 + 6, { long: d, wide: w })),
+  ...CITY_MARKS,
 ];
 // Shops: the middle, the way they face, how many side by side
-export const ROWS = [[y(196, -18), 0, 4], [y(345, 32), N, 3], [s(23, 39), W, 3], [s(-23, 39), E, 3], [s(23, 101), W, 3], [a(30, 40), W, 3], [k(-23, -156), E, 3], [k(23, -156), W, 3], [k(-20, -243), -0.29, 3], [k(35, -224), -0.31, 3], [g(62, 1222), E, 4], [g(108, 1222), W, 4], [g(62, 1152), E, 4], [g(108, 1152), W, 4], [g(108, 1004), W, 3], [g(48, 944), N, 3]];
+export const ROWS = [[y(196, -18), 0, 4], [y(345, 32), N, 3], [s(23, 39), W, 3], [s(-23, 39), E, 3], [s(23, 101), W, 3], [a(30, 40), W, 3], [k(-23, -156), E, 3], [k(23, -156), W, 3], [k(-20, -243), -0.29, 3], [k(35, -224), -0.31, 3], [g(62, 1222), E, 4], [g(108, 1222), W, 4], [g(62, 1152), E, 4], [g(108, 1152), W, 4], [g(108, 1004), W, 3], [g(48, 944), N, 3], ...CITY_ROWS];
 // Where a road crosses the tracks: x, z and the way the road runs. Where one crosses the canal: x, z
-export const CROSSINGS = [[...y(271, 7), Math.PI / 2], [...y(158, 56), 0], [...s(176, -24), 0], [...a(0, -28), 0], [...k(201, -223), 0], [...k(89, -255), -0.39], [...g(579, 1150), 0], [...g(160, 1274), 0], [...g(85, 1300), 0], [...g(-27, 1331), 0]], WATERS = [[EXIT45.x, -862], [EXIT33.x, -1868], [-5783, -538, Math.PI / 2], [-4658, -509, 1.36, 16], [-3700, 277, 1.46, 16]]; // and there the way the road runs, when it is not north and south, and how long the walls are
+// Where a street in Moline crosses the tracks
+const meet = k => { const l = streetOf(k); for (let i = 1; i < l.length; i++) for (let j = 1; j < TRACK_M.length; j++) { const [ax, az] = l[i - 1], [bx, bz] = l[i], [cx, cz] = TRACK_M[j - 1], [dx, dz] = TRACK_M[j], d = (bx - ax) * (dz - cz) - (bz - az) * (dx - cx), t = ((cx - ax) * (dz - cz) - (cz - az) * (dx - cx)) / d, u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / d; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return [ax + (bx - ax) * t, az + (bz - az) * t, Math.atan2(bx - ax, bz - az)]; } };
+export const CROSSINGS = [...CROSS_M.map(meet), [...y(271, 7), Math.PI / 2], [...y(158, 56), 0], [...s(176, -24), 0], [...a(0, -28), 0], [...k(201, -223), 0], [...k(89, -255), -0.39], [...g(579, 1150), 0], [...g(160, 1274), 0], [...g(85, 1300), 0], [...g(-27, 1331), 0]], WATERS = [[EXIT45.x, -862], [EXIT33.x, -1868], [-5783, -538, Math.PI / 2], [-4658, -509, 1.36, 16], [-3700, 277, 1.46, 16]]; // and there the way the road runs, when it is not north and south, and how long the walls are
