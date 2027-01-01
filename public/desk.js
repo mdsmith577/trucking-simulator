@@ -3,6 +3,7 @@
 import { ART, FACES, INK, MOST, PATTERNS, PLACES, SHAPES, WIDTHS, WORDS, cleanDecal, label, nameOf, pack } from './decals.js';
 import { SECOND, SECONDS, lookKey } from './parts.js';
 import { scribble, thumb } from './stickers.js';
+import { mind } from './touch.js';
 const $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const FIRST_TINT = { moose: '#e8a317', skull: '#f6f3ea', pines: '#2c7a4b', corn: '#2c7a4b', peaks: '#1f5fa8', duck: '#e8a317', crown: '#e8a317', bolt: '#e8a317', sun: '#e8651a', flame: '#e8651a', fish: '#1f9c9a', shoe: '#b4bec3', wrench: '#b4bec3', race: '#26292e' };
 export const AREAS = [['truck', 'This truck'], ['trailer', 'Trailer'], ['saved', 'Saved designs']];
@@ -97,8 +98,9 @@ export class Desk {
     // the drawing pad
     const pad = $('dkPad'); $('dkInk').replaceChildren(...SECOND.map((c, i) => { const b = el('button'); b.type = 'button'; b.style.background = c; b.dataset.ink = c; b.setAttribute('aria-label', SECONDS[i]); b.onclick = () => { this.pen.c = i; this.pens(); }; return b; })); $('dkWide').replaceChildren(...WIDTHS.map((w, i) => { const b = el('button'); b.type = 'button'; b.dataset.wide = i; b.setAttribute('aria-label', ['Thin', 'Medium', 'Thick'][i]); const s = el('span'); s.style.width = s.style.height = 5 + w * 2 + 'px'; b.append(s); b.onclick = () => { this.pen.w = i; this.pens(); }; return b; }));
     this.pen = { c: 1, w: 1 }; this.strokes = []; let on = null; const spot = e => { const r = pad.getBoundingClientRect(), k = v => Math.max(0, Math.min(63, v)); return [k((e.clientX - r.left) / r.width * 63), k((e.clientY - r.top) / r.height * 63)]; }, fits = () => pack(this.strokes).length <= INK;
-    pad.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); pad.addEventListener('pointerdown', e => { if (on !== null) return; this.strokes.push({ ...this.pen, p: [spot(e)] }); if (!fits()) { this.strokes.pop(); return this.pens(); } on = e.pointerId; try { pad.setPointerCapture(on); } catch { /* already lifted */ } this.pens(); });
-    pad.addEventListener('pointermove', e => { if (e.pointerId !== on) return; const p = this.strokes.at(-1).p, q = spot(e), l = p.at(-1); if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 1.7) return; p.push(q); if (!fits()) { p.pop(); on = null; } this.pens(); }); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => { if (e.pointerId === on) on = null; });
+    let px = 0, py = 0; this.lift = () => { on = null; }; mind(pad, () => on === null ? [] : [[on, px, py]], id => { if (id === on) on = null; });
+    pad.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); pad.addEventListener('pointerdown', e => { if (on !== null) return; px = e.clientX; py = e.clientY; this.strokes.push({ ...this.pen, p: [spot(e)] }); if (!fits()) { this.strokes.pop(); return this.pens(); } on = e.pointerId; try { pad.setPointerCapture(on); } catch { /* already lifted */ } this.pens(); });
+    pad.addEventListener('pointermove', e => { if (e.pointerId !== on) return; px = e.clientX; py = e.clientY; const p = this.strokes.at(-1).p, q = spot(e), l = p.at(-1); if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 1.7) return; p.push(q); if (!fits()) { p.pop(); on = null; } this.pens(); }); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => { if (e.pointerId === on) on = null; });
     $('dkUndo').onclick = () => { this.strokes.pop(); this.pens(); }; $('dkClear').onclick = () => { this.strokes = []; this.pens(); };
     $('dkUse').onclick = () => { const art = pack(this.strokes), find = () => Object.entries(this.game.house().art).reverse().find(([, v]) => v === art)?.[0]; if (!this.strokes.length) return; const had = find(); this.close(); if (had) return this.fresh({ k: 'draw', v: had }); if (!this.game.send({ do: 'draw', art })) { this.said = 'No signal, so the drawing could not be kept. It is still on the pad.'; return this.game.redraw(); } this.wait(find, id => { this.strokes = []; this.fresh({ k: 'draw', v: id, s: this.on === 'trailer' ? 2.2 : 1.2 }); }); this.game.redraw(); };
   }
@@ -108,6 +110,6 @@ export class Desk {
     this.flush(); this.mode = mode; this.tossing = false; for (const [id, m] of [['dkPick', 'pick'], ['dkWrite', 'word'], ['dkDrawing', 'pad']]) $(id).hidden = m !== (mode === 'name' ? 'word' : mode); if (mode === 'pick') { this.fill(); $('dkScroll').scrollTop = 0; } if (mode === 'pad') this.pens();
     if (mode === 'word' || mode === 'name') { this.editing = mode === 'word' && !fresh && this.one?.k === 'word'; this.face = this.editing ? this.one.f : 'bold'; $('dkTitle').textContent = mode === 'name' ? 'Save this look' : 'Words'; $('dkText').value = this.editing ? this.one.v : ''; $('dkText').placeholder = mode === 'name' ? 'Name it' : 'Up to 16 letters'; $('dkOk').textContent = mode === 'name' ? 'Save' : this.editing ? 'Change' : 'Put it on'; this.preview(); $('dkText').focus(); }
   }
-  close() { this.mode = ''; for (const id of ['dkPick', 'dkWrite', 'dkDrawing']) $(id).hidden = true; $('dkText').blur(); }
+  close() { this.mode = ''; this.lift?.(); for (const id of ['dkPick', 'dkWrite', 'dkDrawing']) $(id).hidden = true; $('dkText').blur(); }
 }
 const START = { truck: { x: 1.3, y: -0.02 }, trailer: { x: -4.9, y: 0 } };

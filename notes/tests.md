@@ -25,6 +25,7 @@ How it works, and what to look out for:
 - The rules tests took over 10 minutes one after another on December 31, 2026 (`guide` alone 3). Here it is faster to start them side by side: `RULES=1 node tests/NAME.mjs &`.
 - GitHub hands out computers of different speeds. A test that passes on one and fails on another is usually too heavy: close phones it is done with (`done` in `garage.mjs`). To find out, run it eight times side by side on a throwaway branch.
 - Files for the private preview must be under `/home/claude`, not `/tmp`, or they cannot be uploaded. Publish only the files that changed; the others stay.
+- Real touches: `hand`, `slide` and `lose` in `helpers.mjs` (version 52). `lose` is a finger whose lift never arrives. Every screen that is dragged has a check with it. In `touchEnd` a point names the finger that lifts, not the ones that stay.
 - When a phone test crashes, `tests/lastlook.mjs` says what each phone had on its screen (LAST LOOK in the results). Read that first.
 - The upgrade tests (`upgrade.mjs`, `slot-upgrade.mjs`, `save-upgrade.mjs`) need two versions and are still run by hand, see Easy to break.
 - GitHub down? `node tests/run.mjs rules`, then `node tests/run.mjs phones` with nothing else going, about 50 minutes.

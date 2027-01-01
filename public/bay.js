@@ -6,6 +6,7 @@ import * as Fleet from './fleet.js';
 import { blip } from './sounds.js';
 import { FIRST, PAINT, PAINTS, SALE, about as truckOf } from './trucks.js';
 import { AREAS, Desk } from './desk.js';
+import { mind } from './touch.js';
 import { COLORS, PARTS, SLOTS, lookKey, partsIn, secondOf, tintOf } from './parts.js';
 import { Garage } from './garage.js';
 const $ = id => document.getElementById(id), el = (tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
@@ -90,7 +91,8 @@ $('gaTabs').onclick = e => { const v = e.target.dataset.tab; if (!v || v === bay
 $('gaPaint').replaceChildren(...PAINT.map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.paint = p; b.style.background = p; b.setAttribute('aria-label', PAINTS[i]); b.onclick = () => { if (bayTab === 'sale') { bayPaint = p; blip(700, 0.05, 0.03); drawBay(); } else if (p !== m.G.paint) bayDo('paint', { paint: p }); }; return b; }));
 $('gaIn').onclick = () => { if (bayTab === 'design') { desk.pick(-1); if (desk.at === 'trailer') desk.go('truck'); } bay.sit(!bay.inside); blip(300, 0.06, 0.05, 'triangle'); drawBay(); }; $('gaSound').onclick = () => { if (bayTab === 'design') desk.pick(-1); openShop('garage'); }; $('gaOut').onclick = () => { desk.stop(); wakeSound(); m.snap = true; show(null); };
 { // drag to turn the truck, or to look around from the seat
-  const v = $('gaView'); let at = null; v.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no iOS magnifier
+  const v = $('gaView'); let at = null; const lift = id => { if (desk.up({ pointerId: id })) bay.held = desk.fingers.size > 0; else if (at?.id === id) { at = null; bay.held = false; } };
+  mind(v, () => [...[...desk.fingers].map(([id, q]) => [id, q.x, q.y]), ...(at ? [[at.id, at.x, at.y]] : [])], lift); v.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no iOS magnifier
   v.addEventListener('pointerdown', e => { if (bayTab === 'design' && !bay.inside && desk.down(e)) { bay.held = true; try { v.setPointerCapture(e.pointerId); } catch { /* already lifted */ } return; } if (at) return; at = { id: e.pointerId, x: e.clientX, y: e.clientY }; bay.held = true; bay.spin = 0; wakeSound(); try { v.setPointerCapture(e.pointerId); } catch { /* already lifted */ } });
-  v.addEventListener('pointermove', e => { if (desk.move(e)) return; if (at?.id !== e.pointerId) return; bay.turn(e.clientX - at.x, e.clientY - at.y); at.x = e.clientX; at.y = e.clientY; }); for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, e => { if (desk.up(e)) { bay.held = desk.fingers.size > 0; return; } if (at?.id === e.pointerId) { at = null; bay.held = false; } });
+  v.addEventListener('pointermove', e => { if (desk.move(e)) return; if (at?.id !== e.pointerId) return; bay.turn(e.clientX - at.x, e.clientY - at.y); at.x = e.clientX; at.y = e.clientY; }); for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, e => lift(e.pointerId));
 }

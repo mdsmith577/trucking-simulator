@@ -53,7 +53,7 @@ import { Nature } from './nature.js';
 import { pauseScreen } from './pause.js';
 import { Tint } from './tint.js';
 import { MOODS, QUICK, SHOW, Tour } from './tour.js';
-import { feel, fingers, gaze, keys, press, thumb } from './touch.js';
+import { dropFingers, feel, fingers, gaze, keys, mind, press, thumb } from './touch.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -390,7 +390,7 @@ function setCruise() {
 function drawCruise() { const b = $('cruise'), n = Math.round(cruise * 2.237), say = cruise ? `${n}` : ''; b.hidden = !cruise && !cruiseReady(); if (b.dataset.at === say) return; b.dataset.at = say; b.classList.toggle('on', !!cruise); $('cSet').textContent = say; b.setAttribute('aria-label', cruise ? `Cruise is holding ${n} miles an hour. Tap to turn it off.` : 'Hold this speed with cruise control'); }
 const mayLook = () => playing && camMode !== 'top';
 feel({ get quiet() { return fade.on; }, wake: () => wakeHud(), get playing() { return playing; }, get touring() { return !!tour; }, get cam() { return camMode; }, get manual() { return G.manual; }, mayLook, letGo, shift, lever, flip, blinkBy, fire, act, showFacts, openPause, setCruise, wakeSound: () => wakeSound(), nextCam: () => nextCam() }); // touch.js reads the fingers, the mouse and the keyboard
-function letGo() { cruise = 0; burnOut(); Object.assign(press, { gas: false, brake: false, horn: false }); for (const id in press) $(id).classList.remove('on'); thumb.on = false; thumb.value = 0; gaze.on = false; gaze.id = null; fingers.clear(); for (const k in keys) keys[k] = false; }
+function letGo() { cruise = 0; burnOut(); Object.assign(press, { gas: false, brake: false, horn: false }); for (const id in press) $(id).classList.remove('on'); thumb.on = false; thumb.value = 0; gaze.on = false; gaze.id = null; fingers.clear(); dropFingers(); for (const k in keys) keys[k] = false; }
 function shift() { if (Math.abs(t.v) > 2.5) return toast('Slow down to change direction'); t.gear *= -1; camMode = t.gear < 0 ? 'top' : 'chase'; if (t.solo) { if (t.gear < 0 && !G.seen.hitch && S.nearHitch(t, lot())) { G.seen.hitch = 1; toast(G.assist === 'easy' ? 'Hold Gas. The cab lines itself up. Slide the wheel to help it.' : 'Put the yellow marks on the green lane', 4500); } } else if (t.gear < 0 && !G.seen.back) { G.seen.back = 1; toast(G.assist === 'easy' ? 'Slide toward where you want the back of the trailer to go' : 'The trailer swings opposite to the way you steer', 4500); } showGear(); }
 const showGear = () => { $('gD').classList.toggle('on', t.gear > 0); $('gR').classList.toggle('on', t.gear < 0); drawShifter(); };
 
@@ -843,7 +843,7 @@ function drawRoom(dt) {
   for (const id of Object.keys(THINGS)) { const e = hqTags[id], p = room.spot(!Hq.owns(base(), id) && THINGS[id].sale || THINGS[id].tag), w = e.offsetWidth || 80, h = e.offsetHeight || 30, x = p ? p[0] - w / 2 : 0, y = p ? p[1] - h : 0, top = $('hqTop').getBoundingClientRect(), hit = (a, b, c, d) => x < c && x + w > a && y < d && y + h > b, ok = p && id !== hqAt && x > -w * 0.4 && x < innerWidth - w * 0.6 && y > 0 && y + h < low.top && !hit(top.left, top.top, top.right, top.bottom) && !used.some(q => hit(...q)); e.style.visibility = ok ? 'visible' : 'hidden'; if (ok) { e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; used.push([x, y, x + w, y + h]); } }
 }
 { // drag to look around, tap to pick
-  const v = $('hqView'); let at = null, moved = 0;
+  const v = $('hqView'); let at = null, moved = 0; mind(v, () => at ? [[at.id, at.x, at.y]] : [], id => { if (at?.id === id) { at = null; room.held = false; } });
   v.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no iOS magnifier
   v.addEventListener('pointerdown', e => { if (at) return; at = { id: e.pointerId, x: e.clientX, y: e.clientY }; moved = 0; room.held = true; wakeSound(); try { v.setPointerCapture(e.pointerId); } catch { /* already lifted */ } });
   v.addEventListener('pointermove', e => { if (at?.id !== e.pointerId) return; const dx = e.clientX - at.x, dy = e.clientY - at.y; moved += Math.hypot(dx, dy); at.x = e.clientX; at.y = e.clientY; if (moved > 8) { room.looked = true; room.turn(dx, dy); } });
@@ -933,6 +933,7 @@ let swipe = null; // the thumb on the patio: where it landed, where it is, and i
 { // Swipe up to throw. Speed comes from the last tenth of a second and direction from a little more, so a thumb can rest or aim before the flick.
   const v = $('ptView'), add = e => { for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) swipe.at.push([q.clientX, q.clientY, q.timeStamp]); swipe.x = e.clientX; swipe.y = e.clientY; if (swipe.at.length > 60) swipe.at.splice(0, 20); };
   v.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no iOS magnifier
+  mind(v, () => swipe ? [[swipe.id, swipe.x, swipe.y]] : [], id => { if (swipe?.id === id) swipe = null; });
   v.addEventListener('pointerdown', e => { if (swipe) return; wakeSound(); swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, at: [] }; add(e); try { v.setPointerCapture(e.pointerId); } catch { /* already lifted */ } });
   v.addEventListener('pointermove', e => { if (swipe?.id === e.pointerId) add(e); });
   v.addEventListener('pointercancel', e => { if (swipe?.id === e.pointerId) swipe = null; });
@@ -1536,8 +1537,9 @@ function drawAtlas() {
 }
 /* the full map: drag, pinch, and tap a place for directions */
 let chart = null, sel = null, redraw = 0; // chart: the middle of the map and its zoom, in screen pixels per meter. sel: what was tapped
+const LAND = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity }; for (const e of S.EDGES) for (const p of e.pts) { LAND.x0 = Math.min(LAND.x0, p.x); LAND.x1 = Math.max(LAND.x1, p.x); LAND.z0 = Math.min(LAND.z0, p.z); LAND.z1 = Math.max(LAND.z1, p.z); } // how far the roads reach, so the full map grows with them
 const fit = (w, h) => { const el = $('atlasMap'); return Math.min(el.clientWidth / w, el.clientHeight / h) * 0.94; };
-const near = () => ({ x: t.x, z: t.z, k: fit(840, 660) }), whole = () => ({ x: -11775, z: -700, k: fit(26200, 8600) });
+const near = () => ({ x: t.x, z: t.z, k: fit(840, 660) }), whole = () => ({ x: (LAND.x0 + LAND.x1) / 2, z: (LAND.z0 + LAND.z1) / 2 - 120, k: fit(LAND.x1 - LAND.x0 + 1100, LAND.z1 - LAND.z0 + 1325) }); // all the roads, with room for the names above the towns
 const soon = () => { cancelAnimationFrame(redraw); redraw = requestAnimationFrame(drawAtlas); };
 function openAtlas() { sel = null; chart = null; seek = ''; endSure = false; drawKinds(); show('atlas'); if (myRound()) { const l = houses().map(s => s.step), far = Math.min(...l.map(p => Math.hypot(p.x - t.x, p.z - t.z))); showOnMap(far < 500 ? [t, ...l] : l, 2.4); } else drawAtlas(); }
 const roadTo = p => { const s = S.spotPlace(p); return S.inLot(t.x, t.z) === s ? 0 : S.route(t, s).left; }; // meters by road
@@ -1611,12 +1613,15 @@ function drawPick() { // the card at the bottom of the full map
   $('aName').textContent = name; $('aSub').textContent = sub; $('aActs').replaceChildren(...acts.map(([text, f, main]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (main) b.className = 'go'; b.onclick = () => { wakeSound(); f(); }; return b; }));
 }
 {
-  const el = $('atlasMap'), on = new Map(); let moved = 0, many = false;
+  const el = $('atlasMap'), on = new Map(); let moved = 0, many = false; // on: where each finger is and where it landed. moved: the furthest a finger got from there, so a thumb that only rocks is still a tap
+  const land = e => on.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY]);
+  mind(el, () => [...on].map(([id, q]) => [id, q[0], q[1]]), id => { if (on.delete(id) && on.size < 2) many = false; });
+  el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); // no iOS magnifier
   const zoom = (f, px, py) => { const k = S.clamp(chart.k * f, whole().k * 0.9, 2.4), dx = px - el.clientWidth / 2, dy = py - el.clientHeight / 2; chart.x += dx / chart.k - dx / k; chart.z += dy / chart.k - dy / k; chart.k = k; };
-  const keep = () => { const more = 200 / chart.k; chart.x = S.clamp(chart.x, -7720 - more, 640 + more); chart.z = S.clamp(chart.z, -1840 - more, 3160 + more); soon(); }; // a little past the edge, because a card can cover part of the map
-  el.addEventListener('pointerdown', e => { if (!on.size) { moved = 0; many = false; } on.set(e.pointerId, [e.clientX, e.clientY]); if (on.size > 1) many = true; try { el.setPointerCapture(e.pointerId); } catch { /* already lifted */ } });
+  const keep = () => { const more = 200 / chart.k; chart.x = S.clamp(chart.x, LAND.x0 - more, LAND.x1 + more); chart.z = S.clamp(chart.z, LAND.z0 - more, LAND.z1 + more); soon(); }; // a little past the edge, because a card can cover part of the map
+  el.addEventListener('pointerdown', e => { if (!on.size) { moved = 0; many = false; } land(e); if (on.size > 1) many = true; try { el.setPointerCapture(e.pointerId); } catch { /* already lifted */ } });
   el.addEventListener('pointermove', e => {
-    const a = on.get(e.pointerId); if (!a || !chart) return; const b = [e.clientX, e.clientY], other = [...on].find(([id]) => id !== e.pointerId)?.[1]; on.set(e.pointerId, b); moved += Math.hypot(b[0] - a[0], b[1] - a[1]); if (moved < 9 && !many) return;
+    const a = on.get(e.pointerId); if (!chart) return; if (!a) { if (e.pointerType === 'touch' && !$('atlas').hidden) { many = true; land(e); } return; } /* a finger let go by mistake is picked up again, but is no tap */ const b = [e.clientX, e.clientY, a[2], a[3]], other = [...on].find(([id]) => id !== e.pointerId)?.[1]; on.set(e.pointerId, b); moved = Math.max(moved, Math.hypot(b[0] - a[2], b[1] - a[3])); if (moved < 9 && !many) return;
     const n = other ? 2 : 1; chart.x -= (b[0] - a[0]) / n / chart.k; chart.z -= (b[1] - a[1]) / n / chart.k;
     if (other) zoom(Math.hypot(b[0] - other[0], b[1] - other[1]) / Math.max(20, Math.hypot(a[0] - other[0], a[1] - other[1])), (b[0] + other[0]) / 2, (b[1] + other[1]) / 2); keep();
   });

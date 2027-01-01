@@ -4,6 +4,24 @@ const $ = id => document.getElementById(id);
 export const keys = {}, thumb = { on: false, value: 0 }, press = { gas: false, brake: false, horn: false }, fingers = new Map(); // fingers on the screen, oldest first, and what each one is doing
 // Dragging the open part of the screen looks around. It eases back when let go.
 export const gaze = { on: false, id: null, x: 0, y: 0, yaw: 0, tilt: 0, fromYaw: 0, fromTilt: 0 };
+// The screens that are dragged (the full map, the garage, the drawing pad, headquarters, the patio) keep their own fingers, and iOS does not always say that one has lifted.
+// So mind lets go of a finger that cannot be there any more. held: the fingers the screen knows, as [id, x, y]. drop: let go of one, without counting it as a tap.
+const minded = new Set();
+export const dropFingers = () => { for (const clear of minded) clear(); }; // a screen opened or closed, or the app went away
+export function mind(el, held, drop) {
+  const clear = () => { for (const [id] of held()) drop(id); }; minded.add(clear); let later = 0;
+  const match = list => { // more fingers known than the phone lists on this screen: keep the ones nearest to a listed one
+    const left = held(), keep = new Set(); if (left.length <= list.length) return;
+    for (const [x, y] of list) { let best = null, gap = Infinity; for (const q of left) { const d = Math.hypot(q[1] - x, q[2] - y); if (!keep.has(q[0]) && d < gap) { gap = d; best = q[0]; } } if (best !== null) keep.add(best); }
+    for (const [id] of left) if (!keep.has(id)) drop(id);
+  };
+  const listed = e => [...e.touches].filter(q => el.contains(q.target)).map(q => [q.clientX, q.clientY]);
+  el.addEventListener('pointerdown', e => { clearTimeout(later); if (e.isPrimary) clear(); }, true); // the first finger on the screen: any other one is left over
+  document.addEventListener('touchstart', e => { clearTimeout(later); match(listed(e)); }, { capture: true, passive: true });
+  for (const n of ['touchend', 'touchcancel']) document.addEventListener(n, e => { const list = listed(e); clearTimeout(later); later = setTimeout(() => match(list), 80); }, { capture: true, passive: true }); // a little later, so a lift that does arrive comes first
+  el.addEventListener('lostpointercapture', e => { if (e.pointerType === 'touch') setTimeout(() => drop(e.pointerId), 50); else drop(e.pointerId); });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) dropFingers(); }); addEventListener('pagehide', dropFingers);
 // Starts listening. game: what main.js hands over: playing, cam and manual as they are now, and what each button does.
 export function feel(game) {
   const pad = $('pad'), view = $('view'), PEDALS = ['gas', 'brake', 'horn'];
