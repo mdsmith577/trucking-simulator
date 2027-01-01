@@ -210,7 +210,7 @@ export function nearestRoad(x, z, h = null, line = 0, up = null) { // up: the le
 // A way along a road is e.i * 2, plus 1 when driving from a to b. A way matters, not only a crossing, because ramps are one-way and I-80 is left and joined only on the right.
 const plans = new Map(), way = (e, d) => e.i * 2 + (d > 0 ? 1 : 0); let before = null;
 const may = (e, d, q, qd) => { // may a truck that comes in on e go on along q?
-  if (q.bridge || (q.one && q.one !== qd)) return false; if (!(q.one && e.kind === 'interstate') && !(e.one && q.kind === 'interstate')) return true;
+  if (q.bridge || (q.one && q.one !== qd)) return false; if (q === e && e.kind === 'interstate' && (qd > 0 ? q.a : q.b).edges.filter(k => k.kind === 'interstate').length > 1) return false; /* no turning around in the middle of a highway, only where it ends (version 55) */ if (!(q.one && e.kind === 'interstate') && !(e.one && q.kind === 'interstate')) return true;
   const b = bendOf(e, d, q, qd); return b < 0.1 && b > -1.6;
 };
 const bendOf = (e, d, q, qd) => { const inn = heading(e, d > 0 ? e.len : 0, d, -1), out = heading(q, qd > 0 ? 0 : q.len, qd, 1); return Math.atan2(Math.sin(out - inn), Math.cos(out - inn)); };
@@ -245,7 +245,7 @@ function taking(n, t, p) {
   return n;
 }
 function start(t, place) { // where the truck is on the road, and which way to go from there
-  const p = plan(place), { dist, cost, via } = p, n = taking(nearestRoad(t.x, t.z, t.h, 60, t.up), t, p), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => (face * f < -0.35 ? n.e.kind === 'interstate' && n.x < -23100 ? AROUND : 90 : 0) /* no turning around on I-74 by the cities: it is raised, and the way around by Exit 5 or River Dr is short */ + (n.e.one && n.e.one !== f ? 400 : 0), l = way(n.e, -1), r = way(n.e, 1); // the wrong way down a ramp only when there is hardly another
+  const p = plan(place), { dist, cost, via } = p, n = taking(nearestRoad(t.x, t.z, t.h, 60, t.up), t, p), face = Math.sin(t.h) * n.dx + Math.cos(t.h) * n.dz, wrong = f => (face * f < -0.35 ? n.e.kind === 'interstate' && n.x < -23100 ? 3 * AROUND : 90 : 0) /* no turning around on I-74 by the cities: it is raised, so go around by Exit 5 or River Dr, up to 8 km */ + (n.e.one && n.e.one !== f ? 400 : 0), l = way(n.e, -1), r = way(n.e, 1); // the wrong way down a ramp only when there is hardly another
   const ways = [{ dir: -1, left: n.off + dist[l], cost: n.off + cost[l] + wrong(-1) }, { dir: 1, left: n.e.len - n.off + dist[r], cost: n.e.len - n.off + cost[r] + wrong(1) }];
   if (n.e === place.e) { const gap = place.off - n.off, dir = Math.sign(gap) || 1; ways.push({ dir, left: Math.abs(gap), cost: Math.abs(gap) + wrong(dir), direct: true }); }
   ways.sort((a, b) => a.cost - b.cost);
