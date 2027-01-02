@@ -1,4 +1,4 @@
-// Ohio, IL: the facts of the town (version 61). No graphics. How it was measured: "Kasbeer and Ohio, IL" in notes/roadmap.md. Half size
+// Ohio, IL: the facts of the town (version 61). No graphics. How it was measured: "Kasbeer and Ohio, IL" in notes/roadmap.md. Half size. Version 62: after the owner's pictures, drawn in ohioart.js
 import { sign } from './citykit.js';
 const PI = Math.PI, E = PI / 2, W = -PI / 2;
 export const OHI = { x: -2616, z: -5746 }; // IL 26 at IL 92
@@ -26,12 +26,17 @@ export const OHIO = {
   bare: [[-2969, -6013, 8]], // nor at the bend of Railroad St
   depots: [{ id: 'barn', name: 'Red Barn Freight & Supply', ...xz(o(-402.5, 232)), h: W, color: 0xa33b2c, nearer: true, loads: ['Tractor parts', 'Fence posts', 'Garden supplies', 'Hardware'] }],
   stops: [{ id: 'mile', name: 'Milepost 26 Fuel', ...xz(o(1, 480)), h: W, color: 0x2f6f5a, snack: 'Cornfield Cookie', meal: 'Flatland Hot Beef' }],
-  towers: [[...o(86, 284), 20, 7, 34, 0xb06a4a]], // the school, the real one is this big
-  rows: [[o(-23, 284), E, 3, ['HEARTHSTONE BAKERY', 'MORNING DEW CAFE', 'CLOVER PATCH STORE']], [o(24, 284), W, 2, ['RUST & WRENCH', 'WINDING LANE HARDWARE']]], // the fourth: names over the doors
+  // His pictures of the real town (version 62) say where these stand: the church on the northeast corner of Main and Jackson, the water tower just west of Main, the post office across from Van Buren St. How they look is in ohioart.js
+  rows: [[o(24, 367), W, 2, ['RUST & WRENCH', 'WINDING LANE HARDWARE']]],
+  trees: [[-14.5, 187.5, 1.5, 'elm', 0.3], [-25, 188.5, 1.35, 'elm', 0.6], [-17, 161, 1.2, 'pine', 0.4]].map(([e, n, size, kind, tint]) => ({ ...xz(o(e, n)), size, kind, tint })), // in the yard of the white house
   marks: [
-    mark('filling', o(-20, 347), E, 10, 12, 10, 10), mark('schoolfront', o(86, 284), W, 0, 0, 0, 0, { name: 'OHIO SCHOOL' }), // the school itself is in towers
-    mark('church', o(28, 228), W, 10, 20, 15, 12), mark('graves', o(91, 140), 0, 0, 0, 24, 30),
-    mark('field', o(91, 30), 0, 0, 0, 26, 18), mark('silos', o(-448, 318), 0, 60, 18, 36, 22, { name: 'OHIO' }), mark('tower', o(-110, 350), 0, 5, 5, 12, 12, { name: 'OHIO' }), mark('park', o(-110, 228), 0, 0, 0, 27, 20, { name: 'VILLAGE PARK' }),
+    mark('filling', o(-20, 347), E, 10, 12, 10, 10),
+    mark('graychurch', o(30, 283), W, 0, 0, 20, 21, { walls: [[10, -4.5, 13.5, 26], [10, 12.2, 7, 10], [-12.8, 7, 11, 13], [-1.5, 10.5, 8, 2]] }),
+    mark('cornerhouse', o(-29, 176.5), E, 0, 0, 15, 20, { walls: [[-1, 1, 12.2, 17], [1.2, -12.6, 7.6, 10]] }),
+    mark('mainrow', o(-22.5, 282), E, 38, 18, 20, 13, { names: ['HEARTHSTONE BAKERY', 'MORNING DEW CAFE', 'CLOVER PATCH STORE'] }),
+    mark('ohiotower', o(-42, 271), 0, 5, 5, 7, 7, { name: 'OHIO' }), mark('postoffice', o(-21, 311.5), E, 12, 13, 12, 11), mark('redschool', o(77.5, 284.5), W, 0, 0, 22, 15, { walls: [[0, -3, 39, 15]] }),
+    mark('graves', o(90.5, 141), W, 0, 0, 31, 25, { name: 'CEMETERY', wide: 62, long: 50 }), mark('field', o(91, 30), 0, 0, 0, 26, 19, { wide: 52, long: 38 }),
+    mark('silos', o(-454, 318), 0, 60, 18, 36, 22, { name: 'OHIO' }), mark('park', o(-110, 228), 0, 0, 0, 27, 20, { name: 'VILLAGE PARK' }),
   ],
   signs: [sign(['OHIO', 'Illinois'], xz([OHI.x + 15, OHI.z + 130]), 0, 6, 2.6, 1.8)],
 };

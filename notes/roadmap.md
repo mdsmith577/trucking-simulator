@@ -329,3 +329,12 @@ What was wrong, all three fixed without loosening a check:
 3. `free`: no hang, only too long (13 places, twice). The full map by thumb moved to `thumb.mjs` and `thumb2.mjs`, the same 210 checks.
 Checked against version 60: ground moved only within x -3220 to -2140, z -6420 to -4140. IL 26 is no steeper (7.0%), but lies up to 7 m higher or lower in Ohio, where the town is level. Ohio has 76,000 triangles in sight and Kasbeer 64,000, Princeton 118,000. A step of a truck takes the same time.
 Test changes from before, to tell him: `north.mjs` (the road is now cut into pieces by streets, and level ground in the towns is open), `towns.mjs` (nearer depots left out of the I-80 check), `nearest.mjs` (ten gas stations).
+
+### Ohio after his pictures (version 62, asked for and approved January 2, 2027)
+His eight pictures of the real town (Apple and Google street views) and three from the game. One push:
+1. The white house on the southwest corner of Main and Church, seen from both streets. No house number.
+2. The gray church on the northeast corner of Main and Jackson, where it stands in life (yes to moving buildings to their real spots), with the brick house and the grotto beside it. The two shops that stood there went north of Railroad St.
+3. The west side of Main like his downtown picture, with the made-up shop names kept (he agreed).
+4. The water tower just west of Main on Jackson, one column with OHIO down the side. 5. The post office across from Van Buren. 6. The school on Memorial with its two doorways.
+7. The cemetery and the ball field made smaller, inside their blocks. All roads stay.
+8. The gap in IL 26 by Kasbeer closed.
