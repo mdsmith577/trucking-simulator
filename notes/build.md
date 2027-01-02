@@ -16,6 +16,8 @@ Rewritten January 1, 2027 for the city kit (version 59). Read this first, then s
 | `server/index.js` | `MAP` up by one: new boards |
 | `notes` | `map.md`, `open.md`, `roadmap.md` |
 
+**Checking a map from here** (January 2, 2027): U.S. Census TIGERweb gives street lines as numbers in the cloud browser (`tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Transportation/MapServer/8/query`, layer 6 for highways, 9 for railroads), USGS 3DEP `exportImage` with a Stretch rule gives a height picture, and USGS NHD the creeks. Overpass and the OpenStreetMap API refuse. Bridges over I-80 near Princeton need `bank: 14`, like `OVERPASS`: with more, a pillar stands in the lanes.
+
 Only when the city needs it: an exit on I-80 (`roads.js`, `west.js`, copy Exit 27: search `EXIT27`), a river, a big bridge. Those are Opus work.
 
 **Never change the order of `CITIES`, or of anything in `SITES`, `PUMPS` or the roads.** The order decides the loads on every board. New things go at the end.

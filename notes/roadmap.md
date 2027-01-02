@@ -126,7 +126,7 @@ Earlier ideas not yet placed in a step:
             4. DONE. City kit: a new city is mostly one file of facts. Also drive every test trip once and let `routes`, `speech` and `guide` share the results. Opus 5.6, medium. Plan first.
                 - Approved January 1, 2027, in two pushes. **Push 1**, tests only: every trip driven once (`trips.mjs`, see `notes/tests.md`), live January 1, 2027 on his yes (commit 013f473). He also said to build push 2 in the same chat. **Push 2**, version 59: one facts file for each city, read through one short list of cities. Davenport moves fully into it, Moline only where the kit needs it (its two levels and river are one of a kind). Tests find depots, truck stops and streets by themselves. By hand stay landmarks, the features page with its picture, and version numbers. Push 2: his yes to go live on January 1, 2027 (commit 4f0fb77, every test passed). Next is step 5: Mike picks a city, Gemini gathers the facts.
                 - Proof for push 2: roads, depots, loads, heights, shops, trees, signs and where trucks may go are written down from version 58 and compared. Any difference stops the push. Also the upgrade tests. Old roads and depots keep their order, new cities go at the end. `APP` and `MAP` stay.
-            5. New cities: Gemini gathers facts, Claude checks all map positions, Opus plans, Sonnet builds. First: Kasbeer and Ohio, IL, planned and approved January 1, 2027, see "Kasbeer and Ohio" at the end of this file. Next is push 1, the land and IL 26 (Opus 5.6, medium).
+            5. New cities: Gemini gathers facts, Claude checks all map positions, Opus plans, Sonnet builds. First: Kasbeer and Ohio, IL, done January 2, 2027. Second: Dover, La Moille and Sublette, IL, approved January 2, 2027, see the last section of this file. Next is its push 1, the land and US 34 (Opus 5.6, medium).
             - Rule: if the same problem survives two fixes on Sonnet, stop, save to the test branch, and tell him to continue in a new Opus chat.
         - **4c-2, downtown Davenport**: the street grid, shops, skyline, Skybridge, riverfront, ballpark, **Cornet Cold Storage** at the west end by Marquette St, and a small truck stop there.
           - Live since January 1, 2027 as version 57 on his yes (see `HISTORY.md`). Next is 4c-3, the Exit 2 ramps (Opus 5.6, medium), after he has driven downtown.
@@ -338,4 +338,242 @@ His eight pictures of the real town (Apple and Google street views) and three fr
 4. The water tower just west of Main on Jackson, one column with OHIO down the side. 5. The post office across from Van Buren. 6. The school on Memorial with its two doorways.
 7. The cemetery and the ball field made smaller, inside their blocks. All roads stay.
 8. The gap in IL 26 by Kasbeer closed.
-Live January 2, 2027 (commit c7474b9). Next: he picks a new city, step 5a in the project doc `claude/build-plan.md`.
+Live January 2, 2027 (commit c7474b9). The next city is planned: "Dover, La Moille and Sublette, IL" below.
+
+## Dover, La Moille and Sublette, IL (approved by him January 2, 2027)
+
+Northeast from Princeton on US 34, then north on La Moille Rd. Everything a building chat needs is here: do not look it up again and do not ask what he already answered.
+
+**His answers** (January 2, 2027): every street in Sublette, about 75% of La Moille and Dover, all at half size; two depots (Sublette, La Moille) and one truck stop (La Moille), Dover is a village to drive through; three pushes; IL 92 from Ohio to La Moille as a later push of its own.
+
+**Push 1, Opus: the land and the roads.** US 34 from the end of Elm Pl over I-80, by Dover and La Moille, La Moille Rd to the west edge of Sublette. The land east of IL 26, two creek bridges. No towns, depots or truck stop. He drives it before push 2.
+**Push 2, Sonnet: Dover and La Moille.** Streets, depot, truck stop, landmarks.
+**Push 3, Sonnet: Sublette**, with US 52 and "Road ends" signs at both its ends.
+**Push 4, Opus: IL 92 from Ohio to La Moille**, two more creek bridges. It closes the loop.
+
+He approved the whole plan the same day, with the three short streets of Sublette left out (see below). Nothing is built yet. Push 1 is next. He may send street views of the real places for pushes 2 and 3: how a landmark looks and where it stands then follows his pictures. Keep names and addresses out, this repository is public.
+
+### How it was measured
+- Streets and roads: U.S. Census TIGERweb (about a meter), January 2, 2027, checked against openstreetmap.org and USGS aerial photos. Creeks: USGS NHD. Heights: USGS 3DEP.
+- Roads and land are a quarter size in the same frame as IL 26 (see Kasbeer and Ohio): x = -2771.97 + (lon + 89.469094) * 20862.5, z = -1480.89 - (lat - 41.399347) * 27767.5.
+- Towns are half size from one crossing: meters east = (lon - lon0) * 41725, north = (lat - lat0) * 55535. Dover from US 34 at East St (41.43686, -89.39357), La Moille from US 34 at IL 92 (41.53875, -89.27628), Sublette from US 52 at Main St (41.64321, -89.22781).
+- Where a quarter and a half size meet (both ends of Dover, the south of La Moille) the road was bent by hand to join. So was the start at Elm Pl, and the crossing of I-80, because I-80 runs its own way there in the game.
+- Heights were read off a picture. Against NORTH_GRID they differ by 0.3 m in the middle and under 0.8 m for nine of ten points.
+
+### What Gemini had wrong or left out
+- US 34 runs right through Dover, which has a grid of about ten streets. La Moille's IL 89 begins at the south end of town and IL 92 at the north end: not one junction.
+- La Moille's grain elevator is gone (by 2013). There are no tracks in La Moille, and none were found in Sublette: its bins stand on the old railroad bed. No railroad anywhere on this route.
+- Allen School is at 301 Main St, 1887, and still a school. Sublette has a yearly antique tractor and toy show in March.
+- From the aerial photos only, not confirmed: the two small buildings taken for the depot and caboose, and what the buildings at the edge of Dover are. His street views decide.
+
+### Push 1: what stands in the way today
+- Elm Pl (US 34) stops at -1840, -1015. Take away whatever closes it. US 34 begins exactly there and goes straight on (`straight` in `world.js`).
+- I-80 is crossed at x -1717 by a bridge of its own, like the ones in `BRIDGES`. Tried: `OVER34 = { x: -1717, z: on80(-1717)[1], ux: 0.2394, uz: -0.9709, top: 6.4, flat: 22, end: 140, bank: 14 }`, at the END of `BRIDGES`. No exit there, as in life. That ground is Princeton's flat ground, not the hills, so the bridge is like Main St's (`OVERPASS`), not like IL 78's. `bank` must be 14: with 27 a pillar is put in the middle of I-80, which has no grass there, and every truck going west runs into it (tried). Steepest about 8%, as on Main St's bridge.
+- `sim.js`, the line with `'edge'`: trucks may not go north of z -1880 except where `past` says so.
+- `EAST_X` (-1300) in `land.js` is where the hills end. The new land needs it at about 3380 (an edge of a map square of 260 m). `upland` fades to 0 over the last 300 m, so it must lie well east of Sublette. `prairie.js` draws squares i -16 up to `EAST_X` and j from -29: Sublette needs j from about -36 (z -9360). Moving `EAST_X` also changes what is flat between x -1300 and the old edge: look at the seam along `NORTH_Z` there, and at `brink`.
+- `world.js` paints Princeton's fields up to z -2100 and x -620: they overlap the new land.
+- `NORTH_GRID` stops at x -1572. Take `EAST_GRID` below for x over -1572; its first column is the last of `NORTH_GRID`. The land by IL 26 must not move: prove it with `tools/same.mjs`.
+- Beds: US 34 and La Moille Rd like IL 26 in `roads.js` (`north: true, pin: true`), US 34 through `northOf`. The creeks the same way. See what was tried below.
+- Much more land: keep the rule that nothing is worked out until a truck comes near, and time a step with `tools/time.mjs`.
+- Creek bridges, plain and low like the ones in `WATERS`: La Moille Rd over Big Bureau Creek at 1241, -5806 (ground 31 m, road about 32), US 34 over Pike Creek at about 912, -4235 (ground 27 m).
+- Big Bureau Creek joins `NORTH_CREEK` where that begins, at -1707, -3115. West of US 34 the course of Pike Creek is made up, so that it stays clear of the road.
+
+Big Bureau Creek, from the east, x and z:
+`[[1628,-6229],[1543,-6275],[1462,-6203],[1444,-6108],[1446,-5932],[1422,-5879],[1342,-5827],[1226,-5804],[1152,-5716],[1109,-5655],[1039,-5634],[1051,-5586],[1002,-5546],[959,-5495],[911,-5489],[829,-5546],[722,-5571],[678,-5568],[729,-5494],[743,-5432],[820,-5345],[683,-5310],[563,-5347],[521,-5390],[497,-5346],[477,-5279],[507,-5203],[398,-5044],[271,-5054],[215,-4971],[383,-4909],[416,-4866],[327,-4806],[246,-4758],[136,-4779],[100,-4715],[87,-4624],[-36,-4618],[-187,-4618],[-336,-4638],[-412,-4593],[-393,-4545],[-445,-4455],[-495,-4388],[-495,-4317],[-589,-4303],[-643,-4324],[-641,-4199],[-699,-4067],[-603,-3982],[-550,-3911],[-569,-3804],[-667,-3901],[-814,-3873],[-864,-3755],[-841,-3673],[-916,-3645],[-1132,-3762],[-1157,-3666],[-1183,-3538],[-1269,-3560],[-1370,-3538],[-1427,-3443],[-1422,-3400],[-1576,-3297],[-1723,-3261],[-1707,-3115]]`
+Pike Creek, moved up to 40 m east beside La Moille to clear the town's level ground:
+`[[1879,-5154],[1793,-4907],[1582,-4858],[1463,-4948],[1343,-4797],[1316,-4600],[1250,-4540],[1185,-4382],[1178,-4213],[912,-4235],[675,-4164],[560,-4230],[440,-4330],[300,-4420],[130,-4500],[-36,-4618]]`
+Heights along the roads, x,z:height in tenths of a meter above 204 m, every 100 m. In the towns the level ground decides:
+`US34 -1640,-1789:204 -1622,-1887:188 -1604,-1986:158 -1580,-2082:115 -1538,-2173:94 -1480,-2254:163 -1451,-2346:191 -1446,-2446:187 -1375,-2512:200 -1276,-2522:239 -1176,-2522:214 -1076,-2523:185 -986,-2560:178 -910,-2624:174 -843,-2698:168 -776,-2772:175 -708,-2846:220 -641,-2920:242 -571,-2991:252 -497,-3058:262 -423,-3125:216 -349,-3193:204 -275,-3260:241 -201,-3327:290 -127,-3394:315 -53,-3461:285 21,-3528:295 96,-3595:285 173,-3658:296 255,-3715:258 337,-3772:271 420,-3829:314 502,-3886:298 584,-3944:292 666,-4001:282 748,-4058:281 825,-4121:298 892,-4194:297 935,-4283:294 948,-4383:274 989,-4473:264 1049,-4552:293 1049,-4651:281 1062,-4750:317 1073,-4849:314 1083,-4949:351 1102,-5047:387 1145,-5137:416 1189,-5227:401 1233,-5316:392`
+`LAMOILLE_RD 1251,-5352:403 1249,-5452:377 1246,-5552:384 1244,-5652:335 1241,-5752:321 1242,-5852:347 1242,-5952:386 1241,-6052:421 1240,-6152:403 1239,-6252:423 1238,-6352:462 1236,-6452:486 1235,-6552:527 1242,-6651:548 1278,-6744:554 1303,-6839:562 1269,-6933:575 1254,-7031:575 1252,-7131:602 1251,-7231:598 1250,-7331:570 1249,-7431:613 1249,-7531:650 1248,-7631:678 1247,-7731:702 1246,-7831:711 1245,-7931:703 1244,-8031:705 1243,-8131:686 1242,-8231:683 1326,-8248:708 1426,-8249:728 1526,-8249:731 1626,-8250:738 1726,-8251:751 1826,-8252:769`
+
+```js
+// Every 200 m, in tenths of a meter above 204 m, USGS 3DEP, read off a height picture (half a meter at best). Rows go south, numbers go east, like GRID
+export const EAST_GRID = { x: -1572, z: -9481, step: 200, rows: [
+  [100,101,129,132,190,154,206,214,246,359,411,450,408,333,407,438,604,558,636,555,647,737,736,836], // z -9481
+  [116,136,146,158,180,297,219,297,330,346,458,471,545,455,439,642,708,731,772,674,764,824,871,784], // z -9281
+  [125,136,158,177,229,238,274,249,285,338,437,454,570,529,513,534,581,622,706,797,815,861,831,910], // z -9081
+  [140,161,185,208,216,255,316,341,412,378,446,561,521,639,596,574,665,726,823,810,837,859,859,874], // z -8881
+  [146,174,243,226,341,423,478,491,546,628,615,626,611,647,734,750,605,676,722,748,759,810,819,759], // z -8681
+  [140,274,362,274,296,361,457,514,594,698,744,716,711,614,664,719,738,724,701,743,770,768,751,706], // z -8481
+  [195,243,349,349,479,568,632,689,729,776,802,823,751,681,704,731,738,767,759,772,728,715,705,675], // z -8281
+  [222,278,366,513,639,693,699,723,754,796,816,796,747,689,699,701,735,775,739,710,692,688,681,628], // z -8081
+  [279,333,439,416,633,633,716,814,862,810,779,739,706,673,704,712,733,719,694,704,684,641,628,566], // z -7881
+  [408,424,518,523,538,721,744,756,744,759,663,682,642,655,697,678,694,661,644,662,633,600,602,551], // z -7681
+  [535,459,607,677,683,759,721,728,699,665,653,624,653,696,630,620,637,660,559,604,586,559,530,478], // z -7481
+  [574,627,738,726,720,699,649,670,674,622,566,637,651,613,566,605,610,576,558,532,505,522,457,517], // z -7281
+  [675,764,743,698,663,617,607,585,596,551,576,628,572,524,571,615,572,527,542,523,484,427,475,551], // z -7081
+  [818,773,691,628,628,607,535,571,534,526,613,639,542,531,560,562,533,498,489,457,412,464,505,537], // z -6881
+  [810,749,640,542,572,548,499,527,458,550,613,522,477,559,555,505,473,488,431,386,402,486,487,446], // z -6681
+  [677,615,576,513,494,532,493,417,476,571,530,472,523,523,498,411,454,391,412,436,464,441,468,528], // z -6481
+  [579,543,538,457,506,484,388,447,496,519,448,480,521,511,444,367,386,366,429,471,387,396,469,490], // z -6281
+  [526,524,436,490,465,452,384,458,508,427,402,503,493,422,406,317,337,388,471,389,397,477,432,507], // z -6081
+  [488,449,409,370,418,334,447,467,459,379,463,500,399,362,373,317,433,442,369,376,453,516,541,551], // z -5881
+  [407,431,410,407,401,349,408,445,362,456,491,435,374,354,321,405,425,363,375,422,429,536,478,596], // z -5681
+  [353,387,386,309,368,326,359,329,398,469,409,382,319,325,382,419,350,388,408,438,499,449,442,551], // z -5481
+  [276,343,302,338,316,348,330,429,427,407,308,277,359,376,372,338,317,384,396,489,433,403,446,499], // z -5281
+  [288,304,253,291,277,312,371,391,427,234,237,368,358,371,353,347,349,395,399,418,387,389,422,438], // z -5081
+  [227,265,214,229,267,296,377,287,387,286,210,334,373,315,288,378,410,478,413,381,404,383,380,358], // z -4881
+  [228,269,176,210,254,277,173,180,236,300,288,323,306,280,346,442,460,378,411,388,400,341,307,285], // z -4681
+  [239,226,159,222,231,279,209,336,204,255,223,266,260,289,344,382,333,357,392,333,340,307,272,218], // z -4481
+  [170,165,217,237,237,186,294,408,313,328,289,246,253,348,390,368,382,366,292,272,278,243,217,191], // z -4281
+  [146,198,224,236,210,170,223,409,329,279,261,253,297,365,306,390,378,308,339,234,219,148,159,164], // z -4081
+  [157,136,174,171,98,116,227,333,331,318,325,304,330,277,292,357,383,303,246,264,147,116,108,151], // z -3881
+  [146,116,138,116,191,187,202,330,356,262,227,318,272,305,234,283,379,277,259,168,167,119,85,94], // z -3681
+  [109,35,132,160,165,176,186,300,268,216,224,241,204,213,206,188,300,198,190,153,173,81,149,145], // z -3481
+  [119,129,110,142,144,165,223,254,200,179,166,214,162,213,254,331,306,243,127,92,162,89,146,142], // z -3281
+  [133,148,149,181,184,215,246,223,194,108,211,149,192,253,284,294,215,200,158,142,59,81,119,131], // z -3081
+  [141,164,205,229,226,204,166,206,151,171,231,182,244,226,226,169,139,118,59,56,130,141,139,88], // z -2881
+  [125,169,197,193,176,148,109,46,81,165,164,200,238,193,123,109,113,72,52,133,134,129,104,64], // z -2681
+  [154,228,194,157,141,135,101,110,163,167,119,137,184,242,87,127,116,27,98,115,101,107,44,73], // z -2481
+  [146,200,133,124,142,72,60,130,114,112,108,198,209,114,36,74,16,60,86,81,61,19,53,56], // z -2281
+  [115,109,119,87,91,67,122,72,112,117,164,181,154,99,29,-3,9,66,49,54,13,38,40,18], // z -2081
+  [201,117,113,92,61,-24,2,55,109,166,152,127,48,40,29,56,23,37,17,-11,-19,19,20,-14], // z -1881
+  [159,117,124,55,78,-26,46,66,73,168,94,98,21,-34,27,53,13,-2,-15,17,14,2,-18,1], // z -1681
+  [128,108,70,94,58,-51,61,19,66,137,63,12,-45,61,57,32,28,-66,6,23,14,2,-33,-24], // z -1481
+] };
+```
+
+### The facts
+Tried January 2, 2027 in a scratch copy with all four files, `EAST_X` at 3380, `EAST_GRID`, the beds and the bridge, but without the creeks: `city`, `towns`, `fuel`, `signs` and `hitch` pass, and a trailer makes every turn. All 600 trips were driven once with the wrong bridge, and only the ones going west on I-80 from Pine Hollow failed. With the right bridge those were driven again with all trips to and from both new depots (88 trips, those beyond Geneseo left out): every one arrives. Untried: creeks, pictures, frame rate, every other test.
+
+`public/east.js`, push 1. Add signs (US 34 EAST, DOVER, LA MOILLE, creeks) there, and a "Road ends" barrier at the last point of La Moille Rd until push 3:
+```js
+// US 34 from Princeton and La Moille Rd
+import { sign } from './citykit.js';
+export const US34 = [[-1840,-1015],[-1818,-1100],[-1772,-1240],[-1717,-1463],[-1662,-1686],[-1632,-1830],[-1590,-2060],[-1530,-2190],[-1459,-2280],[-1452,-2330],[-1449,-2413],[-1445,-2455],[-1411,-2490],[-1374,-2513],[-1340,-2521],[-1264,-2522],[-1196,-2522],[-1135,-2522],[-1050,-2524],[-950,-2580],[-598,-2967],[137,-3633],[780,-4080],[880,-4170],[935,-4280],[950,-4400],[1006,-4503],[1052,-4556],[1049,-4590],[1046,-4624],[1068,-4800],[1085,-4965],[1095,-5020],[1103,-5053],[1251,-5352]];
+export const LAMOILLE_RD = [[1251,-5352],[1241,-5771],[1243,-5886],[1235,-6577],[1237,-6639],[1299,-6796],[1305,-6826],[1300,-6855],[1264,-6945],[1253,-7041],[1242,-8247],[1607,-8250],[1827,-8252]];
+export const EAST = { name: 'US 34', road: true, places: { 'US 34 by Dover': [-598,-2967], 'La Moille Rd': [1235,-6577] }, streets: [['US 34', US34, 'highway', { town: null, r: 90, over: 'I-80' }], ['La Moille Rd', LAMOILLE_RD, 'highway', { town: null, r: 60 }]], signs: [] };
+```
+`public/dover.js`, push 2:
+```js
+// Dover, IL. e: meters east, n: meters north of US 34 at East St, half size
+import { lot, sign } from './citykit.js';
+const PI = Math.PI, E = PI / 2, W = -PI / 2;
+export const DOV = { x: -1196, z: -2522 }; // US 34 at East St (County Road 27)
+const o = (e, n) => [DOV.x + e, DOV.z - n], os = l => l.map(p => o(...p));
+const xz = ([x, z]) => ({ x, z }), mark = (kind, [x, z], h, w, d, cx, cz, more = {}) => ({ kind, x, z, h, w, d, cx, cz, ...more });
+export const DOVER = {
+  name: 'Dover', village: true, labels: [['DOVER', DOV.x + 130, DOV.z + 150]],
+  places: { 'downtown Dover': o(-66, 1) }, area: [DOV.x - 280, DOV.x + 90, DOV.z - 60, DOV.z + 260],
+  streets: [
+    ['East St', os([[1, 80], [0, 0], [0, -62], [0, -123], [1, -185], [1, -243], [1, -320]]), 'street', { r: 20 }],
+    ['South St', os([[-263, -242], [-177, -243], [-63, -242], [1, -242]]), 'street', { r: 20 }],
+    ['Adams St', os([[-253, -195], [-177, -184], [-64, -184], [1, -183]]), 'street', { r: 20 }],
+    ['Central St', os([[-252, -124], [-177, -123], [-65, -123], [0, -123], [63, -123]]), 'street', { r: 20 }],
+    ['Washington St', os([[-240, -64], [-177, -63], [-67, -63], [0, -62], [61, -61]]), 'street', { r: 20 }],
+    ['Marion St', os([[-178, -9], [-177, -63], [-177, -123], [-177, -184], [-177, -243]]), 'street', { r: 20 }],
+    ['Main St', os([[-68, 0], [-67, -63], [-65, -123], [-64, -184], [-63, -242]]), 'street', { r: 20 }],
+    ['Illinois St', os([[61, 0], [61, -61], [63, -123]]), 'street', { r: 20 }],
+  ],
+  pads: [{ x: DOV.x - 95, z: DOV.z + 120, w: 205, d: 215, fade: 110 }],
+  depots: [], stops: [], rows: [],
+  marks: [
+    mark('church', o(-34, -145), W, 10, 20, 12, 15), mark('hall', o(-45, -25), W, 14, 20, 14, 15, { name: 'POST OFFICE' }),
+    mark('green', o(-198, -37), 0, 0, 0, 9, 9), mark('green', o(-88, -93), 0, 0, 0, 16, 20), mark('graves', o(-28, -213), 0, 0, 0, 22, 18),
+  ],
+  signs: [sign(['DOVER', 'Illinois'], { x: -1547, z: -2119 }, -0.43, 6, 2.6, 1.8), sign(['DOVER', 'Illinois'], xz(o(110, 15)), E, 6, 2.6, 1.8)],
+};
+```
+`public/lamoille.js`, push 2:
+```js
+// La Moille, IL. e: meters east, n: meters north of US 34 at IL 92, half size
+import { sign } from './citykit.js';
+const PI = Math.PI, E = PI / 2, W = -PI / 2;
+export const LAM = { x: 1251, z: -5352 }; // US 34 at IL 92 and La Moille Rd
+const o = (e, n) => [LAM.x + e, LAM.z - n], os = l => l.map(p => o(...p));
+const xz = ([x, z]) => ({ x, z }), mark = (kind, [x, z], h, w, d, cx, cz, more = {}) => ({ kind, x, z, h, w, d, cx, cz, ...more });
+export const LA_MOILLE = {
+  name: 'La Moille', labels: [['LA MOILLE', LAM.x + 190, LAM.z + 450]],
+  places: { 'downtown La Moille': o(-165, -365), 'north La Moille': o(-60, -120) }, area: [LAM.x - 470, LAM.x + 60, LAM.z - 60, LAM.z + 820],
+  streets: [
+    ['IL 92', os([[-240, 2], [-150, 2], [0, 0]]), 'highway', { r: 30 }],
+    ['IL 89', os([[-199, -796], [-172, -843], [-159, -868]]), 'highway', { r: 40 }],
+    ['2600 North Ave', os([[-199, -796], [-148, -793], [-68, -793]]), 'street', { r: 20 }],
+    ['Park Ave', os([[-68, -793], [-83, -650], [-90, -549]]), 'street', { r: 20 }],
+    ['Cottage Ave', os([[-201, -618], [-80, -620]]), 'street', { r: 20 }],
+    ['Washington St', os([[-381, -509], [-173, -529.5], [-131, -538], [-90, -549]]), 'street', { r: 20 }],
+    ['Franklin St', os([[-283, -429], [-183, -443], [-123, -450], [-73, -458]]), 'street', { r: 20 }],
+    ['Martin St', os([[-480, -388], [-376, -388], [-272, -388], [-166, -386.5], [-116, -386], [-64, -385.5]]), 'street', { r: 20 }],
+    ['Railroad St', os([[-376, -333], [-160, -332], [-115, -331], [-67, -329]]), 'street', { r: 20 }],
+    ['Clark St', os([[-381, -509], [-376, -388], [-376, -333]]), 'street', { r: 20 }],
+    ['Broad St', os([[-131, -537], [-123, -450], [-116, -386], [-115, -331]]), 'street', { r: 20 }],
+    ['Canal St', os([[-90, -549], [-73, -458], [-64, -385.5], [-67, -329]]), 'street', { r: 20 }],
+  ],
+  pads: [{ x: LAM.x - 86, z: LAM.z + 87, w: 176, d: 207, fade: 110, at: 34.3 }, { x: LAM.x - 258, z: LAM.z + 575, w: 252, d: 305, fade: 110, at: 34.3 }], // two pieces: Big Bureau Creek runs close to the northwest corner
+  depots: [{ id: 'pike', name: 'Three-Way Ag Transfer', ...xz(o(-110, 1)), h: PI, color: 0x3f6b3a, nearer: true, loads: ['Livestock feed', 'Fence posts', 'Tractor parts', 'Seed corn'] }],
+  stops: [{ id: 'clover', name: 'Cloverfield Rest & Fuel', ...xz(o(-83, -166)), h: -2.03, color: 0x4a7a3c, snack: 'Clover Honey Bar', meal: 'Green Hill Pot Roast' }],
+  rows: [[o(-141, -362), W, 2], [o(-191, -359), E, 3]],
+  marks: [
+    mark('redbrick', o(-152, -508), W, 18, 20, 14, 12), mark('green', o(-151, -474), 0, 0, 0, 14, 17),
+    mark('depot', o(-262, -360), 0, 18, 8, 12, 8), mark('caboose', o(-231, -360), 0, 10, 3, 8, 5),
+    mark('graves', o(-41, -497), 0, 0, 0, 20, 20), mark('field', o(-28, -410), 0, 0, 0, 22, 18), mark('church', o(-255, -560), PI, 10, 20, 12, 15),
+  ],
+  signs: [sign(['LA MOILLE', 'Illinois'], xz(o(18, 110)), PI, 6, 2.6, 1.8), sign(['LA MOILLE', 'Illinois'], xz(o(-225, -880)), 0, 6, 2.6, 1.8)],
+};
+```
+`public/sublette.js`, push 3:
+```js
+// Sublette, IL. e: meters east, n: meters north of US 52 at Main St, half size
+import { sign } from './citykit.js';
+const PI = Math.PI, E = PI / 2, W = -PI / 2;
+export const SUB = { x: 2261, z: -8252 }; // US 52 at Main St
+const o = (e, n) => [SUB.x + e, SUB.z - n], os = l => l.map(p => o(...p));
+const xz = ([x, z]) => ({ x, z }), mark = (kind, [x, z], h, w, d, cx, cz, more = {}) => ({ kind, x, z, h, w, d, cx, cz, ...more });
+export const SUBLETTE = {
+  name: 'Sublette', labels: [['SUBLETTE', SUB.x - 330, SUB.z + 190]],
+  places: { 'downtown Sublette': o(-95, 0), 'US 52 in Sublette': o(-117, 102) }, area: [SUB.x - 450, SUB.x + 250, SUB.z - 290, SUB.z + 220],
+  streets: [
+    ['US 52', os([[-490, 373], [-338, 269], [-117, 102], [0, 0], [48, -42], [173, -173], [290, -298]]), 'highway', { r: 40 }],
+    ['Main St', os([[-434, 0], [-323, 0], [-236, 0], [-138, 0], [-92, 0], [-29, 0], [0, 0], [26, 0], [96, 0], [173, 0], [250, 0]]), 'main', { r: 20 }],
+    ['Inlet St', os([[-434, 0], [-434, 51], [-434, 101], [-435, 150], [-436, 204], [-440, 262], [-456, 350]]), 'street', { r: 20 }],
+    ['Virginia St', os([[-434, 51], [-282, 51], [-237, 51.5], [-191, 52], [-134, 52]]), 'street', { r: 20 }],
+    ['Santee St', os([[-434, 101], [-323, 101], [-280, 101], [-191, 102]]), 'street', { r: 20 }],
+    ['Gardner St', os([[-435, 150], [-328, 151], [-242, 151]]), 'street', { r: 20 }],
+    ['Public St', os([[-436, 204], [-329, 204]]), 'street', { r: 20 }],
+    ['Cook St', os([[-323, 101], [-323, 151]]), 'street', { r: 20 }],
+    ['Hale St', os([[-280, 0], [-280, 51], [-280, 101]]), 'street', { r: 20 }],
+    ['Center St', os([[-236, 0], [-237, 51.5]]), 'street', { r: 20 }],
+    ['Snyder St', os([[-191, 0], [-191, 52], [-191, 102]]), 'street', { r: 20 }],
+    ['Richmond St', os([[-61, 0], [-134, 52], [-191, 102], [-242, 151]]), 'street', { r: 20 }],
+    ['Reeve St', os([[-138, 0], [-134, 52]]), 'street', { r: 20 }],
+    ['N Front St', os([[-30, 26], [-31, 52], [-31, 102], [-31, 162], [-31, 250]]), 'street', { r: 20 }],
+    ['W Santee St', os([[-117, 102], [-92, 102], [-31, 102]]), 'street', { r: 20 }],
+    ['Seymore St', os([[-31, 162], [-61, 163], [-100, 176], [-163, 177]]), 'street', { r: 20 }],
+    ['Marvin St', os([[-78, 102], [-82, 139], [-80, 169]]), 'street', { r: 20 }],
+    ['E Virginia St', os([[-31, 52], [25, 52], [27, 101]]), 'street', { r: 20 }],
+    ['S Front St', os([[-29, 0], [-29, -50], [-29, -116], [-29, -149], [-28, -290]]), 'street', { r: 20 }],
+    ['First St', os([[-152, -51], [-92, -51], [-29, -50]]), 'street', { r: 20 }],
+    ['Third St', os([[-152, -150], [-92, -150], [-29, -149]]), 'street', { r: 20 }],
+    ['West St', os([[-152, 0], [-152, -51], [-152, -150]]), 'street', { r: 20 }],
+    ['John St', os([[-92, 0], [-92, -51], [-92, -150]]), 'street', { r: 20 }],
+    ['1st St', os([[-29, -116], [21, -68], [48, -42], [96, 0]]), 'street', { r: 20 }],
+    ['Poplar St', os([[52, 0], [72, -20], [119, -73]]), 'street', { r: 20 }],
+    ['2nd St', os([[95, -91.3], [119, -73], [140, -54], [96, 0]]), 'street', { r: 20 }],
+  ],
+  pads: [{ x: SUB.x - 110, z: SUB.z - 10, w: 410, d: 385, fade: 110 }],
+  depots: [{ id: 'silver', name: 'Silver Silo Grain Co.', ...xz(o(205, -207)), h: -0.79, color: 0x7d8790, nearer: true, loads: ['Seed corn', 'Soybeans', 'Sweet corn', 'Livestock feed'] }],
+  stops: [], rows: [[o(-122, -23), PI, 2], [o(-61, -23), PI, 3]],
+  marks: [
+    mark('binrow', o(-88, 50), -0.72, 40, 8, 22, 6), mark('binpair', o(-2, -34), -0.72, 34, 12, 18, 7),
+    mark('church', o(134, -22), PI, 10, 20, 12, 15), mark('graves', o(222, -27), 0, 0, 0, 33, 16, { name: 'CEMETERY', wide: 66, long: 32 }),
+    mark('field', o(-180, -120), 0, 0, 0, 22, 19), mark('hall', o(-172, -73), E, 14, 20, 14, 12, { name: 'COMMUNITY CENTER' }), mark('church', o(-259, 24), PI, 10, 20, 12, 15),
+  ],
+  signs: [sign(['SUBLETTE', 'Illinois'], xz(o(-475, 16)), W, 6, 2.6, 1.8)],
+};
+```
+
+### Pushes 2 and 3: what to know
+- `CITIES` gets `EAST`, then `DOVER`, `LA_MOILLE`, `SUBLETTE`, in that order, at the end.
+- Dover has no depot. `village: true` in its facts says so, and `tests/city.mjs` must allow it: `(c.village || c.depots?.length)`. Say so to him, it is a change of a test.
+- `nearest.mjs` counts gas stations twice: one more in both (push 2).
+- By road: Main Street Market to the La Moille depot 7.5 km, to Sublette 11.6. La Moille to Sublette 4.3. Both depots are `nearer: true`, so Princeton boards keep 3 long hauls of 8.
+- In La Moille the marks `redbrick`, `depot` and `caboose`, and in Sublette `binrow`, `binpair`: the bins exist (Kasbeer). `redbrick`, `depot` and `caboose` need a drawing in an art file. Allen School: 1887, two floors, red brick in the plan until his pictures say otherwise. The old depot is small, the caboose wooden and from the 1880s.
+- Left out in La Moille: High, Church, Locust, Howard, Gurney, Sheldon, Hubbard, Elm, Dayton, Burnett, 1st, 2nd, 3rd, Cemetery St and Wade Dr. In Dover: Pearl, High St, Park Ave. In Sublette only Chestnut St (a lane beside the bins, a trailer cannot turn into it), Prairieview St and Keith Arthur St.
+- Moved a little in Sublette so a trailer makes the turns: N Front St begins at US 52, Richmond St ends on Main St 30 m west of S Front St and runs on to Gardner St.
+- The pads of La Moille stay clear of Big Bureau Creek in the northwest and Pike Creek in the east. Do not make them wider.
+- Made-up names only. Depots: Three-Way Ag Transfer, Silver Silo Grain Co. Truck stop: Cloverfield Rest & Fuel. Shops: Hearth & Grain Bakery, Old Depot Antiques, Sunnyside Hardware, Maple Leaf General Store, Red Roof Diner, Creekside Tire & Wrench. In Sublette a shop window with toy tractors.
+
+### Push 4: IL 92, measured
+It leaves Ohio at the end of its IL 92 (-2416, -5747) and joins the west end of La Moille's (1011, -5354). In life, x and z:
+`[[-2615,-5746],[-1827,-5751],[-1230,-5747],[-1135,-5763],[-831,-5768],[493,-5765],[537,-5752],[575,-5726],[865,-5394],[904,-5371],[947,-5362],[1251,-5352]]`
+It crosses Masters Fork at about -673, -5768 (32 m, road about 36) and Big Bureau Creek near 777, -5495 (30 m, road about 43: the deep one).
