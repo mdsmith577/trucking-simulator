@@ -321,10 +321,11 @@ export const OHIO = {
 - No real brands. The names are from Gemini's list: Tallgrass Grain Exchange, Red Barn Freight & Supply, Milepost 26 Fuel. For shops: Hearthstone Country Bakery, Rust & Wrench Implement Repair, Clover Patch General Store, Morning Dew Cafe, Winding Lane Hardware, Prairie Stitch Workwear.
 - The places of the homes and shops come from the town's own streets, so look at them on one sheet before fixing anything by hand.
 
-### Where push 2 stands (January 2, 2027, branch `test/kasbeer-ohio`, commit b7252c4, not live)
-Built: both towns, depots, Milepost 26 Fuel, landmarks, shop names, help card and picture, versions (61, APP 42, MAP 21). 47 jobs passed on GitHub, routes and speech among them. Left, in this order:
-1. `rules pieces`: 3 points of the Ohio church walkway are painted under a lawn (world about x -2597..-2592, z -5975; squares are 260 m, so x -2600 is an edge). Tried two fixes, neither worked: moving the church 6 m east, and drawing lawn and walk with `p.group` in `hamlet.js` (both undone). Run with a `console.log` of `top` for layer 0.1 to see which shape wins.
-2. `phone nearest`: "back to the list" fails twice. Not looked at yet.
-3. `phone free`: 194 ok, 0 failed, but stopped at the 15 minute limit both tries, around `#aBack`. Not looked at: the new places in Kasbeer and Ohio may make it too long, or it is the same cause as 2.
-4. Then all tests, refresh the private preview (seed `barn`), and ask for his yes. The Cloudflare build of the test branch also failed once.
-Test changes already made, to tell him: `north.mjs` (the road is now cut into pieces by streets, and level ground in the towns is open), `towns.mjs` (nearer depots left out of the I-80 check), `nearest.mjs` (ten gas stations, not nine).
+### Where push 2 stands (January 2, 2027, branch `test/kasbeer-ohio`, tested commit fdbe7ec, not live)
+Built and finished: both towns, depots, Milepost 26 Fuel, landmarks, shop names, help card and picture, versions (61, APP 42, MAP 21). All 53 jobs passed on GitHub on the first try, the preview (seed `barn`) is up to date, and he has the sheet of pictures. **Waiting for his yes.** Then push to `main`, check `/api/ping` for 61, and move this to `HISTORY.md`.
+What was wrong, all three fixed without loosening a check:
+1. Church walkway: lawn and walk were two shapes in two map squares. Now one `p.group` in `hamlet.js`.
+2. `nearest`: the second count of gas stations still said 9. Now 10, like the first.
+3. `free`: no hang, only too long (13 places, twice). The full map by thumb moved to `thumb.mjs` and `thumb2.mjs`, the same 210 checks.
+Checked against version 60: ground moved only within x -3220 to -2140, z -6420 to -4140. IL 26 is no steeper (7.0%), but lies up to 7 m higher or lower in Ohio, where the town is level. Ohio has 76,000 triangles in sight and Kasbeer 64,000, Princeton 118,000. A step of a truck takes the same time.
+Test changes from before, to tell him: `north.mjs` (the road is now cut into pieces by streets, and level ground in the towns is open), `towns.mjs` (nearer depots left out of the I-80 check), `nearest.mjs` (ten gas stations).
