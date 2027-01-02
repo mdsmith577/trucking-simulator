@@ -16,7 +16,7 @@ export const rib = (mid, t, deck, side) => { const k = 1 - t * t; return { f: mi
 const PATH = [22, 26.4], WALKS = [EXIT2.x - 318, O.x - O.half]; // the path for walkers: from and to, meters from the middle and places along the road
 
 // The pieces of the outer wall of I-74 between two places, without the opening where a raised ramp leaves. lane: is a ramp still in the outer lane there?
-const GAPS = RAMPS2.map(r => opening(r)), shut = (side, f, g) => { const [a, b] = GAPS[side > 0 ? 0 : 1].map(s => EXIT2.x - s); return f >= a || g <= b ? [[f, g]] : [[f, b], [a, g]].filter(([p, q]) => q - p > 0.05); }, lane = (side, f) => { const r = RAMPS2[side > 0 ? 0 : 1], s = EXIT2.x - f; return s < r.to + 60 && s > r.to - 75; };
+const GAPS = RAMPS2.map(r => opening(r)), shut = (side, f, g) => { const [a, b] = GAPS[side > 0 ? 0 : 1].map(s => EXIT2.x - s); return f >= a || g <= b ? [[f, g]] : [[f, b], [a, g]].filter(([p, q]) => q - p > 0.05); }, lane = (side, f) => { const r = RAMPS2[side > 0 ? 0 : 1], s = EXIT2.x - f; return s < r.to + 60 && mid2(r, s) < 21.8; };
 
 export class Arches {
   // land: Pieces. solid: the layer for nearly all of it. white: the layer for the arches, lit up at night

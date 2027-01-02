@@ -14,6 +14,7 @@ const SHOTS = {
   geneseo: { at0: [-14452, -3612, Math.PI], time: 10, cam: 'free', eye: [3, 7.5, -26], at: [-3, 5, 30] },
   mississippi: { at0: [-21665, -5069, 1.9], time: 62.2, cam: 'free', eye: [-17, 15, -14], at: [26, -5, 14] },
   bridge: { at0: [-21994.7, -5357.7, 3.338], time: 18.2, cam: 'free', eye: [24, 9, -42], at: [-7, 8, 44], up: 1 },
+  ramps: { at0: [-21881.9, -4910.7, -2.959], time: 17.6, cam: 'free', eye: [44, 20, -62], at: [-4, 2, 40], up: 1 },
   overlook: { at0: [-21943.5, -5693.5, -1.515], time: 17.4, cam: 'free', eye: [-20, 8, -20], at: [30, 3, 10] },
   downtown: { at0: [-27135, -5459, -1.5708], time: 17.2, cam: 'free', eye: [9, 12, -34], at: [0, 8, 60] },
   davenport: { at0: [-24330.3, -5585.0, -0.842], time: 17.2, cam: 'free', eye: [11, 9, -40], at: [6, 5, 50] },
