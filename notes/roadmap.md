@@ -170,7 +170,7 @@ Watch out for:
 
 ## Kasbeer and Ohio, IL (approved by him January 1, 2027)
 
-**Push 1 is built** (January 2, 2027, version 60, branch `test/il-26`). What it taught is in `notes/map.md`, "The land north of Princeton". The facts live in `public/north.js`. For push 2: `NORTH` is already in `CITIES`, so add only `KASBEER` and `OHIO` after it. IL 26 is painted on level ground by itself where a town's pads are, yards there stand on the hills, and `northOf` makes its bed. IL 92 must stay on the pads of Ohio, or it needs a bed of its own. Put the names of the towns on the signs in `north.js`, and change "The towns come next" on the features page. The scenic drive does not use IL 26 yet: an idea for him.
+**Push 1 is done and live** (January 2, 2027, version 60, on his yes). Push 2 waits until he has driven it. What it taught is in `notes/map.md`, "The land north of Princeton". The facts live in `public/north.js`. For push 2: `NORTH` is already in `CITIES`, so add only `KASBEER` and `OHIO` after it. IL 26 is painted on level ground by itself where a town's pads are, yards there stand on the hills, and `northOf` makes its bed. IL 92 must stay on the pads of Ohio, or it needs a bed of its own. Put the names of the towns on the signs in `north.js`, and change "The towns come next" on the features page. The scenic drive does not use IL 26 yet: an idea for him.
 
 North from Exit 56 on IL 26. Everything a building chat needs is here: do not look it up again and do not ask what he already answered. Push 1 is Opus work, push 2 is Sonnet work.
 
