@@ -7,7 +7,7 @@
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawn, execFileSync } from 'child_process'; import { fileURLToPath } from 'url';
 
 // Rules: no phone and no server. PLAIN ones have nothing but rules, the others need RULES=1.
-const PLAIN = ['trips', 'tint', 'pieces', 'west', 'bridge', 'ramps', 'river', 'downtown', 'north', 'city', 'pavement', 'signs', 'routes', 'streets', 'hitch', 'hard'];
+const PLAIN = ['trips', 'tint', 'pieces', 'west', 'bridge', 'ramps', 'river', 'downtown', 'north', 'east', 'city', 'pavement', 'signs', 'routes', 'streets', 'hitch', 'hard'];
 const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 'hq', 'toss', 'garage', 'shift', 'street', 'voice', 'cargo', 'guide', 'speech', 'facts', 'light', 'rain', 'fade', 'arrival', 'moments', 'tour', 'cars', 'parcels', 'towns', 'fuel'];
 // These measure how fast the game is, so nothing else may run beside them. They go first. trips.mjs is here because it uses every processor itself, and NEEDS lists the tests that read what it saved. The long ones start next, so that none is left over at the end.
 const ALONE = ['pieces', 'street', 'cargo', 'trips'], LONG = ['tour', 'towns'], NEEDS = ['routes', 'speech', 'guide'];

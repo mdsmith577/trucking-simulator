@@ -6,6 +6,7 @@ const open = async (width, height, shared, join = '') => { const c = await b.new
 const keep = async (p, name) => { await p.screenshot({ path: '/tmp/pic.png' }); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', '/tmp/pic.png', '-vf', 'scale=640:360:flags=lanczos', '-q:v', '4', `public/pics/${name}.jpg`]); console.log(name); };
 // each one places the truck, then draws a single frame. eye and at: the camera, [across, up, ahead] of the truck. Without them the game's own view is used
 const SHOTS = {
+  us34: { at0: [3844, -5735, Math.PI], time: 17.6, cam: 'free', eye: [15, 9, -24], at: [-8, 1, 80] },
   west: { road: -6330, light: 'sunset', cam: 'chase' },
   sheffield: { at0: [-5775.5, -190, 0], time: 15, cam: 'free', eye: [5, 6.5, -25], at: [-1, 2, 20] },
   wyanet: { at0: [-2537, -565.7, Math.PI / 2], time: 10, cam: 'free', eye: [7, 7.5, -25], at: [-5, 2.5, 30] },

@@ -21,7 +21,7 @@ export class Prairie {
   constructor(land, solid, farm, plant) { this.land = land; this.solid = solid; this.farm = farm; this.plant = plant; }
   note() { // one small note for each part of each square. The order in time matters little, because all of it has depth
     for (let i = Math.floor(-28200 / SIZE); (i + 1) * SIZE <= EDGE + 1; i++) { const z = line(Math.max(TURN, Math.min(EDGE, (i + 0.5) * SIZE))); for (let j = Math.floor(Math.min(z - 980, north((i + 0.5) * SIZE)) / SIZE); j <= Math.floor(((i + 1) * SIZE < -26259 ? -4680 : Math.max(z + 980, south((i + 0.5) * SIZE) + 780)) / SIZE); j++) this.square(i, j); }
-    for (let i = -16; (i + 1) * SIZE <= EAST_X + 1; i++) for (let j = -29; (j + 1) * SIZE <= NORTH_Z + 1; j++) this.square(i, j, ['ground', 'beds', 'things']); // north of Princeton, beside IL 26
+    for (let i = -16; (i + 1) * SIZE <= EAST_X + 1; i++) for (let j = i < 0 ? -29 : -36; (j + 1) * SIZE <= NORTH_Z + 1; j++) this.square(i, j, ['ground', 'beds', 'things']); // north of Princeton, beside IL 26, US 34 and La Moille Rd
   }
   square(i, j, parts = ['ground', 'road', 'beds', 'things']) { const k = `${i},${j}`, done = this.done ||= new Set(); if (done.has(k)) return; done.add(k); for (const part of parts) this.land.note(this.solid, this, 'draw', [part, i, j], [k]); }
   // A triangle belongs to the square of its first corner, so each square draws a little past its edges and keeps only its own.

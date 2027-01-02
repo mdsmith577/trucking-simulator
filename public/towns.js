@@ -2,6 +2,7 @@
 // Sheffield, Annawan, Atkinson and Geneseo are half size, like Princeton (the owner, December 31, 2026), laid out from one fixed point each. The land, I-80 and US 6 between them are at one quarter.
 // The streets were read off openstreetmap.org (© OpenStreetMap contributors). About a third of the back streets are left out, in Geneseo about half. x is east, z is south, in game meters.
 import { IL26_BRIDGE } from './north.js';
+import { EAST_BRIDGES, EAST_RAIL } from './east.js';
 import { CITIES, all } from './cities.js';
 import { CROSS_M, MOLINE, TRACK_M, streetOf } from './moline.js';
 import { ANNAWAN as A, ATKINSON as K, EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO as G, SHEFFIELD as M, WYANET as Y } from './west.js';
@@ -90,4 +91,4 @@ export const ROWS = [[y(196, -18), 0, 4], [y(345, 32), N, 3], [s(23, 39), W, 3],
 // Where a road crosses the tracks: x, z and the way the road runs. Where one crosses the canal: x, z
 // Where a street in Moline crosses the tracks
 const meet = k => { const l = streetOf(k); for (let i = 1; i < l.length; i++) for (let j = 1; j < TRACK_M.length; j++) { const [ax, az] = l[i - 1], [bx, bz] = l[i], [cx, cz] = TRACK_M[j - 1], [dx, dz] = TRACK_M[j], d = (bx - ax) * (dz - cz) - (bz - az) * (dx - cx), t = ((cx - ax) * (dz - cz) - (cz - az) * (dx - cx)) / d, u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / d; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return [ax + (bx - ax) * t, az + (bz - az) * t, Math.atan2(bx - ax, bz - az)]; } };
-export const CROSSINGS = [...CROSS_M.map(meet), [...y(271, 7), Math.PI / 2], [...y(158, 56), 0], [...s(176, -24), 0], [...a(0, -28), 0], [...k(201, -223), 0], [...k(89, -255), -0.39], [...g(579, 1150), 0], [...g(160, 1274), 0], [...g(85, 1300), 0], [...g(-27, 1331), 0]], WATERS = [[EXIT45.x, -862], [EXIT33.x, -1868], [-5783, -538, Math.PI / 2], [-4658, -509, 1.36, 16], [-3700, 277, 1.46, 16], [...IL26_BRIDGE, 0.15, 20]]; // and there the way the road runs, when it is not north and south, and how long the walls are
+export const CROSSINGS = [...CROSS_M.map(meet), [...y(271, 7), Math.PI / 2], [...y(158, 56), 0], [...s(176, -24), 0], [...a(0, -28), 0], [...k(201, -223), 0], [...k(89, -255), -0.39], [...g(579, 1150), 0], [...g(160, 1274), 0], [...g(85, 1300), 0], [...g(-27, 1331), 0], EAST_RAIL], WATERS = [[EXIT45.x, -862], [EXIT33.x, -1868], [-5783, -538, Math.PI / 2], [-4658, -509, 1.36, 16], [-3700, 277, 1.46, 16], [...IL26_BRIDGE, 0.15, 20], ...EAST_BRIDGES]; // and there the way the road runs, when it is not north and south, and how long the walls are

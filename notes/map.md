@@ -23,6 +23,12 @@ Easy to break, moved word for word out of CLAUDE.md on December 31, 2026. Search
   - Heights are the real ones (`north`, from `NORTH_GRID`), without `UP` and `MOST`: from -14 m at the creek to 69 m by Ohio. They come up from 0 along `NORTH_Z`, `EDGE` and `EAST_X` (`upland`). West of `EDGE` they count only north of z -2200, where nobody gets, so the land beside I-80 did not move (199,644 points compared).
   - Beds with `north: true` (IL 26 and the creek) begin exactly at `NORTH_Z`, stay level for 22 m so nothing lies below the sheet `brink` there, and `pin` only looks at each other. A road there is as high as its bed across its whole width, because the creek runs right beside it.
   - `brink` now has two edges. It leaves out everything north of `NORTH_Z` - 9.
+- **The land northeast of Princeton, US 34 and La Moille Rd** (version 63). `EAST_X` moved from -1300 to 3380. East of x -1572 the heights come from `EAST_GRID` (`eastern` in `land.js`, over 200 m). `north` itself stayed as it was, because the windmills seen from IL 26 stand on it.
+  - Nothing by IL 26 moved as far as x -1600, which is past the haze (760 m). Trees and farms at 52 places along it are the same, and so are all homes and town trees.
+  - US 34 (`US34`) goes straight on from Elm Pl, and La Moille Rd (`LAMOILLE_RD`) from US 34. `straight` in `world.js` knows both. US 34 is in the list there of roads drawn up over a bridge (`high`).
+  - `OVER34` is its bridge over I-80, last in `BRIDGES`, with `bank: 14`. `tests/east.mjs` drives I-80 under it both ways, in both lanes and by the shoulder.
+  - Map squares north of z -7540 are only drawn east of x 0. Farms east of x -1800 face US 34 and La Moille Rd (`EAST_ROAD` in `plains.js`), the others IL 26.
+  - `tools/pics.mjs` takes places from the middle of Princeton, `tools/look.mjs` from the middle of the map.
   - Main St and IL 26 are two roads that go straight on (`straight` in `world.js`): no round crossing, and the lines do not stop.
   - The creek gets as wide and as high as the painted one of Princeton where the two meet (`rim` in `prairie.js`).
   - Trucks may go 80 m to both sides of IL 26 (`past` in `plains.js`), and anywhere on level ground. All of it is drawn from x -4160 to -1300 and up to z -7540.

@@ -3,6 +3,7 @@
 import { RIDGE_ROADS } from './ridge.js';
 import { DECK, LOW, RAMPS2, SHUT, TURN, mid2, ramp2, top2, beside, hill, lay, lie, median, medianAt, offset, over80, spot80, stacked, NORTH_Z } from './land.js';
 import { NORTH_CREEK } from './north.js';
+import { BUREAU_EAST, PIKE_CREEK } from './east.js';
 import { CITIES, all } from './cities.js';
 import { RIVER_67 } from './davenport.js';
 import { EAST_FOOT, OVERLOOK_DR, TILT, TRACK_M, WEST_FOOT } from './moline.js';
@@ -42,7 +43,7 @@ const I80 = [...ROAD, i1, i2, P(1100, -1480), P(1700, -1010), P(2050, -500), P(2
 lay(LINE80.slice(0, LINE80.findIndex(p => p[0] >= -3000))); // the land follows it, see land.js
 export const on80 = (x, o = 0) => { if (x < TURN) { const p = beside(x, o); return [p.x, p.z]; } let i = 1; while (i < LINE80.length - 1 && LINE80[i][0] < x) i++; const a = LINE80[i - 1], b = LINE80[i], u = unit(a, b), k = (x - a[0]) / (b[0] - a[0]); return [x - u[1] * o, a[1] + (b[1] - a[1]) * k + u[0] * o]; };
 // IL 78 over I-80 at Exit 33. I-80 runs on the slant there, so the bridge is longer
-export const OVER33 = { x: EXIT33.x, z: on80(EXIT33.x)[1], ux: 0, uz: -1, top: 6.4, flat: 33, end: 158, bank: 27 }, OVER27 = { ...OVER33, x: EXIT27.x, z: on80(EXIT27.x)[1] }, OVER10 = { ...OVER45, x: EXIT10.x, z: on80(EXIT10.x)[1] }, OVER5 = { ...OVER45, x: EXIT5.x, z: on80(EXIT5.x)[1] }, BRIDGES = [OVERPASS, OVER45, OVER33, OVER27, OVER10, OVER5]; // OVER27: State St over I-80 at Exit 27
+export const OVER33 = { x: EXIT33.x, z: on80(EXIT33.x)[1], ux: 0, uz: -1, top: 6.4, flat: 33, end: 158, bank: 27 }, OVER27 = { ...OVER33, x: EXIT27.x, z: on80(EXIT27.x)[1] }, OVER10 = { ...OVER45, x: EXIT10.x, z: on80(EXIT10.x)[1] }, OVER5 = { ...OVER45, x: EXIT5.x, z: on80(EXIT5.x)[1] }, OVER34 = { x: -1717, z: on80(-1717)[1], ux: 0.2394, uz: -0.9709, top: 6.4, flat: 22, end: 140, bank: 14 }, /* US 34, no exit there. bank must be 14, as at Main St */ BRIDGES = [OVERPASS, OVER45, OVER33, OVER27, OVER10, OVER5, OVER34]; // OVER27: State St over I-80 at Exit 27
 // How far south of the middle of I-80 a point is, anywhere along it
 export const from80 = (x, z) => { if (x < TURN) return offset(x, z); const a = on80(x - 2), b = on80(x + 2); return (z - (a[1] + b[1]) / 2) * 4 / Math.hypot(4, b[1] - a[1]); };
 // Ramps on I-80 have a lane of their own beside it first (the owner chose real exit lanes, December 31, 2026). LANE: from the middle of I-80 to the middle of that lane
@@ -145,7 +146,9 @@ const northOf = l => { const i = l.findIndex(p => p[1] < NORTH_Z), from = i ? l.
 { const by = name => roads.findLast(r => r.name === name && !r.east), way = (name, flat) => { const r = by(name); return { kind: 'road', name, line: round(r.pts, r.r), half: KIND[r.kind], flat, grade: 0.07 }; };
   lie([way('US 6', 34), way('IL 40', 13), way('IL 78', 13), way('Lathrop St', 13), { kind: 'canal', line: round(CANAL, 90), half: 13, flat: 17, grade: 0.012 }, { kind: 'rail', line: round(TRACK.slice(0, HEAD), 120), half: 6, flat: 9, grade: 0.03 }, { kind: 'rail', line: round(TRACK.slice(HEAD - 2, 1 - TAIL), 120), half: 6, flat: 9, grade: 0.03, rides: true }, { kind: 'rail', line: round(TRACK.slice(-TAIL), 120), half: 6, flat: 9, grade: 0.03 }, (() => { const r = roads.find(r => r.east); return { kind: 'road', name: 'US 6 east', line: round(r.pts, r.r), half: KIND.highway, flat: 34, grade: 0.07, home: -3420, pin: true }; })(), ...[TRACK_M, ...all('rails')].map(l => ({ kind: 'rail', line: round(l, 60), half: 6, flat: 9, grade: 0.03 })), ...[['West Bureau Creek', WEST_BUREAU], ['Big Bureau Creek', BIG_BUREAU]].map(([name, l]) => ({ kind: 'creek', name, line: round(l, 60), half: 6, flat: 12, grade: 0.06, home: 0, pin: true })), { kind: 'river', name: 'Rock River', line: round(ROCK_RIVER, 200), half: 30, flat: 36, grade: 0.012, runs: p => -25 + 6 * Math.min(1, Math.max(0, (p.x + 23700) / 1300)) },
     // north of Princeton (version 60). They begin exactly at the edge of the flat ground
-    { ...way('IL 26', 13), line: northOf(way('IL 26').line), north: true, pin: true }, { kind: 'creek', name: 'Big Bureau Creek north', line: northOf(round(NORTH_CREEK, 60)), half: 6, flat: 12, grade: 0.06, north: true, pin: true }]); }
+    { ...way('IL 26', 13), line: northOf(way('IL 26').line), north: true, pin: true }, { kind: 'creek', name: 'Big Bureau Creek north', line: northOf(round(NORTH_CREEK, 60)), half: 6, flat: 12, grade: 0.06, north: true, pin: true },
+    // and east of there (version 63)
+    { ...way('US 34', 13), line: northOf(way('US 34').line), north: true, pin: true }, { ...way('La Moille Rd', 13), north: true, pin: true }, ...[['Big Bureau Creek east', BUREAU_EAST], ['Pike Creek', PIKE_CREEK]].map(([name, l]) => ({ kind: 'creek', name, line: round(l, 60), half: 6, flat: 12, grade: 0.06, north: true, pin: true }))]); }
 export const OVER80 = { x: OVER6.x, z: on80(OVER6.x)[1] }; // the middle of the bridge that I-80 itself is on
 // The pillars under the bridges of I-80, two under each deck. O: the bridge, a: a point on the road below, u: the way that road runs, w: how many meters beside its middle the row stands
 const row = (O, a, u, w) => [-17.5, -8.5, 8.5, 17.5].map(o => {

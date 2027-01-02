@@ -68,3 +68,5 @@
 - Version 60, IL 26 north of Princeton: does it run smoothly on a real iPhone by the windmills near Ohio, do the hills feel right, and does the windmill close to the road (51 m) look good?
 - Version 61, Kasbeer and Ohio: smoothness in both towns on a real iPhone, the climb into Ohio (IL 26 now levels off at the town, at most 7% as before), and the names over the shop doors.
 - Version 62, Ohio after his pictures: do the church, the house, the post office, the school and the storefronts look right on a real iPhone, and is downtown still smooth?
+
+- Version 63, US 34 and La Moille Rd: nobody has driven it on an iPhone yet. Look at the bridge over I-80 (from above and below), the edge of the flat land just north of it, the climb to Sublette, both creek bridges, and night and rain.

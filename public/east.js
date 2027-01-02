@@ -1,0 +1,19 @@
+// US 34 from the end of Elm Pl in Princeton over I-80, by Dover to La Moille, and La Moille Rd from there to the west edge of Sublette: the roads, two creeks and the signs. Facts only, no graphics. The land there is in land.js (wilds) and its heights in heights.js (EAST_GRID).
+// A quarter size, as in life: see "Dover, La Moille and Sublette, IL" in notes/roadmap.md for how it was measured.
+import { sign } from './citykit.js';
+export const US34 = [[-1840,-1015],[-1818,-1100],[-1772,-1240],[-1717,-1463],[-1662,-1686],[-1632,-1830],[-1590,-2060],[-1530,-2190],[-1459,-2280],[-1452,-2330],[-1449,-2413],[-1445,-2455],[-1411,-2490],[-1374,-2513],[-1340,-2521],[-1264,-2522],[-1196,-2522],[-1135,-2522],[-1050,-2524],[-950,-2580],[-598,-2967],[137,-3633],[780,-4080],[880,-4170],[935,-4280],[950,-4400],[1000,-4498],[1034,-4556],[1046,-4620],[1068,-4800],[1085,-4965],[1095,-5020],[1103,-5053],[1238,-5300],[1251,-5352]];
+export const LAMOILLE_RD = [[1251,-5352],[1256,-5396],[1241,-5771],[1243,-5886],[1235,-6577],[1237,-6639],[1305,-6824],[1264,-6945],[1253,-7041],[1242,-8247],[1607,-8250],[1827,-8252]];
+// Big Bureau Creek above IL 26, from the east to where NORTH_CREEK begins (north.js)
+export const BUREAU_EAST = [[1628,-6229],[1543,-6275],[1462,-6203],[1444,-6108],[1446,-5932],[1422,-5879],[1342,-5827],[1226,-5804],[1152,-5716],[1109,-5655],[1039,-5634],[1051,-5586],[1002,-5546],[959,-5495],[911,-5489],[829,-5546],[722,-5571],[678,-5568],[729,-5494],[743,-5432],[820,-5345],[683,-5310],[563,-5347],[521,-5390],[497,-5346],[477,-5279],[507,-5203],[398,-5044],[271,-5054],[215,-4971],[383,-4909],[416,-4866],[327,-4806],[246,-4758],[136,-4779],[100,-4715],[87,-4624],[-36,-4618],[-187,-4618],[-336,-4638],[-412,-4593],[-393,-4545],[-445,-4455],[-495,-4388],[-495,-4317],[-589,-4303],[-643,-4324],[-641,-4199],[-699,-4067],[-603,-3982],[-550,-3911],[-569,-3804],[-667,-3901],[-814,-3873],[-864,-3755],[-841,-3673],[-916,-3645],[-1132,-3762],[-1157,-3666],[-1183,-3538],[-1269,-3560],[-1370,-3538],[-1427,-3443],[-1422,-3400],[-1576,-3297],[-1723,-3261],[-1707,-3115]];
+// Pike Creek, up to 40 m further east than in life beside La Moille, and made up west of US 34, so that it stays clear of the road
+export const PIKE_CREEK = [[1879,-5154],[1793,-4907],[1582,-4858],[1463,-4948],[1343,-4797],[1316,-4600],[1250,-4540],[1185,-4382],[1178,-4213],[912,-4235],[675,-4164],[560,-4230],[440,-4330],[300,-4420],[130,-4500],[-36,-4618]];
+// Where the roads cross them: x, z, the way the road runs, and how long the walls are (WATERS in towns.js)
+export const EAST_BRIDGES = [[909.5, -4229.1, 2.69, 26], [1241.7, -5801.8, 3.13, 22]];
+export const EAST_RAIL = [-1801.7, -1149.5, 2.829]; // the railroad of Princeton (RAIL in scenery.js) crosses US 34 south of I-80
+export const EAST = { name: 'US 34', road: true, places: { 'US 34 by Dover': [-598, -2967], 'La Moille Rd': [1235, -6577] }, streets: [['US 34', US34, 'highway', { town: null, r: 90, over: 'I-80' }], ['La Moille Rd', LAMOILLE_RD, 'highway', { town: null, r: 90 }]],
+  signs: [
+    sign(['US 34', 'EAST'], { x: -1811, z: -1061 }, -0.26, 4.4, 2.8, 1.8), sign(['US 34 EAST', 'Dover', 'La Moille'], { x: -1765, z: -1210 }, -0.29, 8, 4.4, 1.8),
+    sign(['PIKE CREEK'], { x: 889, z: -4163 }, -0.64, 5, 1.3, 1.8), sign(['PIKE CREEK'], { x: 920, z: -4310 }, 2.93, 5, 1.3, 1.8),
+    sign(['US 34 WEST', 'Dover', 'Princeton'], { x: 1209, z: -5306 }, 2.68, 8, 4.4, 1.8), sign(['LA MOILLE RD', 'Sublette'], { x: 1267, z: -5396 }, 0, 8, 3, 1.8),
+    sign(['BIG BUREAU CREEK'], { x: 1259, z: -5736 }, 0, 6, 1.3, 1.8), sign(['BIG BUREAU CREEK'], { x: 1226, z: -5884 }, Math.PI, 6, 1.3, 1.8),
+    sign(['LA MOILLE RD', 'ROAD ENDS'], { x: 1739, z: -8234 }, -Math.PI / 2, 7, 3, 1.8, '#8a5a1f'), sign(['LA MOILLE RD', 'La Moille', 'Princeton'], { x: 1647, z: -8267 }, Math.PI / 2, 8, 4.4, 1.8)] };

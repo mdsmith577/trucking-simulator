@@ -2,12 +2,12 @@
 // East of EDGE everything is flat at 0, as Princeton always was. The hills are where they are in life. The owner wants them easy to notice, larger than their real grade (December 31, 2026), so they are taller too, see UP.
 import { EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, OVER6, OVER74, REST, ROCK, overAt } from './west.js';
 import { PADS } from './towns.js';
-import { CITY_GRID, GRID, NORTH_GRID } from './heights.js';
+import { CITY_GRID, EAST_GRID, GRID, NORTH_GRID } from './heights.js';
 import { CITY_Y, WATER_Y, afloat } from './moline.js';
 import { bridged } from './cities.js';
 export const EDGE = -3380, END = -26884, TURN = -23699; // where the flat part ends (also the edge of a map square), and where the highway ends. TURN: east of here a place on the highway is its x. West of here the road turns north, so it is counted in meters along the road instead, on from the same number (it is a whole slab, see prairie.js)
-// The land also has height north of Princeton (version 60): north of NORTH_Z, as far east as EAST_X. Both are edges of a map square. Everything about the hills asks wilds, never x < EDGE alone
-export const NORTH_Z = -1820, EAST_X = -1300, wilds = (x, z) => x < EDGE || (z < NORTH_Z && x < EAST_X);
+// The land also has height north of Princeton (version 60): north of NORTH_Z, as far east as EAST_X (version 63: past Sublette, it was -1300). Both are edges of a map square. Everything about the hills asks wilds, never x < EDGE alone
+export const NORTH_Z = -1820, EAST_X = 3380, wilds = (x, z) => x < EDGE || (z < NORTH_Z && x < EAST_X);
 export const UP = 2.4, MOST = 24; // gentle rises are 2.4 times as tall as in life, and nothing gets much over MOST meters up or down, so the deep valleys stay about as they are
 export const FLAT = 21, SIDE = 82; // meters from the middle of I-80: level up to here, and from here on the land is as it was. In between are the ditch and the slope
 export const STEEP = 0.075; // the steepest I-80 gets. Real interstates stop at about 0.04
@@ -28,7 +28,8 @@ let northX = NaN, northZ = NaN, northY = 0;
 export function north(x, z) { if (x !== northX || z !== northZ) { northY = upNorth(x, z); northX = x; northZ = z; } return northY; }
 function upNorth(x, z) { const g = smooth((z + 2200) / 119) * smooth((-2600 - x) / 150); return g <= 0 ? read(NORTH_GRID, x, z, true) : g >= 1 ? read(GRID, x, z, true) : read(NORTH_GRID, x, z, true) * (1 - g) + read(GRID, x, z, true) * g; } // GRID knows only the part by the creek
 const ours = (x, z) => smooth((-2200 - z) / 200) * smooth((x + 4700) / 500); // 0 to 1: west of EDGE, how much the real heights count. Nobody gets there, and the land beside I-80 stays as it is
-function upland(x, z) { if (x < EDGE) return north(x, z) * ours(x, z); return north(x, z) * smooth((NORTH_Z - z) / 170) * smooth((EAST_X - x) / 300) * Math.max(smooth((x - EDGE) / 170), ours(x, z)); } // it comes up from 0 along Princeton
+const eastern = (x, z) => { const k = smooth((x + 1572) / 200); return k <= 0 ? north(x, z) : k >= 1 ? read(EAST_GRID, x, z, true) : north(x, z) * (1 - k) + read(EAST_GRID, x, z, true) * k; }; // from one list of heights to the other. north stays as it was for the windmills seen from IL 26
+function upland(x, z) { if (x < EDGE) return north(x, z) * ours(x, z); return eastern(x, z) * smooth((NORTH_Z - z) / 170) * smooth((EAST_X - x) / 300) * Math.max(smooth((x - EDGE) / 170), ours(x, z)); } // it comes up from 0 along Princeton
 function read(GRID, x, z, real = false) {
   const { rows, step } = GRID, W = rows[0].length, H = rows.length, u = Math.max(0, Math.min(W - 1.001, (x - GRID.x) / step)), v = Math.max(0, Math.min(H - 1.001, (z - GRID.z) / step)), i = Math.floor(u), j = Math.floor(v), at = (a, b) => rows[Math.max(0, Math.min(H - 1, b))][Math.max(0, Math.min(W - 1, a))];
   const row = b => curve(at(i - 1, b), at(i, b), at(i + 1, b), at(i + 2, b), u - i); const y = curve(row(j - 1), row(j), row(j + 1), row(j + 2), v - j) / 10; return real ? y : Math.tanh(y * UP / MOST) * MOST;
