@@ -320,3 +320,11 @@ export const OHIO = {
 - Landmarks for an art file, made-up names only: round grain bins in Kasbeer (six big ones in a slanted row, two larger ones south of them), and a small old filling station on the northwest corner of Main and Railroad in Ohio (20 m west, 342 m north of the crossing). The water tower and the village park are made up, he was told.
 - No real brands. The names are from Gemini's list: Tallgrass Grain Exchange, Red Barn Freight & Supply, Milepost 26 Fuel. For shops: Hearthstone Country Bakery, Rust & Wrench Implement Repair, Clover Patch General Store, Morning Dew Cafe, Winding Lane Hardware, Prairie Stitch Workwear.
 - The places of the homes and shops come from the town's own streets, so look at them on one sheet before fixing anything by hand.
+
+### Where push 2 stands (January 2, 2027, branch `test/kasbeer-ohio`, commit b7252c4, not live)
+Built: both towns, depots, Milepost 26 Fuel, landmarks, shop names, help card and picture, versions (61, APP 42, MAP 21). 47 jobs passed on GitHub, routes and speech among them. Left, in this order:
+1. `rules pieces`: 3 points of the Ohio church walkway are painted under a lawn (world about x -2597..-2592, z -5975; squares are 260 m, so x -2600 is an edge). Tried two fixes, neither worked: moving the church 6 m east, and drawing lawn and walk with `p.group` in `hamlet.js` (both undone). Run with a `console.log` of `top` for layer 0.1 to see which shape wins.
+2. `phone nearest`: "back to the list" fails twice. Not looked at yet.
+3. `phone free`: 194 ok, 0 failed, but stopped at the 15 minute limit both tries, around `#aBack`. Not looked at: the new places in Kasbeer and Ohio may make it too long, or it is the same cause as 2.
+4. Then all tests, refresh the private preview (seed `barn`), and ask for his yes. The Cloudflare build of the test branch also failed once.
+Test changes already made, to tell him: `north.mjs` (the road is now cut into pieces by streets, and level ground in the towns is open), `towns.mjs` (nearer depots left out of the I-80 check), `nearest.mjs` (ten gas stations, not nine).
