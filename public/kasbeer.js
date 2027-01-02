@@ -16,6 +16,7 @@ export const KASBEER = {
   ],
   pads: [{ x: KAS.x + 215, z: KAS.z - 15, w: 275, d: 115, fade: 90 }],
   depots: [{ id: 'tall', name: 'Tallgrass Grain Exchange', ...xz(k(372, -3)), h: PI, color: 0x8a6d2f, nearer: true, loads: ['Seed corn', 'Soybeans', 'Livestock feed', 'Sweet corn'] }],
+  bare: [[-2544, -4446, 9]], // no street trees inside the bend of 2040 East St: a trailer cuts it
   rows: [], marks: [
     mark('church', k(92, 25), PI, 10, 20, 12, 15), mark('hall', k(134, 101), 0, 14, 20, 14, 15, { name: 'POST OFFICE' }),
     mark('binrow', k(223, 70), 0.75, 44, 8, 24, 20), mark('binpair', k(232, 30), 0, 34, 15, 22, 12), // six big bins in a slanted row, two larger ones south of them

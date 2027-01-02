@@ -23,6 +23,7 @@ export const OHIO = {
     ['2000 East St', os([[-403, 397], [-402, 269], [-404, 1]]), 'street', { r: 20 }],
   ],
   pads: [{ x: OHI.x - 150, z: OHI.z - 285, w: 360, d: 295, fade: 110, at: 68.2 }, { x: OHI.x - 255, z: OHI.z + 22, w: 225, d: 14, fade: 110, at: 68.2 }, { x: OHI.x + 103, z: OHI.z + 22, w: 78, d: 14, fade: 110, at: 68.2 } /* the homes on both sides along the south of IL 92, clear of IL 26 */], // as high as the top of IL 26 was before the town, and far enough north that the climb stays gentle
+  bare: [[-2969, -6013, 8]], // nor at the bend of Railroad St
   depots: [{ id: 'barn', name: 'Red Barn Freight & Supply', ...xz(o(-402.5, 232)), h: W, color: 0xa33b2c, nearer: true, loads: ['Tractor parts', 'Fence posts', 'Garden supplies', 'Hardware'] }],
   stops: [{ id: 'mile', name: 'Milepost 26 Fuel', ...xz(o(1, 480)), h: W, color: 0x2f6f5a, snack: 'Cornfield Cookie', meal: 'Flatland Hot Beef' }],
   towers: [[...o(86, 284), 20, 7, 34, 0xb06a4a]], // the school, the real one is this big
