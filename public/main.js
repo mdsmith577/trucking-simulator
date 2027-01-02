@@ -51,7 +51,7 @@ import { Windmills } from './windmills.js';
 import { River } from './river.js';
 import { ISLE, SHORE } from './moline.js';
 import { all } from './cities.js';
-import { EDGE, shade } from './land.js';
+import { EAST_X, EDGE, NORTH_Z, shade, wilds } from './land.js';
 import { Nature } from './nature.js';
 import { pauseScreen } from './pause.js';
 import { Tint } from './tint.js';
@@ -89,8 +89,8 @@ const box = (w, h, d, m, x = 0, y = 0, z = 0, parent, cast = true) => { const o 
 const ground = new T.Mesh(new T.PlaneGeometry(4200, 4200), frost(mat(0x9fb765, { depthWrite: false }), 0.96, 0.15)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.renderOrder = -10; scene.add(ground);
 // Princeton's flat ground writes no depth, so the valley west of EDGE would be drawn right over the fields and I-80 in front of it. This sheet just under the flat ground is never seen, but hides what lies behind and below it.
 // It reaches 9 m past EDGE, where the ground is still higher than it, or a thin line stays open there. Reflections of a rainy night are drawn below the ground too, so then it leaves out what is close and the rest of town.
-const brink = new T.Mesh(new T.PlaneGeometry(1709, 5600), new T.ShaderMaterial({ colorWrite: false, uniforms: { wet: { value: 0 } }, vertexShader: 'varying vec3 vAt; void main() { vec4 p = modelMatrix * vec4( position, 1.0 ); vAt = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
-  fragmentShader: `uniform float wet; varying vec3 vAt; void main() { if ( wet > 0.01 && ( length( vAt.xz - cameraPosition.xz ) < ( vAt.x < ${(EDGE + 30).toFixed(1)} ? 28.0 : 50.0 ) || vAt.x > ${(EDGE + 400).toFixed(1)} ) ) discard; gl_FragColor = vec4( 1.0 ); }` })); brink.rotation.x = -Math.PI / 2; brink.position.set(EDGE + 845.5, -0.25, -900); brink.renderOrder = -0.5; scene.add(brink);
+const brink = new T.Mesh(new T.PlaneGeometry(2089, 5600), new T.ShaderMaterial({ colorWrite: false, uniforms: { wet: { value: 0 } }, vertexShader: 'varying vec3 vAt; void main() { vec4 p = modelMatrix * vec4( position, 1.0 ); vAt = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+  fragmentShader: `uniform float wet; varying vec3 vAt; void main() { float e = min( vAt.x - ( ${EDGE.toFixed(1)} ), vAt.z - ( ${NORTH_Z.toFixed(1)} ) ); if ( vAt.z < ${(NORTH_Z - 9).toFixed(1)} || ( wet > 0.01 && ( length( vAt.xz - cameraPosition.xz ) < ( e < 30.0 ? 28.0 : 50.0 ) || e > 400.0 ) ) ) discard; gl_FragColor = vec4( 1.0 ); }` })); brink.rotation.x = -Math.PI / 2; brink.position.set(EDGE + 1035.5, -0.25, -900); brink.renderOrder = -0.5; scene.add(brink);
 const labelTexture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 4; return x; };
 const fitText = (g, s, w, size) => { do g.font = `900 ${size}px Overpass, Arial, sans-serif`; while (g.measureText(s).width > w && (size -= 4) > 16); };
 
@@ -120,7 +120,7 @@ function buildDepots() {
   }
   { const s = S.BASE, g = new T.Group(); g.position.set(s.x, 0, s.z); g.rotation.y = s.h; scene.add(g); for (const [x, z, w, d] of [[0, 44, 62, 48], [-10, 60, 30, 20], [22, 58, 36, 22], [43, 69, 26, 24]]) { const p = new T.Mesh(new T.PlaneGeometry(w, d), pool); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.16, z); p.renderOrder = -2; g.add(p); } for (const x of [16, 28]) box(1, 0.25, 0.6, bulb, x, 5.3, 63.2, g, false); for (const x of [-16, -4]) box(0.35, 0.5, 0.35, bulb, x, 3.6, 63.9, g, false); } // the headquarters
   for (const s of S.SITES) {
-    const west = s.x < EDGE, g = new T.Group(); g.position.set(s.x, S.hill(s.x, s.z), s.z); g.rotation.y = s.h; scene.add(g);
+    const west = wilds(s.x, s.z), g = new T.Group(); g.position.set(s.x, S.hill(s.x, s.z), s.z); g.rotation.y = s.h; scene.add(g);
     for (const [w, d, x, z] of [[83, 86, 0, 45], ...(s.side ? [[s.side, 38, 41.5 + s.side / 2, 21]] : [])]) { const lot = new T.Mesh(new T.PlaneGeometry(w, d), west ? M.lot2 : M.lot); lot.rotation.x = -Math.PI / 2; lot.position.set(x, 0.07, z); lot.receiveShadow = true; lot.renderOrder = west ? 0.15 : -4; g.add(lot); }
     if (s.car) { const { x, z } = s.car; for (const k of [-1, 1]) box(27, 0.03, 0.2, M.white, x, 0.1, z + k * 2.1, g, false); for (const k of [-1, 1]) box(0.2, 0.03, 4.2, M.white, x + k * 13.4, 0.1, z, g, false); for (let i = 0; i < 7; i++) for (const k of [-1, 1]) box(0.14, 0.03, 4.6, M.white, x + k * (18.6 + i * 3.1), 0.1, 14.6, g, false); box(s.side, 2, 0.15, M.chrome, 41.5 + s.side / 2, 1.2, 41, g, false); box(0.15, 2, 30, M.chrome, 106, 1.2, 26, g, false); for (let k = 0; k < 6; k++) box(0.3, 2.6, 0.3, M.dark, 45 + k * 12, 1.3, 41, g); for (const k of [12, 26, 41]) box(0.3, 2.6, 0.3, M.dark, 106, 1.3, k, g); for (const k of [52, 90]) box(1.1, 0.3, 0.7, bulb, k, 7.4, 39.6, g, false), box(0.3, 7.4, 0.3, M.dark, k, 3.7, 40.4, g); const p = new T.Mesh(new T.PlaneGeometry(66, 40), pool); p.rotation.x = -Math.PI / 2; p.position.set(x + 6, 0.16, 24); p.renderOrder = -2; g.add(p); } // the painted spot for car haulers, in a part of the yard of its own
     const c = frost(mat(s.color), 0.92, 0.2);
@@ -1828,7 +1828,7 @@ function tick(dt, now) {
 }
 function pose(dt, t, inside = false) {
   mine.trailer.visible = true; mine.fill(!!t.grain, cornLevel(), G.job, rollFor('me', G.job, t.solo)); const lit = beams(); mine.pose(t, dt, input.brake > 0.1, lit); weird.truck(mine, wearing(), t, dt, clock, { odd: oddHere(), boost: t.boost, inside, going: playing, night: sky.night > 0.3 }); mine.doze(!!nap); sky.lamp(0, lit, t, along => S.deck(t.x + Math.sin(t.h) * along, t.z + Math.cos(t.h) * along, t.h, t.up));
-  ground.position.set(t.x, t.x < EDGE ? Math.min(0, S.hill(t.x, t.z)) - Math.min(8, (EDGE - t.x) / 20) : 0, t.z); /* in the hills it lies below the land, only for what is past the last square */ brink.visible = t.x > EDGE - 150 && t.x < EDGE + 900; brink.material.uniforms.wet.value = rainy(); showNear(t.x, t.z, scene.fog.far);
+  ground.position.set(t.x, t.x < EDGE ? Math.min(0, S.hill(t.x, t.z)) - Math.min(8, (EDGE - t.x) / 20) : t.z < NORTH_Z ? Math.min(0, S.hill(t.x, t.z)) - Math.min(8, (NORTH_Z - t.z) / 20) : 0, t.z); /* in the hills it lies below the land, only for what is past the last square */ brink.visible = (t.x > EDGE - 150 && t.x < EDGE + 900 && t.z > NORTH_Z - 150) || (Math.abs(t.z - NORTH_Z + 0) < 900 && t.z > NORTH_Z - 150 && t.x > EDGE - 150 && t.x < EAST_X + 900); brink.material.uniforms.wet.value = rainy(); showNear(t.x, t.z, scene.fog.far);
 }
 // The truck moves in fixed 60 Hz steps that rarely line up with the screen. Draw it part way between the last two.
 let before = null;
@@ -1844,7 +1844,7 @@ export function render(dt = 0, seen = t) {
   moveCamera(dt, seen); drawSky(); smallMoments(dt, seen); drawWet(seen); storm.draw(dt, shown, camera, sky.night, sky.u.low.value, cabin ? mine.cab.localToWorld(dryAt.set(0, 2.5 + mine.spots.seat[0], 3.6 + mine.spots.seat[1])) : null); sky.place(seen, camera); if (playing) { if (tour) drawTour(dt); else { drawHud(); quietly(dt); } } renderer.render(scene, camera);
 }
 const dryAt = new T.Vector3();
-function drawSky() { sky.time(looks(), shown); mills.draw(clock, camera, camera.position.x, { night: sky.night, clear: sky.u.clear.value, low: sky.u.low.value, sun: sky.sun.color }); river.draw(G.time, camera, { night: sky.night, clear: sky.u.clear.value, low: sky.u.low.value, sun: sky.sun.color }); }
+function drawSky() { sky.time(looks(), shown); mills.draw(clock, camera, camera.position.x, camera.position.z, { night: sky.night, clear: sky.u.clear.value, low: sky.u.low.value, sun: sky.sun.color }); river.draw(G.time, camera, { night: sky.night, clear: sky.u.clear.value, low: sky.u.low.value, sun: sky.sun.color }); }
 // Small moments on the open road, see moments.js. In a lesson only the geese, in the step about the quiet road.
 function smallMoments(dt, p) {
   if (tour) moments.step(playing ? dt : 0, { use: G.moments && !drill, open: playing && tour.auto && !gliding, next: tour.turning ? 0 : tour.left, steer: input.steer, gear: 1, time: tour.time * QUICK, hour: hourOf(looks()), w: shown, rained: false, seed: tourSeed, sun: sky.sunAt, me: { id: '', x: p.x, z: p.z, h: p.h, v: Math.max(0, p.v) }, others: [] }); else {

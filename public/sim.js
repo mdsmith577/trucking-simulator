@@ -136,7 +136,7 @@ const aloft = (t, h) => t.x < -24000 && typeof t.up === 'number' ? t.up === 1 : 
 export function hits(t) {
   scenery();
   for (const [pts, up] of [[cabPoints(t), aloft(t, t.h)], [trailerPoints(t), aloft(t, t.th)]]) for (const p of pts) {
-    if (p.x < EDGE - 40 ? past(p.x, p.z, up) : p.x > 770 || p.z < -1880 || p.z > (p.x > -300 ? 3190 : 2930)) return 'edge';
+    if (p.x < EDGE - 40 || p.z < -1880 ? past(p.x, p.z, up) : p.x > 770 || p.z < -1880 || p.z > (p.x > -300 ? 3190 : 2930)) return 'edge';
     const s = inLot(p.x, p.z);
     if (s) { const q = toLocal(s, p.x, p.z); for (const b of s.boxes || BOXES) if (q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]) return 'building'; }
     const hit = Scene.solidAt(p.x, p.z, up); if (hit) return hit;

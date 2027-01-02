@@ -5,7 +5,8 @@ import { BIG_BUREAU, WEST_BUREAU, COAL, GENESEO_CREEK, MARKS, ROWS, TRACK, WEST2
 import { TRACK_M, homely } from './moline.js';
 import { CITIES, all } from './cities.js';
 import * as Plains from './plains.js';
-import { EDGE, level, offset } from './land.js';
+import { EDGE, level, offset, wilds } from './land.js';
+import { MILLS } from './north.js';
 import { BASINS, HOMES, POOLS, RIDGE_AREA, TURN, WOODS } from './ridge.js';
 const BARE = new Set(CITIES.filter(c => c.streetHomes === false).map(c => c.name)); // cities without homes along their streets
 const T = (x, z) => ({ x: TOWN.x + x, z: TOWN.z + z });
@@ -36,7 +37,7 @@ function block(x, z, h, w, d, tag = 'building', low = null) {
 }
 // What is solid at this spot? `up` is true when the point belongs to a truck on the overpass.
 export function solidAt(x, z, up) {
-  if (x < EDGE) { const hit = Plains.solid(x, z, up); if (hit === 'bank') return 'rail'; if (hit && hit !== 'tree' && !(up && hit === 'rail')) return hit; }
+  if (wilds(x, z)) { const hit = Plains.solid(x, z, up); if (hit === 'bank') return 'rail'; if (hit && hit !== 'tree' && !(up && hit === 'rail')) return hit; }
   const list = solid.get(key(x, z)); if (!list) return null;
   for (const b of list) { if (b.low !== null && b.low === up) continue; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.w && Math.abs(dx * b.s + dz * b.c) < b.d) return b.tag; }
   return null;
@@ -116,6 +117,7 @@ export function build(SITES, toLocal, PUMPS = []) {
   // overpass sides, road ends and the covered bridge height bar. The first numbers are where the bridge itself ends and the bank begins
   for (const O of BRIDGES) { const B = O.bank; const h = Math.atan2(O.ux, O.uz), len = O.end - B - 14, mid = B + len / 2, at = (s, o) => [O.x + O.ux * s + O.uz * o, O.z + O.uz * s - O.ux * o];
   for (const k of [1, -1]) { for (const o of [8.6, -8.6]) block(...at(k * mid, o), h, 1.2, len, 'rail'); for (const o of [8.3, -8.3]) block(...at(0, o), h, 0.7, B * 2 + 2, 'rail', false); block(...at(k * (B + 1), 0), h, 16, 1.6, 'rail', true); } if (B > 14) block(O.x, O.z, h, 16, 1.6, 'rail', true); /* the pillars in the grass */ }
+  for (let i = 0; i < MILLS.length; i += 2) block(MILLS[i], MILLS[i + 1], 0, 5, 5); // the windmills beside IL 26
   for (const p of PIERS) block(p.x, p.z, p.h, 1.8, 1.8, 'rail', true); // under the bridge of I-80
   for (const n of NODES) if (n.edges.length === 1) { const e = n.edges[0], q = e.a === n ? e.pts[2] : e.pts.at(-3), f = Math.atan2(n.x - q.x, n.z - q.z); if (e.bridge || e.kind === 'local') continue; const s = { x: n.x - Math.sin(f) * 4, z: n.z - Math.cos(f) * 4, h: f, half: e.half + (e.kind === 'interstate' ? medianAt(n.x, n.z) : 0), name: e.label }; STOPS.push(s); block(s.x, s.z, f, s.half * 2 + 3, 1.4, 'closed'); }
   const b = EDGES.find(e => e.bridge), a = b.a.edges.length > 1 ? b.pts : [...b.pts].reverse(), q = a[Math.round(70 / 4)], q2 = a[Math.round(74 / 4)], f = Math.atan2(q2.x - q.x, q2.z - q.z);
@@ -158,7 +160,7 @@ function settle(SITES, toLocal) {
 const solidNear = (x, z) => { for (const [a, b] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) if (solidAt(x + a, z + b, false)) return true; return false; };
 const trees = new Map();
 export function treeAt(x, z) {
-  if (x < EDGE && Plains.solid(x, z) === 'tree') return true;
+  if (wilds(x, z) && Plains.solid(x, z) === 'tree') return true;
   for (const a of [-1, 1]) for (const b of [-1, 1]) { const list = trees.get(key(x + a, z + b)); if (list) for (const k of list) if (Math.abs(k.x - x) < 0.8 && Math.abs(k.z - z) < 0.8) return true; }
   return false;
 }

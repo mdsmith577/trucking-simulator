@@ -12,6 +12,7 @@ Rewritten January 1, 2027 for the city kit (version 59). Read this first, then s
 | `public/help.js` | A card on the features page. The number of depots counts itself |
 | `tools/pics.mjs` and `public/pics` | The picture for that card |
 | `public/version.js` | `VERSION`, `DATE` and `APP` up |
+| `public/north.js` | Only a road, no town: an entry with `road: true` has just `streets`, `places` and `signs`. `tests/city.mjs` skips the rules for towns. A road through hills also needs a bed in `roads.js` (search `north: true`) |
 | `server/index.js` | `MAP` up by one: new boards |
 | `notes` | `map.md`, `open.md`, `roadmap.md` |
 

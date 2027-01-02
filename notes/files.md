@@ -6,6 +6,7 @@
 - `server/index.js` one Cloudflare Durable Object per company. It owns money and loads; each phone owns its own truck position.
 - Distances are game meters. Miles on screen are 4x the real distance. x is east, z is south. Princeton's zero point is Main and Peru.
 - `public/davenport.js` River Dr to Davenport as facts: the road, the tracks, the shore, level ground, where trucks may go, homes and trees (no imports). `public/riverroad.js` draws what stands along it. `tests/river.mjs` checks it.
+- `public/north.js`: IL 26 north of Princeton: the road, Big Bureau Creek, Lime Creek, the windmills and the signs (version 60).
 - `public/heights.js` the real height of the ground, `GRID` (the countryside) and `CITY_GRID` (around the cities), read by `land.js`. Moved out of `west.js` and `moline.js` in version 56. `tools/look.mjs` pictures of any places on one sheet. `tools/time.mjs` how long a step of a truck takes, run before and after a change.
 - `cities.js` (version 59): the list of cities with a facts file. `citykit.js`: helpers for such a file. `cityart.js`: draws the landmarks, plain buildings and pavement of all of them. `tower.js`: one plain building. How to add a city is in `build.md`.
 - `tools/same.mjs`: compares the map of two versions, 32 lists from roads to loads, in seconds. For every change that only reorganizes code.

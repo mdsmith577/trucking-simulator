@@ -15,7 +15,7 @@ ok('every depot and truck stop of a facts file is in the game', all('depots').ev
 { const list = read('public/sw.js'), lost = fs.readdirSync(new URL('../public', import.meta.url)).filter(f => /\.js$/.test(f) && f !== 'sw.js' && !list.includes(`"${f}"`)); ok('every file of the game works with no signal', !lost.length, lost.join()); }
 { const wrong = S.SITES.filter(s => !D.freshBoard(s.id, 0).some(o => o.from === s.id || o.cargo)).map(s => s.id); ok('every depot has a board', !wrong.length, wrong.join()); }
 
-for (const c of CITIES) { const say = n => `${c.name}: ${n}`, sites = S.SITES.filter(s => (c.depots || []).some(d => d.id === s.id)), stops = S.PUMPS.filter(s => (c.stops || []).some(d => d.id === s.id)), yards = [...sites, ...stops];
+for (const c of CITIES.filter(c => !c.road)) { const say = n => `${c.name}: ${n}`, sites = S.SITES.filter(s => (c.depots || []).some(d => d.id === s.id)), stops = S.PUMPS.filter(s => (c.stops || []).some(d => d.id === s.id)), yards = [...sites, ...stops];
   ok(say('has what every city needs'), c.name && c.labels?.length && c.places && Object.keys(c.places).length && c.depots?.length && c.pads?.length);
   ok(say('every depot has at least 3 kinds of load, and every truck stop a snack and a meal'), c.depots.every(d => new Set(d.loads).size >= 3) && (c.stops || []).every(s => C.MENU[s.id]?.snack && C.MENU[s.id]?.meal));
 
@@ -47,4 +47,6 @@ for (const c of CITIES) { const say = n => `${c.name}: ${n}`, sites = S.SITES.fi
   if (c.area) ok(say('the middle of its area is in town'), T.townAt((c.area[0] + c.area[1]) / 2, (c.area[2] + c.area[3]) / 2) === c.name);
   if (c.inside) ok(say('says where trucks may go'), typeof c.drive === 'function' && (!c.under || typeof c.under === 'function'));
 }
+// an entry with road: true is only a road: no yards, no town. What is special about IL 26 is in north.mjs
+for (const c of CITIES.filter(c => c.road)) ok(`${c.name}: a road of its own, with places for the free drive test`, c.streets?.length && !c.depots && !c.stops && !c.area && c.streets.every(q => q[3]?.town === null) && Object.values(c.places).every(([x, z]) => S.nearestRoad(x, z).over < 60));
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0);

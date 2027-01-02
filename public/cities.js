@@ -2,7 +2,8 @@
 // roads, sim, loads, costs, towns, signs, scenery, plains, land, cityart and the full map in main read everything from here, and so does tests/city.mjs. What can be in a city is explained in notes/build.md.
 import { MOLINE_KIT } from './moline.js';
 import { DAVENPORT } from './davenport.js';
-export const CITIES = [MOLINE_KIT, DAVENPORT];
+import { NORTH } from './north.js';
+export const CITIES = [MOLINE_KIT, DAVENPORT, NORTH]; // an entry with road: true is only a road, without a town
 export const all = key => CITIES.flatMap(c => c[key] || []); // all('depots'), all('signs') ...
 const FENCED = CITIES.filter(c => c.inside), BRIDGED = CITIES.filter(c => c.under);
 // Inside a city that says where trucks may go, and not there
