@@ -56,7 +56,7 @@ If wanted:
 If the picture tests (`towns`, `geneseo`, `cities`, `moline`) get near 15 minutes, the new city needs its own file like `tests/moline.mjs`.
 
 ## Finds the new city by itself
-`trips`, `routes`, `speech`, `guide`, `city`, `towns`, `fuel`, `nearest`, `free`, `help`, `cars`, the picture tests and `signs`. Nothing to add there.
+`trips`, `routes`, `speech`, `guide`, `city`, `towns`, `fuel`, `nearest` (but raise its two counts of gas stations when a truck stop is added), `free`, `thumb`, `thumb2`, `help`, `cars`, the picture tests and `signs`. Nothing to add there.
 
 ## What is not in the kit
 Moline's streets, its two levels, Exit 2 and the Mississippi are one of a kind and stay in `moline.js`, `arches.js`, `land.js`, `river.js` and `signs.js`. Of Moline only the depots, shops, landmarks, level ground and names go through `cities.js` (`MOLINE_KIT`). Do not copy Moline. River Dr up to downtown Davenport (`RIVER_67`) keeps its own line in `roads.js`, because its place in the order of roads must not change. The older towns from Wyanet to Geneseo are in `towns.js` and `west.js`.
