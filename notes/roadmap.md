@@ -126,7 +126,7 @@ Earlier ideas not yet placed in a step:
             4. DONE. City kit: a new city is mostly one file of facts. Also drive every test trip once and let `routes`, `speech` and `guide` share the results. Opus 5.6, medium. Plan first.
                 - Approved January 1, 2027, in two pushes. **Push 1**, tests only: every trip driven once (`trips.mjs`, see `notes/tests.md`), live January 1, 2027 on his yes (commit 013f473). He also said to build push 2 in the same chat. **Push 2**, version 59: one facts file for each city, read through one short list of cities. Davenport moves fully into it, Moline only where the kit needs it (its two levels and river are one of a kind). Tests find depots, truck stops and streets by themselves. By hand stay landmarks, the features page with its picture, and version numbers. Push 2: his yes to go live on January 1, 2027 (commit 4f0fb77, every test passed). Next is step 5: Mike picks a city, Gemini gathers the facts.
                 - Proof for push 2: roads, depots, loads, heights, shops, trees, signs and where trucks may go are written down from version 58 and compared. Any difference stops the push. Also the upgrade tests. Old roads and depots keep their order, new cities go at the end. `APP` and `MAP` stay.
-            5. New cities: Gemini gathers facts, Claude checks all map positions, Opus plans, Sonnet builds.
+            5. New cities: Gemini gathers facts, Claude checks all map positions, Opus plans, Sonnet builds. First: Kasbeer and Ohio, IL, planned and approved January 1, 2027, see "Kasbeer and Ohio" at the end of this file. Next is push 1, the land and IL 26 (Opus 5.6, medium).
             - Rule: if the same problem survives two fixes on Sonnet, stop, save to the test branch, and tell him to continue in a new Opus chat.
         - **4c-2, downtown Davenport**: the street grid, shops, skyline, Skybridge, riverfront, ballpark, **Cornet Cold Storage** at the west end by Marquette St, and a small truck stop there.
           - Live since January 1, 2027 as version 57 on his yes (see `HISTORY.md`). Next is 4c-3, the Exit 2 ramps (Opus 5.6, medium), after he has driven downtown.
@@ -167,3 +167,154 @@ Watch out for:
 - Food stops are menu screens. The headquarters is a room you look around in, without walking.
 - Radio music must be ours or properly licensed.
 - Satellite screenshots are layout reference only. Never commit them.
+
+## Kasbeer and Ohio, IL (approved by him January 1, 2027, not built yet)
+
+North from Exit 56 on IL 26. Everything a building chat needs is here: do not look it up again and do not ask what he already answered. Push 1 is Opus work, push 2 is Sonnet work.
+
+**His answers** (January 1, 2027): every street in Kasbeer and about 75% of the streets in Ohio; two depots, one in each town; the truck stop in downtown Ohio; two pushes. He then approved the whole plan, with the truck stop on Main St just north of Long St, because its yard (124 by 88 m) does not fit in the blocks by the real gas station at Main and Railroad.
+
+**Push 1, Opus: the land north of Princeton and IL 26.** No depots yet. IL 26 from the end of Main St over Big Bureau Creek, by Kasbeer and the S-curve at 2600 North Ave, through Ohio to 190 m past Long St. A barrier and a "Road ends" sign there. He drives it before push 2.
+**Push 2, Sonnet: both towns**, from the facts below: streets, yards, truck stop, shops, landmarks, IL 92 with a "Road ends" sign at both ends.
+
+### How it was measured
+- Roads: Travel Mapping (`il.il026.wpt`, `il.il092.wpt`) and openstreetmap.org at zoom 14 to 17, January 1, 2027. Good to about 3 m in the towns, 5 to 10 m on the road between.
+- The land is a quarter size from Exit 56 (41.399347, -89.469094 is x -2772, z -1480.9): x = -2771.97 + (lon + 89.469094) * 20862.5, z = -1480.89 - (lat - 41.399347) * 27767.5. This is the frame `GRID` and `TURBINES` already have (checked: same heights, same windmills).
+- The towns are half size from their main crossing: Kasbeer from IL 26 at 2460 North Ave, Ohio from IL 26 at IL 92.
+- By road, flat test ground: Loose Lug to the Kasbeer depot 3.6 km, to the Ohio depot 5.3, to the truck stop 5.1. Main Street Market 5.1 and 6.7. Kasbeer to Ohio 2.4. Depot to truck stop in Ohio 0.6.
+
+### What Gemini had wrong or left out
+- Ohio has a real street grid of 17 named streets. Kasbeer has five.
+- The Kasbeer elevator is at the east end of 2470 North Ave, about 450 m east of IL 26, not on it. 4.4 million bushels, 1912, four dump pits and three dryers are right (its own site).
+- Ohio has a grain elevator too, at the west end of Railroad St on 2000 East St.
+- Left out: Big Bureau Creek, which IL 26 crosses 650 game meters north of Exit 56, and the wind farms (Walnut Ridge, Big Sky, Green River) on both sides of the road.
+
+### Push 1: what stands in the way today
+- `sim.js`, the line with `'edge'`: a truck east of `EDGE` cannot go north of z -1880.
+- `land.js`: `hill`, `bare` and the beds are flat 0 for every x >= `EDGE` (-3380). `plains.js` (trees, farms, `past`), `prairie.js` (`note`, `ground`) and `world.js` (flat or deep layers) ask the same `x < EDGE`. Replace it with one question, such as `wilds(x, z)`: west of `EDGE`, or north of about z -1790. Princeton south of that line must not move: prove it with `tools/same.mjs`.
+- Going north the flat ground ends where the creek valley begins, so the unseen sheet `brink` (`main.js`) is needed along that edge too, see `notes/map.md`.
+- Princeton's painted fields (`world.js`) reach north to about z -2100, so they overlap the new land.
+- `GRID` holds only copies of its edge north of about z -2230 at these places, so it cannot be used there. Take `NORTH_GRID` below.
+- **Heights.** Ohio is about 70 m above Exit 56, Kasbeer about 22. `UP` 2.4 and `MOST` 24 would press nearly all of that flat. Approved: real heights here (1 times, no limit). At quarter distance that is four times the real grade already. Blend it into the older rule west of `EDGE` and near z -2200.
+- Creek valley: the land falls 21 m between z -1900 and -1990. The bed of the road keeps to 7%, so the road comes down from 0 at z -1770 to about -10 at the creek on a bank, and climbs out again. The steepest after that is about 7% near z -4730.
+- The bridge: IL 26 crosses the creek at about x -2780, z -2133, close to north and south. A plain low bridge like the ones in `WATERS`. `CREEK` (`scenery.js`) ends at -3160, -1805 today: join it to the west end below. The covered bridge and its road stay as they are.
+- IL 26 must come after every older road. A try that worked: a third kind of entry in `CITIES`, `NORTH` with `road: true` and only `streets` and `places`. `tests/city.mjs` has to skip its city rules for an entry with `road: true`.
+- Main St ends at -2840, -1770. IL 26 begins exactly there. Take away whatever closes it, and change the signs that say so.
+- Traffic, fields and farms beside the road, the full map, and spoken directions ("IL 26") need a look.
+- It has to run smoothly on an iPhone: nothing worked out until a truck comes near.
+
+### Measured for push 1
+Creek, x and z. West part, from the bridge to where `CREEK` begins (add -3160, -1805 at the end):
+`[[-2776,-2134],[-2801,-2131],[-2788,-2096],[-2780,-2044],[-2783,-1972],[-2809,-1926],[-2850,-1918],[-2891,-1942],[-2932,-1974],[-2958,-1967],[-3020,-1942],[-3056,-1906]]`
+East part, away from the bridge:
+`[[-2727,-2139],[-2676,-2106],[-2604,-2082],[-2547,-2106],[-2537,-2167],[-2542,-2250],[-2501,-2286],[-2559,-2336],[-2628,-2325],[-2610,-2403],[-2477,-2397],[-2372,-2500],[-2456,-2541],[-2538,-2623],[-2573,-2746],[-2477,-2787],[-2405,-2873],[-2292,-2824],[-2132,-2838],[-2107,-2931],[-2015,-2992],[-1922,-2988],[-1707,-3115]]`
+Lime Creek, a small one east of IL 26, only to look at (the gap between the two parts was not read off):
+`[[-2599,-5345],[-2597,-5274],[-2614,-5166],[-2583,-5135],[-2605,-5048],[-2558,-4997],[-2566,-4925],[-2520,-4884],[-2463,-4864],[-2448,-4802],[-2489,-4731],[-2467,-4618]] [[-2456,-4480],[-2477,-4193],[-2508,-4134]]`
+City County Park lies between IL 26 and the creek's east side, about x -2755 to -2660, z -2130 to -1950: trees.
+
+Height along IL 26, z:height, in tenths of a meter above 204 m (Exit 56), USGS:
+`-1810:77 -1900:75 -1990:-136 -2080:-132 -2170:-105 -2260:-58 -2350:59 -2440:70 -2530:121 -2620:100 -2710:102 -2800:100 -2890:102 -2980:100 -3070:98 -3160:99 -3250:115 -3340:124 -3430:130 -3520:133 -3610:133 -3700:152 -3790:162 -3880:174 -3970:154 -4060:182 -4150:193 -4240:200 -4330:210 -4420:221 -4510:241 -4600:245 -4690:262 -4780:323 -4870:351 -4960:387 -5050:352 -5140:363 -5230:381 -5320:439 -5410:475 -5500:522 -5590:582 -5680:574 -5770:672 -5860:710 -5950:722 -6040:693 -6130:660`
+
+```js
+// Every 200 m, the same unit, USGS. Rows go south, numbers go east, like GRID
+export const NORTH_GRID = { x: -3972, z: -6481, step: 200, rows: [
+  [199,308,405,476,462,616,732,681,659,771,771,786,674], // z -6481
+  [271,344,438,630,762,753,702,673,708,761,751,631,578], // z -6281
+  [489,555,639,710,654,703,639,665,747,717,661,609,520], // z -6081
+  [555,586,570,532,561,620,686,688,682,607,595,552,493], // z -5881
+  [374,435,469,564,631,687,604,571,534,541,481,471,406], // z -5681
+  [579,625,620,614,604,550,527,459,506,506,441,334,362], // z -5481
+  [490,552,539,551,551,492,498,451,450,393,353,345,278], // z -5281
+  [414,439,455,484,431,426,416,357,369,348,304,310,289], // z -5081
+  [391,352,404,416,399,363,347,323,335,292,292,278,229], // z -4881
+  [364,372,386,355,329,309,302,270,266,241,231,247,230], // z -4681
+  [305,277,301,258,249,240,240,231,237,210,218,227,241], // z -4481
+  [270,207,243,232,197,191,202,197,201,200,211,212,179], // z -4281
+  [215,176,175,176,157,175,175,169,198,194,202,172,138], // z -4081
+  [150,133,127,139,142,146,130,169,172,164,174,89,163], // z -3881
+  [118,106,125,141,115,137,117,128,140,146,115,142,146], // z -3681
+  [77,114,118,151,106,93,124,125,133,135,41,124,109], // z -3481
+  [49,117,101,105,78,107,101,110,119,124,13,102,127], // z -3281
+  [28,89,85,72,110,93,97,117,117,106,0,-2,134], // z -3081
+  [1,69,64,48,84,73,95,98,-49,-35,106,121,143], // z -2881
+  [77,63,81,72,82,97,90,-64,-69,95,88,124,129], // z -2681
+  [55,73,77,80,78,88,85,-89,37,102,109,119,153], // z -2481
+  [45,54,28,63,28,39,-56,-44,52,121,113,130,147], // z -2281
+  [30,-115,-33,21,-120,-8,-149,-19,109,129,106,90,119], // z -2081
+] };
+```
+
+Windmills to add to `TURBINES` (x, z, U.S. Wind Turbine Database, the ones already there left out). Seven near Ohio stand twice as far from the crossing as a quarter size would put them, because the town is half size and they would stand in it. Four more were left out because they came too close to another one:
+`-3145,-5097,-4194,-5195,-3354,-5149,-2857,-5095,-3165,-5012,-3616,-5111,-3137,-5186,-3543,-5202,-3321,-5226,-3275,-4985,-3720,-4984,-3959,-5249,-3408,-5085,-4200,-5096,-3706,-6852,-3706,-6733,-2892,-6812,-3536,-6830,-2598,-6989,-3126,-7241,-3619,-6851,-2599,-6878,-3428,-7284,-3212,-7232,-2705,-7080,-3306,-7229,-1059,-6925,-1088,-6675,-1209,-7080,-1285,-6483,-1293,-6888,-1299,-6269,-1374,-6339,-1405,-6841,-1416,-6983,-1460,-6722,-1479,-6217,-1483,-6483,-1487,-7172,-1531,-6841,-1549,-6400,-1583,-6772,-1618,-6958,-1698,-6761,-1708,-7127,-1710,-6314,-1725,-6189,-1750,-6400,-1796,-6739,-1844,-5956,-1912,-6686,-1935,-6247,-1967,-5972,-1973,-6425,-1973,-7202,-1975,-6572,-2044,-7111,-2065,-6042,-2092,-6797,-2109,-7191,-2159,-6064,-2200,-6986,-2227,-5933,-2267,-6758,-2271,-6097,-2278,-6197,-2282,-6375,-2348,-6464,-2374,-6586,-2286,-6826,-2497,-6752,-2542,-6478,-2532,-6992,-2613,-6752,-2668,-5453,-2766,-6664,-2695,-6453,-2802,-6898,-2814,-5508,-2857,-5406,-3270,-6914,-2972,-5683,-3001,-5425,-3037,-5614,-3512,-6470,-3566,-7004,-3173,-5453,-3183,-5914,-3206,-6400,-3310,-6316,-3312,-5675,-3362,-6475,-3375,-6189,-3383,-5611,-3387,-5478,-3465,-5864,-3469,-6350,-3504,-6533,-3600,-6222,-3715,-6039,-3836,-6046`
+The one at -2668, -5453 stands only 51 m from IL 26 (208 m in life), so its blades pass over the road. Look at it in pictures, and move it west if it looks wrong.
+
+### The facts, for both pushes
+Tried January 1, 2027 in a scratch copy on flat ground, with the truck limit moved north: `city`, `towns`, `fuel`, `signs` and `hitch` pass, and a trailer makes every turn. Hills, the bridge, pictures and every other test are untried. Split it into `north.js` (push 1: `IL26`, `NORTH`), `kasbeer.js` and `ohio.js` (push 2).
+
+```js
+// Draft of the facts of Kasbeer and Ohio, IL. e: meters east, n: meters north of the main crossing of each town, half size
+import { lot, sign } from './citykit.js';
+const PI = Math.PI, E = PI / 2, W = -PI / 2;
+export const KAS = { x: -2713, z: -4387 }, OHI = { x: -2616, z: -5746 }; // IL 26 at 2460 North Ave, and IL 26 at IL 92
+const k = (e, n) => [KAS.x + e, KAS.z - n], o = (e, n) => [OHI.x + e, OHI.z - n], ks = l => l.map(p => k(...p)), os = l => l.map(p => o(...p));
+const xz = ([x, z]) => ({ x, z }), mark = (kind, [x, z], h, w, d, cx, cz, more = {}) => ({ kind, x, z, h, w, d, cx, cz, ...more });
+// IL 26 from the end of Main St to the north edge of Ohio. A quarter size outside the towns
+export const IL26 = [[-2840, -1770], [-2818, -1830], [-2809, -1870], [-2799, -1900], [-2776, -1947], [-2762, -1983], [-2759, -2024], [-2768, -2080], [-2778, -2147], [-2782, -2198], [-2784, -2233], [-2778, -2520], [-2770, -2592], [-2743, -2664], [-2713, -2726], [-2713, -4387], [-2713, -4823], [-2709, -4864], [-2696, -4895], [-2659, -4944], [-2632, -4982], [-2617, -5023], [-2611, -5059], [-2614, -5130], [-2617, -5274], [-2616, -5746], [-2615, -6147], [-2615, -6340]];
+export const NORTH = { name: 'IL 26', road: true, places: { 'IL 26 north': [-2784, -2400] }, streets: [['IL 26', IL26, 'highway', { town: null, r: 110 }]] }; // push 1: only the road
+export const KASBEER = {
+  name: 'Kasbeer', labels: [['KASBEER', KAS.x - 190, KAS.z - 40]],
+  places: { 'downtown Kasbeer': k(121, -1) }, area: [KAS.x - 40, KAS.x + 430, KAS.z - 120, KAS.z + 120],
+  streets: [
+    ['2460 North Ave', ks([[0, 0], [181, 0], [313, -3], [470, -4]]), 'street', { r: 20 }],
+    ['2470 North Ave', ks([[0, 77], [121, 76]]), 'street', { r: 20 }],
+    ['2040 East St', ks([[121, 76], [165, 75], [181, 58], [181, 0]]), 'street', { r: 20 }],
+    ['2030 East St', ks([[62, 76.5], [62, 0]]), 'street', { r: 20 }], ['2035 East St', ks([[121, 76], [121, 0]]), 'street', { r: 20 }],
+  ],
+  pads: [{ x: KAS.x + 215, z: KAS.z - 15, w: 275, d: 115, fade: 90 }],
+  depots: [{ id: 'tall', name: 'Tallgrass Grain Exchange', ...xz(k(372, -3)), h: PI, color: 0x8a6d2f, nearer: true, loads: ['Seed corn', 'Soybeans', 'Livestock feed', 'Sweet corn'] }],
+  rows: [], marks: [
+    mark('church', k(92, 25), PI, 10, 20, 12, 15), mark('hall', k(134, 101), 0, 14, 20, 14, 15, { name: 'POST OFFICE' }),
+    mark('bins', k(223, 70), 0.75, 44, 12, 24, 20), mark('bins', k(232, 30), 0, 44, 12, 24, 10),
+  ],
+  signs: [sign(['KASBEER', 'Illinois'], xz([KAS.x + 15, KAS.z + 175]), 0, 6, 2.6, 1.8)],
+};
+export const OHIO = {
+  name: 'Ohio', labels: [['OHIO', OHI.x + 210, OHI.z - 230]],
+  places: { 'downtown Ohio': o(0, 285), 'IL 92 west of Ohio': o(-440, 1) }, area: [OHI.x - 500, OHI.x + 200, OHI.z - 560, OHI.z + 40],
+  streets: [
+    ['IL 92', os([[-480, 1], [0, 0], [200, 1]]), 'highway', { r: 30 }],
+    ['Long St', os([[-403, 397], [0, 401], [57, 403], [150, 404]]), 'street', { r: 20 }],
+    ['Railroad St', os([[-402, 269], [-211, 300], [-168, 305], [-56, 323], [0, 334.6], [57, 346]]), 'street', { r: 20 }],
+    ['Van Buren St', os([[0, 310], [57, 312], [114, 313]]), 'street', { r: 20 }],
+    ['Jackson St', os([[-168, 255], [0, 256.5], [57, 257], [114, 258]]), 'street', { r: 20 }],
+    ['Church St', os([[-168, 200], [0, 200], [57, 201], [114, 202]]), 'street', { r: 20 }],
+    ['West St', os([[-168, 399], [-168, 200]]), 'street', { r: 20 }],
+    ['Grove St', os([[-56, 400], [-56, 0]]), 'street', { r: 20 }],
+    ['Memorial St', os([[57, 403], [57, 0]]), 'street', { r: 20 }],
+    ['Washington St', os([[114, 313], [114, 202], [125, 180], [125, 80], [131, 45], [123, 0]]), 'street', { r: 20 }],
+    ['Lincoln St', os([[57, 78], [125, 78]]), 'street', { r: 20 }],
+    ['2000 East St', os([[-403, 397], [-402, 269], [-404, 1]]), 'street', { r: 20 }],
+  ],
+  pads: [{ x: OHI.x - 150, z: OHI.z - 265, w: 360, d: 320, fade: 110 }],
+  depots: [{ id: 'barn', name: 'Red Barn Freight & Supply', ...xz(o(-402.5, 232)), h: W, color: 0xa33b2c, nearer: true, loads: ['Tractor parts', 'Fence posts', 'Garden supplies', 'Hardware'] }],
+  stops: [{ id: 'mile', name: 'Milepost 26 Fuel', ...xz(o(1, 480)), h: W, color: 0x2f6f5a, snack: 'Cornfield Cookie', meal: 'Flatland Hot Beef' }],
+  towers: [[...o(86, 284), 20, 7, 34, 0xb06a4a]], // the school, the real one is this big
+  rows: [[o(-23, 284), E, 3], [o(24, 284), W, 2]],
+  marks: [
+    mark('church', o(28, 228), W, 10, 20, 15, 12), mark('graves', o(91, 140), 0, 0, 0, 24, 30),
+    mark('field', o(91, 30), 0, 0, 0, 26, 18), mark('silos', o(-448, 318), 0, 60, 18, 36, 22, { name: 'OHIO' }), mark('tower', o(-110, 350), 0, 5, 5, 12, 12, { name: 'OHIO' }), mark('park', o(-110, 228), 0, 0, 0, 27, 20, { name: 'VILLAGE PARK' }),
+  ],
+  signs: [sign(['OHIO', 'Illinois'], xz([OHI.x + 15, OHI.z + 130]), 0, 6, 2.6, 1.8)],
+};
+```
+
+### Push 2: what to know
+- `CITIES` gets `KASBEER` and then `OHIO` at the end, after `NORTH`.
+- In `tests/towns.mjs` `ADDED` must leave out depots with `nearer: true`, or it wants I-80 on the way to Kasbeer. That is a mistake in the test: nobody takes I-80 there.
+- Both depots are `nearer: true`, like the nearer small towns, so Princeton boards stay at 3 long hauls of 8.
+- The school is a plain building (`towers`), because the `school` landmark is 60 m wide and stood on Memorial St. Give it a flag and a name in the art file.
+- Left out in Ohio: Pleasant, Stevenson, Elm St and Hannon Rd, and the alleys. Railroad St is one line across West St; in life its two halves miss each other by about 20 m there.
+- Homes come by themselves: about 15 in Kasbeer and 150 in Ohio. Ohio has 465 people.
+- Landmarks for an art file, made-up names only: round grain bins in Kasbeer (six big ones in a slanted row, two larger ones south of them), and a small old filling station on the northwest corner of Main and Railroad in Ohio (20 m west, 342 m north of the crossing). The water tower and the village park are made up, he was told.
+- No real brands. The names are from Gemini's list: Tallgrass Grain Exchange, Red Barn Freight & Supply, Milepost 26 Fuel. For shops: Hearthstone Country Bakery, Rust & Wrench Implement Repair, Clover Patch General Store, Morning Dew Cafe, Winding Lane Hardware, Prairie Stitch Workwear.
+- The places of the homes and shops come from the town's own streets, so look at them on one sheet before fixing anything by hand.
