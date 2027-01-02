@@ -1,7 +1,7 @@
 // The road network: every road is drawn as a line, and crossings are found automatically.
 // Princeton follows the real street layout at half scale (from OpenStreetMap data).
 import { RIDGE_ROADS } from './ridge.js';
-import { TURN, beside, hill, lay, lie, median, medianAt, offset, over80, spot80, stacked } from './land.js';
+import { DECK, LOW, RAMPS2, SHUT, TURN, mid2, ramp2, top2, beside, hill, lay, lie, median, medianAt, offset, over80, spot80, stacked } from './land.js';
 import { DOWN_67, RIVER_67, STREETS_D, TRACK_67 } from './davenport.js';
 import { EAST_FOOT, OVERLOOK_DR, TILT, TRACK_M, WEST_FOOT } from './moline.js';
 import { ATKINSON, EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO, OVER19, OVER6, OVER74, REST, ROAD, ROCK } from './west.js';
@@ -59,6 +59,8 @@ const leaf = (k, j, long) => { const p = (e, o) => on80(EXIT10.x - j * e, -k * o
 const X33 = EXIT33.x, diamond = (O, e, m) => { const s = Math.sign(e), k = Math.sign(m), l = -k * (LANE + median(O.x)); return [on80(O.x + s * 430), on80(O.x + s * 330, l), on80(O.x + s * 225, l), on80(O.x + s * 145, -k * 60), [O.x + s * 76, O.z - m], [O.x, O.z - m]]; };
 // The one exit in Moline, at 7th Ave: a way off for trucks going north and a way on for trucks going back south, both south of the avenue, as in life. They come down the bluff beside I-74 and meet the avenue squarely. side: -1 east, 1 west
 const down2 = (side, [x, z]) => { const l = side * (LANE + median(EXIT2.x)), s = Math.sin(TILT), c = Math.cos(TILT); return [on80(EXIT2.x + 430), on80(EXIT2.x + 330, l), on80(EXIT2.x + 205, l), on80(EXIT2.x + 110, side * 52), [x + s * 34, z + c * 34], [x, z]]; };
+// The second pair (version 58): a way off for trucks coming south and a way on for trucks going north, between 6th Ave and the raised highway. They are as high as I-74 and cross over the streets, so they meet only I-74 and 6th Ave. Where they run and how high is in land.js (RAMPS2)
+const up2 = r => { const l = [on80(EXIT2.x - 450), on80(EXIT2.x - 400, r.side * mid2(r, r.to))]; for (let s = r.to; s > r.foot + 4; s -= 10) l.push(on80(EXIT2.x - s, r.side * mid2(r, s))); return [...l, on80(EXIT2.x - r.foot, r.side * mid2(r, r.foot))]; };
 // The rest areas: off I-80, past the parking, and back on. side: 1 south, for trucks going east, -1 north, for trucks going west
 export const AWAY = 52, rest = side => [[-330, 0], [-240, 1], [-165, 1], [-100, 2], [100, 2], [165, 1], [240, 1], [330, 0]].map(([a, o]) => on80(REST + a * side, side * [0, LANE + median(REST), AWAY][o]));
 // Height of a bridge above the ground, under a truck at x,z facing h. Zero anywhere else, including on I-80 below it.
@@ -127,6 +129,7 @@ roads.push(street('IL 40', [[X45, EXIT45.z - 335], [X45, US6[0][1]]], 'highway',
   street('Airport Rd', [[EXIT5.x, OVER5.z - 300], [EXIT5.x, US6W[0][1]]], 'highway', { over: 'I-80' }), ...[[330, 177], [-330, -177], [-330, 177], [330, -177]].map(([e, m]) => street('I-80 ramp', diamond(OVER5, e, m), 'ramp', { r: 60, one: e * m > 0 ? 1 : -1, exit: 'Exit 5', label: e > 0 ? 'I-74 East' : 'I-74 West' })), street('69th Ave', US6W, 'highway', { label: 'US 6' }),
   // Exit 2, downtown Moline
   ...[[-1, EAST_FOOT], [1, WEST_FOOT]].map(([side, foot]) => street('I-80 ramp', down2(side, foot), 'ramp', { r: 60, one: -side, exit: 'Exit 2', label: 'I-74 East' })),
+  ...RAMPS2.map(r => street('I-80 ramp', up2(r), 'ramp', { r: 60, one: r.side, exit: 'Exit 2', high: true, label: r.side > 0 ? 'Exit 2' : 'I-74 West' })),
   // Across the river in Bettendorf: from the end of I-74 to the overlook
   street('Overlook Dr', OVERLOOK_DR, 'main', { r: 30, rest: true }),
   // and River Dr along the river toward Davenport
@@ -148,8 +151,8 @@ export const PIERS = [...(() => { const i = US6.findIndex(q => q[0] < OVER6.x), 
   ...[13, -13].flatMap(w => row(OVER19, [GENESEO.x, GENESEO.z + 200], [0, 1], w)), // one on each side of IL 82
   ...[-22.75, 0, 22.75].flatMap(w => { const p = beside(ROCK.x, -150), q = beside(ROCK.x, 150), u = unit([p.x, p.z], [q.x, q.z]); return row(ROCK, [p.x, p.z], u.map(v => -v), w); }), // three rows in the Rock River
   // Under I-74 in Moline and in the river: a row about every 28 m, moved or left out where a street, the tracks or the channel under the arches is (version 54). The feet of the arches are drawn in arches.js
-  ...(() => { const ways = [...roads.filter(r => r.town === 'Moline' || r.exit === 'Exit 2').map(r => [round(r.pts, r.r), KIND[r.kind] + 4.5]), [round(TRACK_M, 60), 9]], clear = (f, far = 0) => [-17.5, -8.5, 8.5, 17.5].every(o => { const p = beside(f, o); return ways.every(([l, w]) => l.every((q, i) => { if (!i) return true; const a = l[i - 1], dx = q[0] - a[0], dz = q[1] - a[1], t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p.x - a[0] - dx * t, p.z - a[1] - dz * t) > w + far; })); }), out = [];
-    for (let s = -62; s < 905; s += 28) { if (s > 652 && s < 792) continue; const d = [0, 4, -4, 8, -8, 12, -12].find(d => clear(EXIT2.x - s - d)); if (d === undefined) continue; const f = EXIT2.x - s - d, { h } = beside(f, 0); for (const o of [-17.5, -8.5, 8.5, 17.5]) { const p = beside(f, o); out.push({ x: p.x, z: p.z, o, h: h + Math.PI / 2, O: OVER74, f }); } } return out; })()];
+  ...(() => { const ways = [...roads.filter(r => r.town === 'Moline' || r.exit === 'Exit 2' && !r.high).map(r => [round(r.pts, r.r), KIND[r.kind] + 4.5]), [round(TRACK_M, 60), 9]], clear = (f, far = 0, across = [-17.5, -8.5, 8.5, 17.5]) => across.every(o => { const p = beside(f, o); return ways.every(([l, w]) => l.every((q, i) => { if (!i) return true; const a = l[i - 1], dx = q[0] - a[0], dz = q[1] - a[1], t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p.x - a[0] - dx * t, p.z - a[1] - dz * t) > w + far; })); }), out = [];
+    for (let s = -62; s < 905; s += 28) { if (s > 652 && s < 792) continue; const d = [0, 4, -4, 8, -8, 12, -12].find(d => clear(EXIT2.x - s - d)); if (d === undefined) continue; const f = EXIT2.x - s - d, { h } = beside(f, 0); for (const o of [-17.5, -8.5, 8.5, 17.5]) { const p = beside(f, o); out.push({ x: p.x, z: p.z, o, h: h + Math.PI / 2, O: OVER74, f }); } } for (const r of RAMPS2) for (let s = r.foot + 10, last = 0; s < r.to; s++) { const c = mid2(r, s), f = EXIT2.x - s; if (top2(r, s) - hill(beside(f, 0).x, beside(f, 0).z) < SHUT + 0.8 || c < 29 || s - last < 24 || !clear(f, 0, [r.side * c - 2.6, r.side * c + 2.6])) continue; last = s; const p = beside(f, r.side * c); out.push({ x: p.x, z: p.z, o: r.side * c, h: p.h + Math.PI / 2, O: OVER74, f, r }); } return out; })()]; // r: one in the middle of a raised ramp
 
 /* ---------- find crossings and split the roads into a network ---------- */
 export const NODES = [], EDGES = [];
@@ -164,7 +167,7 @@ export const NODES = [], EDGES = [];
       let best = null; for (let j = 1; j < b.p.length; j++) { const q = near(a.p[end], b.p[j - 1], b.p[j]); if (q.d < 9 && (!best || q.d < best.d)) best = { ...q, s: b.s[j - 1] + (b.s[j] - b.s[j - 1]) * q.t }; }
       if (best) b.cuts.push([best.s, best.x, best.z]);
     }
-    if (lines.indexOf(a) > lines.indexOf(b) || a.r.over === b.r.name || b.r.over === a.r.name) continue;
+    if (a.r.high || b.r.high || lines.indexOf(a) > lines.indexOf(b) || a.r.over === b.r.name || b.r.over === a.r.name) continue;
     for (let i = 1; i < a.p.length; i++) for (let j = 1; j < b.p.length; j++) { const q = cut(a.p[i - 1], a.p[i], b.p[j - 1], b.p[j]); if (q && q.t >= 0 && q.t <= 1 && q.u >= 0 && q.u <= 1) { const x = a.p[i - 1][0] + (a.p[i][0] - a.p[i - 1][0]) * q.t, z = a.p[i - 1][1] + (a.p[i][1] - a.p[i - 1][1]) * q.t; a.cuts.push([a.s[i - 1] + (a.s[i] - a.s[i - 1]) * q.t, x, z]); b.cuts.push([b.s[j - 1] + (b.s[j] - b.s[j - 1]) * q.u, x, z]); } }
   }
   const node = (x, z) => { let n = NODES.find(q => Math.hypot(q.x - x, q.z - z) < 10); if (!n) { n = { i: NODES.length, x, z, edges: [] }; NODES.push(n); } return n; };
@@ -179,7 +182,7 @@ export const NODES = [], EDGES = [];
       for (let k = 0; k <= n; k++) pts.push(at(s0 + (s1 - s0) * k / n));
       pts[0] = { x: a.x, z: a.z }; pts[n] = { x: b.x, z: b.z };
       let s = 0; pts.forEach((q, k) => { if (k) s += Math.hypot(q.x - pts[k - 1].x, q.z - pts[k - 1].z); q.s = s; });
-      const e = { i: EDGES.length, a, b, pts, len: s, name: l.r.name, label: l.r.label || l.r.name, kind: l.r.kind, half: KIND[l.r.kind], bridge: l.r.bridge, ridge: l.r.ridge, town: l.r.town, one: l.r.one, exit: l.r.exit, rest: l.r.rest, east: l.r.east };
+      const e = { i: EDGES.length, a, b, pts, len: s, name: l.r.name, label: l.r.label || l.r.name, kind: l.r.kind, half: KIND[l.r.kind], bridge: l.r.bridge, ridge: l.r.ridge, town: l.r.town, one: l.r.one, exit: l.r.exit, rest: l.r.rest, east: l.r.east, high: l.r.high };
       if (e.kind === 'interstate' && Math.max(a.x, b.x) < EXIT10.x + 15) e.name = e.label = 'I-74'; // the same road, but I-80 turns off at the Big X
       EDGES.push(e); a.edges.push(e); b.edges.push(e);
     }
@@ -194,13 +197,14 @@ const beyond = (e, d, x, z) => { if (e.kind !== 'interstate') return d - e.half;
 for (const e of EDGES) if (e.kind === 'ramp') { const side = Math.sign(from80(e.pts[e.pts.length >> 2].x, e.pts[e.pts.length >> 2].z)), end = Math.sign(from80(e.pts.at(-1 - (e.pts.length >> 2)).x, e.pts.at(-1 - (e.pts.length >> 2)).z)); e.pts.forEach((p, i) => { if (!i || i === e.pts.length - 1) return; const m = median(p.x) + 5.5; if (Math.abs(from80(p.x, p.z)) < m) [p.x, p.z] = on80(spot80(p.x, p.z), (i < e.pts.length / 2 ? side : end) * m); }); e.pts.forEach((p, i) => { p.s = i ? e.pts[i - 1].s + Math.hypot(p.x - e.pts[i - 1].x, p.z - e.pts[i - 1].z) : 0; }); e.len = e.pts.at(-1).s; }
 // near: added to the distance when looking for the road a point is on. An exit lane runs right beside I-80, and this puts the border between them on the painted line, 11 m from the middle. The grass in the middle of I-80 is not part of the distance
 const beside80 = c => Math.max(4, (c < 8.8 ? 11.6 : 10.6) - Math.abs(c - 11)); // c: how far the middle of the ramp is from the middle of its half of I-80
+for (const e of EDGES) if (e.high) for (const p of e.pts) p.air = Math.abs(from80(p.x, p.z)) < DECK || (ramp2(p.x, p.z)?.lift ?? 0) >= LOW; // on a raised ramp, where only a truck on the upper level can be
 for (const e of EDGES) for (const p of e.pts) p.near = e.kind === 'ramp' ? beside80(Math.abs(from80(p.x, p.z)) - median(p.x)) : e.kind === 'interstate' ? -medianAt(p.x, p.z) : 0;
 
 const CELL = 50, grid = new Map(), key = (i, j) => i * 100003 + j;
 for (const e of EDGES) e.pts.forEach((p, k) => { const c = key(Math.floor(p.x / CELL), Math.floor(p.z / CELL)); (grid.get(c) || grid.set(c, []).get(c)).push([e, k]); });
 export function nearestRoad(x, z, h = null, line = 0, up = null) { // up: the level of the truck, so one on a street below I-74 is never told that it is on the bridge // line: how much to favor the road the truck is lined up with
   const i = Math.floor(x / CELL), j = Math.floor(z / CELL); let best = null, score = 1e9; const level = typeof up === 'number' && x < -24000 && stacked(x, z) ? up === 1 : null;
-  const look = r => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (r > 1 && Math.max(Math.abs(a), Math.abs(b)) < r) continue; for (const [e, k] of grid.get(key(i + a, j + b)) || []) { const p = e.pts[k]; if (level !== null && level !== (e.kind === 'interstate')) continue; let d = Math.hypot(p.x - x, p.z - z); if (p.near) d = Math.abs(d + p.near); if (d > score) continue; if (h !== null) { const q = e.pts[k ? k - 1 : 1], l = Math.hypot(p.x - q.x, p.z - q.z) || 1, along = Math.abs((p.x - q.x) * Math.sin(h) + (p.z - q.z) * Math.cos(h)) / l; if (line) d += line * (1 - along); else if (along < 0.6) d += 9; } if (d < score) { score = d; best = [e, k]; } } } };
+  const look = r => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (r > 1 && Math.max(Math.abs(a), Math.abs(b)) < r) continue; for (const [e, k] of grid.get(key(i + a, j + b)) || []) { const p = e.pts[k]; if (level !== null && level !== (e.kind === 'interstate' || !!e.high) || level === null && p.air && up === 0) continue; let d = Math.hypot(p.x - x, p.z - z); if (p.near) d = Math.abs(d + p.near); if (d > score) continue; if (h !== null) { const q = e.pts[k ? k - 1 : 1], l = Math.hypot(p.x - q.x, p.z - q.z) || 1, along = Math.abs((p.x - q.x) * Math.sin(h) + (p.z - q.z) * Math.cos(h)) / l; if (line) d += line * (1 - along); else if (along < 0.6) d += 9; } if (d < score) { score = d; best = [e, k]; } } } };
   look(1); for (let r = 2; !best && r < 60; r++) look(r);
   if (!best) return { e: EDGES[0], off: 0, d: 1e4, over: 1e4, x: EDGES[0].pts[0].x, z: EDGES[0].pts[0].z };
   const [e, k] = best; let out = null;

@@ -1,11 +1,11 @@
 // Draws I-74 over downtown Moline and the Mississippi (version 54): the raised highway, its pillars, the two white arches, and the overlook across the river in Bettendorf.
 // How high the road is and who may be where is in land.js (deck74, over80), plains.js and sim.js (tier). The facts are OVER74 and ARCH in west.js.
 // The real bridge: two bridges side by side, each with one white basket-handle arch, a true arch that springs from just above the water and leans in at the top. 795 feet from foot to foot and 245 feet from the river to the top, here at half size. The path for walkers is on the downstream side, with a lookout in the middle of the span.
-import { DECK, FLAT, beside, hill, median, over80, rise, road80, spot80 } from './land.js';
+import { DECK, FLAT, RAMPS2, RAMP_W, SHUT, mid2, opening, top2, beside, hill, median, over80, rise, road80, spot80 } from './land.js';
 import { ARCH, EXIT2, OVER74 as O } from './west.js';
 import { skirted } from './plains.js';
 import { PIERS } from './roads.js';
-import { WATER_Y } from './moline.js';
+import { CITY_Y, WATER_Y } from './moline.js';
 import { SIZE, Spot } from './shapes.js';
 
 const ROAD = 0x565b5f, WHITE = 0xf4f4ee, YELLOW = 0xf2c230, PAVED = 0x74797b, PALE = 0xdad9d2, STONE = 0xb9b8b0, UNDER = 0xb9bfd0, STEEL = 0xf3f5f5, WALK = 0xc9c6bb, GLASS = 0x35505e;
@@ -14,6 +14,9 @@ const SLAB = 6.5, top = f => road80(f) + rise(f), at = (f, o, y) => { const p = 
 const HALF = 60.5, FOOT = -22, CROWN = WATER_Y + 37.3, C = 13.2, WIDE = 12.4, NARROW = 1.7;
 export const rib = (mid, t, deck, side) => { const k = 1 - t * t; return { f: mid + t * HALF, y: FOOT + (CROWN - FOOT) * k, o: deck * C + side * (WIDE + (NARROW - WIDE) * k), k }; };
 const PATH = [22, 26.4], WALKS = [EXIT2.x - 318, O.x - O.half]; // the path for walkers: from and to, meters from the middle and places along the road
+
+// The pieces of the outer wall of I-74 between two places, without the opening where a raised ramp leaves. lane: is a ramp still in the outer lane there?
+const GAPS = RAMPS2.map(r => opening(r)), shut = (side, f, g) => { const [a, b] = GAPS[side > 0 ? 0 : 1].map(s => EXIT2.x - s); return f >= a || g <= b ? [[f, g]] : [[f, b], [a, g]].filter(([p, q]) => q - p > 0.05); }, lane = (side, f) => { const r = RAMPS2[side > 0 ? 0 : 1], s = EXIT2.x - f; return s < r.to + 60 && s > r.to - 75; };
 
 export class Arches {
   // land: Pieces. solid: the layer for nearly all of it. white: the layer for the arches, lit up at night
@@ -36,10 +39,11 @@ export class Arches {
       const flat = (o1, o2, up, color, n) => face(at(f, o1, y + up), at(f, o2, y + up), at(g, o2, z + up), at(g, o1, z + up), color, n), tall = (o, a, b, color, n) => face(at(f, o, y + a), at(g, o, z + a), at(g, o, z + b), at(f, o, y + b), color, n);
       for (const s of [1, -1]) {
         const away = side[s > 0 ? 0 : 1], back = side[s > 0 ? 1 : 0], i = (m - 1.6) * s, e = (DECK + 0.3) * s;
-        for (const [a, b, c] of [[m - 1.2, m + 0.2, PAVED], [m + 0.2, m + 0.45, YELLOW], [m + 0.45, m + 5.26, ROAD], [m + 5.54, m + 10.28, ROAD], [m + 10.28, m + 10.5, WHITE], [m + 10.5, m + 11, ROAD], [m + 11, DECK, PAVED]]) flat(a * s, b * s, 0.09, c, UP);
+        for (const [a, b, c] of [[m - 1.2, m + 0.2, PAVED], [m + 0.2, m + 0.45, YELLOW], [m + 0.45, m + 5.26, ROAD], [m + 5.54, m + 10.28, ROAD], [m + 10.28, m + 10.5, lane(s, f) ? ROAD : WHITE], [m + 10.5, m + 11, ROAD], [m + 11, DECK, PAVED]]) flat(a * s, b * s, 0.09, c, UP);
         for (let d = 0; d < 2; d++) { const a = f + d * SLAB, b = Math.min(a + SLAB, g); if (b > a) face(at(a, (m + 5.26) * s, top(a) + 0.09), at(a, (m + 5.54) * s, top(a) + 0.09), at(b, (m + 5.54) * s, top(b) + 0.09), at(b, (m + 5.26) * s, top(b) + 0.09), Math.round(a / SLAB) % 2 ? ROAD : WHITE, UP); } // the broken line goes on in step with the road before and behind it
+        if (lane(s, f)) for (let d = 0; d < 4; d += 2) { const a = f + d * SLAB / 2, b = a + 1.6; face(at(a, (m + 10.28) * s, top(a) + 0.12), at(a, (m + 10.5) * s, top(a) + 0.12), at(b, (m + 10.5) * s, top(b) + 0.12), at(b, (m + 10.28) * s, top(b) + 0.12), WHITE, UP); } // broken beside the lane of a raised ramp
         if (!wall) { flat(i, e, -1.1, UNDER, DOWN); if (deep) for (const o of [C - 4.6, C + 4.6]) { for (const q of [1, -1]) tall((o + q * 0.5) * s, -2, -1.1, 0xa9b0c2, q > 0 ? away : back); flat((o - 0.5) * s, (o + 0.5) * s, -2, 0x9aa1b4, DOWN); } } // two steel girders under each deck, over the river
-        for (const [edge, lip, a, b] of [[i, (m - 1.2) * s, back, away], [e, DECK * s, away, back]]) { tall(edge, -1.1, 0.95, PALE, a); tall(lip, 0.05, 0.95, 0xe4e2da, b); flat(edge, lip, 0.95, PALE, UP); }
+        for (const [edge, lip, a, b] of [[i, (m - 1.2) * s, back, away], [e, DECK * s, away, back]]) for (const [p, q] of edge === e ? shut(s, f, g) : [[f, g]]) { const u = top(p), v = top(q), up = (o, a, b, color, n) => face(at(p, o, u + a), at(q, o, v + a), at(q, o, v + b), at(p, o, u + b), color, n); up(edge, -1.1, 0.95, PALE, a); up(lip, 0.05, 0.95, 0xe4e2da, b); face(at(p, edge, u + 0.95), at(p, lip, u + 0.95), at(q, lip, v + 0.95), at(q, edge, v + 0.95), PALE, UP); } // open where a ramp leaves
         if (wall) { const a = at(f, e, 0), b = at(g, e, 0), low = p => hill(p[0], p[2], false) - 1; face([a[0], low(a), a[2]], [b[0], low(b), b[2]], at(g, e, z - 1.1), at(f, e, y - 1.1), STONE, away); for (const u of [0.35, 0.7]) face([a[0], low(a) + (y - 1.1 - low(a)) * u, a[2]].map((v, q) => v + away[q] * 0.03), [b[0], low(b) + (z - 1.1 - low(b)) * u, b[2]].map((v, q) => v + away[q] * 0.03), [b[0], low(b) + (z - 1.1 - low(b)) * u + 0.12, b[2]].map((v, q) => v + away[q] * 0.03), [a[0], low(a) + (y - 1.1 - low(a)) * u + 0.12, a[2]].map((v, q) => v + away[q] * 0.03), 0xa5a49b, away); }
       }
       if (wall) { const i = m - 1.6; for (const s of [1, -1]) { const a = at(f, i * s, 0), b = at(g, i * s, 0), low = p => hill(p[0], p[2], false) - 1; face([a[0], low(a), a[2]], [b[0], low(b), b[2]], at(g, i * s, z - 1.1), at(f, i * s, y - 1.1), STONE, side[s > 0 ? 1 : 0]); } }
@@ -51,14 +55,40 @@ export class Arches {
       for (let k = 1; k < row.length; k++) { const a = row[k - 1], b = row[k]; both(at(f, a, low(a)), at(f, b, low(b)), at(f, b, h(b, 0)), at(f, a, h(a, 0)), STONE); both(at(f, a, h(a, 0)), at(f, b, h(b, 0)), at(g, b, h(b, 0)), at(g, a, h(a, 0)), 0xc4c3bb); }
       for (const w of [f, g]) both(at(w, -m + 1.2, top(f) + 0.12), at(w, m - 1.2, top(f) + 0.12), at(w, m - 1.2, top(f) + 0.95), at(w, -m + 1.2, top(f) + 0.95), PALE); both(at(f, -m + 1.2, top(f) + 0.95), at(f, m - 1.2, top(f) + 0.95), at(g, m - 1.2, top(f) + 0.95), at(g, -m + 1.2, top(f) + 0.95), PALE); }
     // the pillars: two under each deck with a beam across, and round footings in the river
-    for (const p of PIERS) if (p.O === O && near(p.f)) { const y = hill(p.x, p.z), wet = y < WATER_Y - 1, h = top(p.f) - (p.f < EXIT2.x - 190 ? 2 : 1.1) - 0.9 - y, s = new Spot(L, { ...p, y }); s.box(0, -0.5, 0, 1.3, h + 0.5, 1.3, 0xc9c8c0); if (wet) s.tube(0, 0, 0, 1.9, 1.9, WATER_Y - y + 0.9, 10, STONE, 0xc4c3bb); else s.box(0, 0, 0, 2, 0.8, 2, STONE); if (Math.abs(p.o) < 10) { const c = beside(p.f, Math.sign(p.o) * C); new Spot(L, { ...c, h: p.h, y: y + h }).box(0, 0, 0, 1.5, 0.9, 15, STONE, 0xa9a89f); } }
+    for (const p of PIERS) if (p.O === O && !p.r && near(p.f)) { const y = hill(p.x, p.z), wet = y < WATER_Y - 1, h = top(p.f) - (p.f < EXIT2.x - 190 ? 2 : 1.1) - 0.9 - y, s = new Spot(L, { ...p, y }); s.box(0, -0.5, 0, 1.3, h + 0.5, 1.3, 0xc9c8c0); if (wet) s.tube(0, 0, 0, 1.9, 1.9, WATER_Y - y + 0.9, 10, STONE, 0xc4c3bb); else s.box(0, 0, 0, 2, 0.8, 2, STONE); if (Math.abs(p.o) < 10) { const c = beside(p.f, Math.sign(p.o) * C); new Spot(L, { ...c, h: p.h, y: y + h }).box(0, 0, 0, 1.5, 0.9, 15, STONE, 0xa9a89f); } }
     // the feet of the arches. The two in the middle share one, as in life
     for (const q of [1, -1]) { const f = this.mid + q * HALF; if (!near(f)) continue; for (const o of [C + WIDE, 0, -C - WIDE]) { const p = beside(f, o), s = new Spot(L, { ...p, y: -28.5 }), w = o ? 5 : 8; s.box(0, 0, 0, w + 3, WATER_Y + 1.1 + 28.5, 9, STONE, 0xc4c3bb); s.box(0, WATER_Y + 1.1 + 28.5, 0, w, 2.6, 5.4, 0xcfcec6, 0xd6d5cd); } }
     // lamps along the outer edge of both decks, lit at night. None beside the arches
-    for (let f = O.x + O.half - 30; f > O.x - O.half; f -= 39) if (Math.abs(f - this.mid) > HALF - 8 && near(f)) for (const s of [1, -1]) { const p = beside(f, s * (DECK + 0.1)), a = new Spot(L, { ...p, y: top(f), h: p.h }), b = new Spot(lit, { ...p, y: top(f), h: p.h }), t = -s * 1; a.box(0, 0.9, 0, 0.18, 7.6, 0.18, 0xdfe3e4); a.box(t * 1.3, 8.4, 0, 2.6, 0.12, 0.12, 0xdfe3e4); b.box(t * 2.5, 8.2, 0, 0.9, 0.16, 0.4, 0xfdf3d8); Arches.face(lit, b.p(t * 2.5 - 0.45, 8.19, -0.2), b.p(t * 2.5 + 0.45, 8.19, -0.2), b.p(t * 2.5 + 0.45, 8.19, 0.2), b.p(t * 2.5 - 0.45, 8.19, 0.2), 0xfdf3d8, DOWN); }
+    for (let f = O.x + O.half - 30; f > O.x - O.half; f -= 39) if (Math.abs(f - this.mid) > HALF - 8 && near(f)) for (const s of [1, -1]) { if (!shut(s, f - 1, f + 1).length) continue; const p = beside(f, s * (DECK + 0.1)), a = new Spot(L, { ...p, y: top(f), h: p.h }), b = new Spot(lit, { ...p, y: top(f), h: p.h }), t = -s * 1; a.box(0, 0.9, 0, 0.18, 7.6, 0.18, 0xdfe3e4); a.box(t * 1.3, 8.4, 0, 2.6, 0.12, 0.12, 0xdfe3e4); b.box(t * 2.5, 8.2, 0, 0.9, 0.16, 0.4, 0xfdf3d8); Arches.face(lit, b.p(t * 2.5 - 0.45, 8.19, -0.2), b.p(t * 2.5 + 0.45, 8.19, -0.2), b.p(t * 2.5 + 0.45, 8.19, 0.2), b.p(t * 2.5 - 0.45, 8.19, 0.2), 0xfdf3d8, DOWN); }
+    this.ramps(L, lit, near);
     // where the path comes up in Moline: a small tower with stairs, and in the middle of the span the lookout with a round window in its floor
     if (near(WALKS[0])) { const f = WALKS[0] + 2.6, p = beside(f, 25), y = hill(p.x, p.z), s = new Spot(L, { ...p, y }), h = top(f) - y + 3.6; s.box(0, 0, 0, 5.4, h, 5.4, 0xe6e3d8); for (let v = 1.2; v < h - 2; v += 3) for (let k = 0; k < 4; k++) { const sx = [0, 1, 0, -1][k], sz = [1, 0, -1, 0][k]; s.pane(sx * 2.74, v, sz * 2.74, 3.4, 2, k, GLASS); } s.box(0, h, 0, 6.2, 0.35, 6.2, 0x2c5a8a); }
     if (near(this.mid)) { const f = this.mid, y = top(f), edge = [[-7, 26.4], [-5, 29.4], [-1.8, 31], [1.8, 31], [5, 29.4], [7, 26.4]], p = (a, u) => at(f + a[0], a[1], y + u), c = [0, 26.4]; for (let k = 1; k < edge.length; k++) { const a = edge[k - 1], b = edge[k], n = (() => { const m = at(f + (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0), o = at(f, 26.4, 0); return [m[0] - o[0], 0, m[2] - o[2]]; })(); face(p(c, 0.14), p(a, 0.14), p(b, 0.14), p(c, 0.14), WALK, UP); L.tri(p(c, -0.5), p(a, -0.5), p(b, -0.5), UNDER); L.tri(p(b, -0.5), p(a, -0.5), p(c, -0.5), UNDER); L.tri(p(c, 0.14), p(a, 0.14), p(b, 0.14), WALK); L.tri(p(b, 0.14), p(a, 0.14), p(c, 0.14), WALK); face(p(a, -0.5), p(b, -0.5), p(b, 0.14), p(a, 0.14), PALE, n); both(p(a, 1.2), p(b, 1.2), p(b, 1.32), p(a, 1.32), 0x8fa0a8); both(p(a, 0.14), p(b, 0.14), p(b, 1.1), p(a, 1.1), 0xbcd3d8); } const g = beside(f, 28.2), s = new Spot(L, { ...g, y: y + 0.17 }); s.oval(0, 0, 3, 3, 0x2c5a8a, 0); s.oval(0, 0, 2.4, 2.4, 0x9fd0dc, 0.02); }
+  }
+
+  // The two raised ramps of Exit 2 (version 58), see RAMPS2 in land.js. Solid down to the ground where nobody gets under them, on pillars above the streets
+  ramps(L, lit, near) {
+    const face = (...a) => Arches.face(L, ...a), UP = [0, 1, 0], DOWN = [0, -1, 0], G = CITY_Y, BIT = 5;
+    for (const r of RAMPS2) {
+      const k = r.side, P = (s, u, y) => at(EXIT2.x - s, k * (mid2(r, s) + u), y), Y = s => top2(r, s), W = s => RAMP_W * Math.hypot(1, (mid2(r, s + 1) - mid2(r, s - 1)) / 2), [apart, leave] = opening(r), dir = (s, v) => { const a = P(s, 0, 0), b = P(s, v, 0); return [b[0] - a[0], 0, b[2] - a[2]]; };
+      let high = r.foot; while (Y(high) - G < SHUT) high += 0.25; let rail = r.foot; while (Y(rail) - G < 0.3) rail += 0.25; // where the space under it opens, and where the walls begin
+      const cuts = [...new Set([r.foot + 2, rail, high, apart, leave, r.to, ...Array.from({ length: 80 }, (_, i) => r.foot + 2 + (i + 1) * BIT)])].filter(s => s <= r.to).sort((a, b) => a - b);
+      for (let i = 1; i < cuts.length; i++) {
+        const a = cuts[i - 1], b = cuts[i], m = (a + b) / 2; if (b - a < 0.01 || !near(EXIT2.x - m, 45)) continue; const open = m > apart, out = m < leave, low = m < high, ya = Y(a), yb = Y(b), wa = W(a), wb = W(b), ia = open ? DECK - mid2(r, a) : -wa, ib = open ? DECK - mid2(r, b) : -wb;
+        const flat = (u1, v1, u2, v2, up, color, n = UP) => face(P(a, u1, ya + up), P(a, u2, ya + up), P(b, v2, yb + up), P(b, v1, yb + up), color, n), wall = (u, v, lo, hi, color, n, ground) => face(P(a, u, ground ? G - 1 : ya + lo), P(b, v, ground ? G - 1 : yb + lo), P(b, v, yb + hi), P(a, u, ya + hi), color, n), away = dir(m, 1), back = dir(m, -1);
+        if (out) flat(ia, ib, wa, wb, 0.09, PAVED); { const u = open ? Math.max(-5.4, 17 - mid2(r, a)) : -5.4, v = open ? Math.max(-5.4, 17 - mid2(r, b)) : -5.4; flat(u, v, 5.4, 5.4, 0.115, ROAD); }
+        flat(4.95, 4.95, 5.17, 5.17, 0.14, WHITE); if (mid2(r, a) - 5.17 > 16.6) flat(-5.17, -5.17, -4.95, -4.95, 0.14, YELLOW); // yellow on the left and white on the right, as on every ramp in life
+        if (a < rail || !out) continue;
+        for (const [q, n1, n2] of open ? [[1, away, back]] : [[1, away, back], [-1, back, away]]) { wall(q * wa, q * wb, -1, 0.95, PALE, n1, low); wall(q * (wa - 0.3), q * (wb - 0.3), 0.05, 0.95, 0xe4e2da, n2); flat(q * (wa - 0.3), q * (wb - 0.3), q * wa, q * wb, 0.95, PALE); if (low) for (const u of [0.35, 0.7]) { const e = q * 0.03, h = (s, y, o) => P(s, q * W(s) + e, G + (y - G) * u + o); face(h(a, ya, 0), h(b, yb, 0), h(b, yb, 0.12), h(a, ya, 0.12), 0xa5a49b, n1); } }
+        if (!low) flat(ia, ib, wa, wb, -1, UNDER, DOWN);
+      }
+      // the ends of the two walls at the bottom, and the wall that closes the space under it
+      if (near(EXIT2.x - rail)) for (const q of [1, -1]) face(P(rail, q * (W(rail) - 0.3), G), P(rail, q * W(rail), G), P(rail, q * W(rail), Y(rail) + 0.95), P(rail, q * (W(rail) - 0.3), Y(rail) + 0.95), PALE, (() => { const a = P(rail, 0, 0), b = P(rail - 1, 0, 0); return [b[0] - a[0], 0, b[2] - a[2]]; })());
+      if (near(EXIT2.x - high)) face(P(high, -W(high), G - 1), P(high, W(high), G - 1), P(high, W(high), Y(high) - 0.9), P(high, -W(high), Y(high) - 0.9), STONE, (() => { const a = P(high, 0, 0), b = P(high + 1, 0, 0); return [b[0] - a[0], 0, b[2] - a[2]]; })());
+      for (let s = rail + 12; s < leave; s += 36) if (near(EXIT2.x - s)) { const p = { x: P(s, W(s) - 0.1, 0)[0], z: P(s, W(s) - 0.1, 0)[2], h: beside(EXIT2.x - s, 0).h, y: Y(s) }, a = new Spot(L, p), b = new Spot(lit, p), t = -k; a.box(0, 0.9, 0, 0.18, 7.1, 0.18, 0xdfe3e4); a.box(t * 1.3, 7.9, 0, 2.6, 0.12, 0.12, 0xdfe3e4); b.box(t * 2.5, 7.7, 0, 0.9, 0.16, 0.4, 0xfdf3d8); Arches.face(lit, b.p(t * 2.5 - 0.45, 7.69, -0.2), b.p(t * 2.5 + 0.45, 7.69, -0.2), b.p(t * 2.5 + 0.45, 7.69, 0.2), b.p(t * 2.5 - 0.45, 7.69, 0.2), 0xfdf3d8, DOWN); } // lamps like those on I-74
+    }
+    // one pillar under the middle, with a beam across
+    for (const p of PIERS) if (p.r && near(p.f)) { const y = hill(p.x, p.z), h = top2(p.r, EXIT2.x - p.f) - 1.9 - y, s = new Spot(L, { ...p, y }); s.box(0, -0.5, 0, 1.6, h + 0.5, 1.6, 0xc9c8c0); s.box(0, 0, 0, 2.4, 0.8, 2.4, STONE); s.box(0, h, 0, 1.6, 0.9, 11, STONE, 0xa9a89f); }
   }
 
   arch(L, lit, near) {

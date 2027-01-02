@@ -1,6 +1,6 @@
 // What stands on the land west of Princeton: trees, farms, rows of trees between fields, and what is solid there. No graphics: prairie.js draws it. The same on every phone.
 // It is worked out one map square at a time, when somebody first comes near. Every square has its own chain of random numbers, so changing one never moves anything in another, or in Princeton.
-import { DECK, EDGE, END, FLAT, BANK, LEVEL, SIDE, bedGap, beside, foot, hill, inGap, level, median, offset, rise, spot80, wideAt } from './land.js';
+import { DECK, LOW, SHUT, ramp2, EDGE, END, FLAT, BANK, LEVEL, SIDE, bedGap, beside, foot, hill, inGap, level, median, offset, rise, spot80, wideAt } from './land.js';
 import { EXIT10, EXIT19, EXIT27, EXIT33, EXIT45, EXIT5, STREAMS as RUNS, overAt } from './west.js';
 import { afloat, ashore } from './moline.js';
 import { iowa } from './davenport.js';
@@ -53,6 +53,10 @@ export function solid(x, z, up = false) {
   const o = offset(x, z), a = Math.abs(o), at = spot80(x, z);
   // I-74 over Moline: the low walls that close the space under it near both ends, for a truck on the ground. See arches.js
   if (at < -25400 && !up && Math.abs(a - DECK) < 0.7 && skirted(at)) return 'bank';
+  // The raised ramps of Exit 2: a wall along both sides, for a truck on the ramp and for one on the ground. Where they are too low to go under, the space below is closed
+  const q = at < -25400 ? ramp2(x, z) : null; if (q && !(q.open && a < DECK - 1)) {
+    if (up || q.lift < LOW) { if (q.lift > 0.25 && Math.abs(Math.abs(q.u) - q.w + 0.1) < 0.5 && (q.u > 0 ? Math.abs(a) > DECK - 0.5 : !q.open)) return 'bank'; if (Math.abs(q.u) < q.w) return null; } else if (q.lift < SHUT && Math.abs(q.u) < q.w + 0.2) return 'bank';
+  }
   // The bridge of I-80 itself: its rails, the barrier in the grass in front of the hole between the decks, and the walls for a truck on the road below
   if (a < FLAT + (overAt(at).bank || BANK) && rise(at) + rise(at + 40) + rise(at - 40) > 0) { const f = foot(x, z, o), O = overAt(f), d = Math.abs(f - O.x) - O.half; if (rise(f) > 0) { if (d < 0) return up && (Math.abs(a - DECK) < 0.5 || Math.abs(a - median(f) + 1.4) < 0.5) ? 'bank' : null; if (d < 1.6 && (up ? a < median(f) - 0.9 : true)) return 'bank'; return a > RAILING - 0.45 && a < RAILING + 0.45 && railed(f, 1) ? 'bank' : null; } }
   return Math.abs(Math.abs(o) - RAILING) < 0.45 && railed(at, Math.sign(o)) ? 'rail' : null;
