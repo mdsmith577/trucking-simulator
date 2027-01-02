@@ -66,3 +66,4 @@
 - Found January 1, 2027 while making the city kit, not changed: Davenport has no `area`, so traffic on River Dr downtown drives as fast as on an open highway (21 m/s, in the other towns 12.5). One line in `davenport.js` would slow it down. Needs his yes, because it changes how the game plays.
 
 - Version 60, IL 26 north of Princeton: does it run smoothly on a real iPhone by the windmills near Ohio, do the hills feel right, and does the windmill close to the road (51 m) look good?
+- Version 61, Kasbeer and Ohio: smoothness in both towns on a real iPhone, the climb into Ohio (IL 26 now levels off at the town, at most 7% as before), and the names over the shop doors.

@@ -3,7 +3,7 @@
 import { fresh, setup } from './helpers.mjs';
 if (!['FURTHER', 'EAST', 'CITIES', 'MOLINE', 'HALF', 'RULES'].some(k => process.env[k])) process.env.HALF = '0'; // alone, this file takes the first half of its pictures. Run towns2.mjs for the others
 const S = await import('../public/sim.js'), R = await import('../public/roads.js'), L = await import('../public/land.js'), T = await import('../public/towns.js'), W = await import('../public/west.js'), D = await import('../public/loads.js'), MO = await import('../public/moline.js');
-const ADDED = (await import('../public/cities.js')).all('depots'); // the depots of the cities with a facts file join by themselves
+const ADDED = (await import('../public/cities.js')).all('depots').filter(d => !d.nearer); // a nearer one may lie off I-80, as in Kasbeer and Ohio // the depots of the cities with a facts file join by themselves
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, w = ms => new Promise(r => setTimeout(r, ms)), C = S.scenery(), dt = 1 / 60, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const EAST = e => !!e.east || e.town === 'Wyanet', NEW = R.EDGES.filter(e => (e.a.x < W.EXIT45.x + 60 || EAST(e)) && !e.rest);
 /* the real shape, at the right size */

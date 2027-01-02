@@ -3,7 +3,9 @@
 import { MOLINE_KIT } from './moline.js';
 import { DAVENPORT } from './davenport.js';
 import { NORTH } from './north.js';
-export const CITIES = [MOLINE_KIT, DAVENPORT, NORTH]; // an entry with road: true is only a road, without a town
+import { KASBEER } from './kasbeer.js';
+import { OHIO } from './ohio.js';
+export const CITIES = [MOLINE_KIT, DAVENPORT, NORTH, KASBEER, OHIO]; // an entry with road: true is only a road, without a town
 export const all = key => CITIES.flatMap(c => c[key] || []); // all('depots'), all('signs') ...
 const FENCED = CITIES.filter(c => c.inside), BRIDGED = CITIES.filter(c => c.under);
 // Inside a city that says where trucks may go, and not there

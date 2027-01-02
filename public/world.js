@@ -117,6 +117,7 @@ export function buildWorld(scene, S, label) { // label: painted lettering, see w
     const f = at(solid, q), z = q.d / 2; f.box(0, 0, 0, q.w, q.ht, q.d, q.c, 0x77736c); f.box(0, q.ht, z - 0.25, q.w, 0.7, 0.8, 0xe4dccb); f.box(0, 0.5, z + 0.03, q.w - 1.6, 2.4, 0.08, 0x35505e); f.box(0, 3, z + 0.7, q.w - 0.8, 0.35, 1.5, q.aw); f.box(0, 0, z + 0.05, 1.2, 2.8, 0.1, 0x3b2a22);
     if (q.ht > 7) { const n = Math.max(2, Math.floor(q.w / 3)); for (let i = 0; i < n; i++) f.box((i - (n - 1) / 2) * (q.w - 2) / n, 4.8, z + 0.03, 1.1, 2, 0.08, 0x3f5560); }
     padsAt(q).flat(0, z + 3.5, q.w + 0.6, 7, 0xc4c0b4, 0.07);
+    if (q.name) text(q.name, q, 0, 3.95, z + 0.16, Math.min(q.w - 1, 9), 0.9, '#f3ead6', '#3b2a22');
   }
 
   /* landmarks */

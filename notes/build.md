@@ -34,7 +34,7 @@ Needed:
 
 If wanted:
 - `stops: [{ id, name, x, z, h, color, snack, meal }]`: truck stops, 62 m to each side and 88 m deep.
-- `rows: [[[x, z], h, n]]`: n shops side by side. Put the middle about 23 m from the middle of the street, h facing it.
+- `rows: [[[x, z], h, n, names]]`: n shops side by side. names, if wanted: one for each, over the door. Put the middle about 23 m from the middle of the street, h facing it.
 - `towers: [[x, z, width, height, depth, color]]` and `paving: [[x, z, width, depth]]`: plain buildings and the pavement under a block. In a block of 61 m, up to 35 m wide.
 - `marks`: churches, schools, parks and the like. The kinds are in `MARKS` in `towns.js`.
 - `signs: [sign([rows], { x, z }, h, width, height, up, color)]`: h is the way it faces. `highwaySigns: [[rows, x, way, width, height, up, out]]`: beside I-80, way 1 for trucks going east, -1 for going west.
