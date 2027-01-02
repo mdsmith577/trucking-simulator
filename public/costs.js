@@ -2,6 +2,7 @@
 // Nothing here is counted down. Each driver has two readings, both in game meters like the odometer:
 // dry: the odometer reading at which the tank is empty. breaks: the reading of odometer plus knocks at which the truck breaks down.
 // knocks: wear from crashes, as extra meters. Like the odometer, it only ever goes up.
+import { all } from './cities.js';
 import { START, DAY } from './clock.js';
 import { trait } from './trucks.js';
 const MILE = 1609 / 4; // game meters in a mile on screen
@@ -40,7 +41,7 @@ export const MENU = { // what each truck stop serves
   lug: { snack: 'Loose Lug Nuggets', meal: 'Lug Nut Chili Mac' }, elm: { snack: 'Elm Bark Jerky', meal: 'Courthouse Square Pizza' },
   rat: { snack: 'Rat Tail Fries', meal: 'Muddy Catfish Platter' }, moose: { snack: 'Moose Juice Float', meal: 'Moose Juice Chili' },
   wind: { snack: 'Second Wind Sunflower Seeds', meal: 'Hot Beef Sandwich with Gravy' },
-  heron: { snack: 'Blue Moon Pie', meal: 'Riverboat Catfish Basket' },
+  ...Object.fromEntries(all('stops').map(s => [s.id, { snack: s.snack, meal: s.meal }])), // cities.js
   jet: { snack: 'Tiny Bag of Peanuts', meal: 'First Class Meatloaf' },
   leaf: { snack: 'Maple Kettle Corn', meal: 'Maple Glazed Ham Supper' },
   frank: { snack: 'Full Tank Franks', meal: 'Frank\'s Pork Chop Plate' },

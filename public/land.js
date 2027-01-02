@@ -4,7 +4,7 @@ import { EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, OVER6, OVER74, RE
 import { PADS } from './towns.js';
 import { CITY_GRID, GRID } from './heights.js';
 import { CITY_Y, WATER_Y, afloat } from './moline.js';
-import { iowa, under67 } from './davenport.js';
+import { bridged } from './cities.js';
 export const EDGE = -3380, END = -26884, TURN = -23699; // where the flat part ends (also the edge of a map square), and where the highway ends. TURN: east of here a place on the highway is its x. West of here the road turns north, so it is counted in meters along the road instead, on from the same number (it is a whole slab, see prairie.js)
 export const UP = 2.4, MOST = 24; // gentle rises are 2.4 times as tall as in life, and nothing gets much over MOST meters up or down, so the deep valleys stay about as they are
 export const FLAT = 21, SIDE = 82; // meters from the middle of I-80: level up to here, and from here on the land is as it was. In between are the ditch and the slope
@@ -101,7 +101,7 @@ export function over80(x, z, h = null, up80 = null) {
 // Is this a place where a truck can be on I-74, or on a ramp of its own height, or on a street of Moline below it? Not over the river: there is only the bridge
 export const stacked = (x, z) => { if (x > -24300 || z > -4500 || z < -5750) return false; if ((ramp2(x, z)?.lift ?? 0) >= LOW) return true; const f = spot80(x, z); return Math.abs(f - OVER74.x) < OVER74.half && Math.abs(offset(x, z)) < DECK + 1.5 && afloat(x, z) < -2; };
 // 0 to 1: how much a truck on the road below is under such a bridge, or right before or behind it. The camera comes down there, or the decks would hide the truck
-export function shade(x, z, h, up = null) { if (x < TURN) { if (iowa(x, z)) return under67(x, z); /* the Government Bridge */ if (z > -4500 || z < -5150 || up || gap80(x, z) > 80 || over80(x, z, h, up) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - OVER74.x) - OVER74.half) / 40)) * smooth(rise(f) - 5.7) /* not beside the walls, where nobody goes under it */; } const O = overAt(x); if (O.river || Math.abs(x - O.x) > 160 || Math.abs(z - line(x)) > 160 || over80(x, z, h) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return inGap(f) || Math.abs(o) > DECK ? (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - O.x) - 60) / 40)) : 0; }
+export function shade(x, z, h, up = null) { const k = bridged(x, z); if (k !== null) return k; /* in a city with a bridge of its own, see cities.js */ if (x < TURN) { if (z > -4500 || z < -5150 || up || gap80(x, z) > 80 || over80(x, z, h, up) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - OVER74.x) - OVER74.half) / 40)) * smooth(rise(f) - 5.7) /* not beside the walls, where nobody goes under it */; } const O = overAt(x); if (O.river || Math.abs(x - O.x) > 160 || Math.abs(z - line(x)) > 160 || over80(x, z, h) > 0) return 0; const o = offset(x, z), f = foot(x, z, o); return inGap(f) || Math.abs(o) > DECK ? (1 - smooth((Math.abs(o) - 46) / 28)) * (1 - smooth((Math.abs(f - O.x) - 60) / 40)) : 0; }
 export const wideAt = x => { let w = 0; for (const q of LEVEL) w = Math.max(w, near(q, x) * q.wide); return w; };
 // The land with I-80 and its exits on it, before the towns and the other roads. trim: false leaves out the ditches and the dip in the median, for the big shapes only
 function bare(x, z, trim) {

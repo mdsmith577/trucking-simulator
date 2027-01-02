@@ -1,4 +1,5 @@
-// River Dr (US 67) from the end of I-74 in Bettendorf along the Mississippi to the edge of downtown Davenport, as plain facts (version 55). No graphics and no imports: moline.js, land.js and roads.js work with it, riverroad.js draws it.
+// River Dr (US 67) from the end of I-74 in Bettendorf along the Mississippi to the edge of downtown Davenport, as plain facts (version 55). No graphics. The list DAVENPORT at the end is what the game reads, through cities.js. riverroad.js draws the landmarks. This file is the example for a new city, see notes/build.md.
+import { LOW, inYard, level, lot, sign } from './citykit.js';
 // Half size, from the same point as Moline. Read off openstreetmap.org (© OpenStreetMap contributors), good to about 3 m. In life it is two one-way streets in Bettendorf. Here it is one road for both directions, along the one closer to the river.
 export const RIVER_67 = [[-24642, -5805.5], [-24705, -5805.5], [-24770, -5799], [-24818, -5790], [-24848, -5777], [-24884, -5752], [-24942, -5727], [-25014, -5722], [-25051, -5723], [-25084, -5730], [-25146, -5746], [-25180, -5757], [-25222, -5763], [-25313, -5779], [-25384, -5795], [-25465, -5812], [-25551, -5830], [-25599, -5843], [-25646, -5867], [-25694, -5900], [-25728, -5927], [-25766, -5949], [-25809, -5966], [-25885, -5987], [-25957, -6001], [-26018, -6008], [-26070, -6008], [-26104, -6003], [-26142, -5992], [-26180, -5975], [-26234, -5940], [-26301, -5912], [-26392, -5885], [-26487, -5859], [-26534, -5846], [-26558, -5838], [-26606, -5810], [-26653.4, -5777.4], [-26830, -5622.5], [-26862, -5600], [-26891, -5584], [-26914, -5560], [-26948, -5530], [-26986, -5508], [-27040, -5486]];
 // On from there through downtown, painted only, until the streets are built: Iowa St to Gaines St
@@ -53,11 +54,10 @@ export const ROWS_D = [
 // Where trucks may go on the Iowa side: the road with its shoulders, and the yard. iowa: is this across the river?
 export const iowa = (x, z) => x < -22700 && (z < -5560 || (x < -26420 && z < -5290));
 export const WIDTH_67 = 15;
-export function ashore67(x, z) { if (x > -24630) return false; if (down(x, z)) return true; if (x < -27060) return false; if (gap67(x, z) < WIDTH_67) return true; const a = x - SAWMILL.x, b = z - SAWMILL.z, c = Math.cos(SAWMILL.h), s = Math.sin(SAWMILL.h), u = a * c - b * s, v = a * s + b * c; return u > -43 && u < 108 && v > -2 && v < 90; }
+export function ashore67(x, z) { if (x > -24630) return false; if (down(x, z)) return true; if (x < -27060) return false; if (gap67(x, z) < WIDTH_67) return true; return inYard(SAWMILL, x, z, -43, 108, 90); }
 
 // Level ground, as wide as the road, the tracks and the bank need. Each piece lies along its own stretch. more: wider on the land side, for the shops of the Village
 const KEYS = [[-24632, -5805], [-24790, -5796], [-24850, -5775], [-24942, -5727], [-25060, -5724], [-25222, -5763], [-25551, -5830], [-25646, -5867], [-25766, -5949], [-25885, -5987], [-26018, -6009, 62], [-26104, -6004, 62], [-26234, -5940], [-26487, -5859], [-26558, -5838], [-26653, -5777], [-26862, -5600], [-26914, -5560], [-26986, -5508], [-27110, -5464]];
-const lot = (u0, u1, v0, v1, x, z, turn, fade) => { const u = (u0 + u1) / 2, v = (v0 + v1) / 2, c = Math.cos(turn), s = Math.sin(turn); return { x: x + u * c + v * s, z: z - u * s + v * c, w: (u1 - u0) / 2, d: (v1 - v0) / 2, turn, fade }; };
 export const PADS_67 = [...KEYS.slice(1).map(([ax, az, more = 34], i) => { const [bx, bz] = KEYS[i], l = Math.hypot(bx - ax, bz - az); return lot(-18, l + 18, -more, 58, ax, az, Math.atan2(-(bz - az), bx - ax), 60); }),
   lot(-52, 116, -6, 102, SAWMILL.x, SAWMILL.z, SAWMILL.h, 60), lot(0, 675, -270, 62, -27700, -5460, 0, 90), lot(0, 420, -170, 62, -28080, -5460, 0, 80)]; // downtown, and the yards west of it
 
@@ -73,3 +73,34 @@ export const VILLAGE = [-26062, -6036], HOMES_67 = [], TREES_67 = [];
 { const park = (x, z) => x < -25762 && x > -26022, shops = x => x <= -26022 && x > -26118, works = x => x < -26560, yard = (x, z, r) => { const a = x - SAWMILL.x, b = z - SAWMILL.z, c = Math.cos(SAWMILL.h), s = Math.sin(SAWMILL.h), u = a * c - b * s, v = a * s + b * c; return u > -52 - r && u < 118 + r && v > -6 && v < 100 + r; };
   for (let n = 0; n < 7; n++) for (let s = 300 + n * 7; s < LONG_67 - 480; s += 23) { const o = -(25 + n * 33 + roll(s, n) * 4), p = by67(s + roll(n, s) * 6, o); if (roll(s + 0.5, n) < 0.14 + n * 0.03 || (n < 4 && park(p.x, p.z)) || (n < 2 && shops(p.x)) || works(p.x) || HOMES_67.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 17)) continue; HOMES_67.push({ slope: true, x: p.x, z: p.z, h: Math.atan2(p.v, -p.u), n, w: 8.5 + roll(s, n + 9) * 3, d: 7.5 + roll(s, n + 19) * 2, ht: roll(s, n + 29) < 0.45 ? 6 : 3.4, c: Math.floor(roll(s, n + 39) * 9), roof: Math.floor(roll(s, n + 49) * 4), turn: roll(s, n + 59) < 0.5 }); }
   for (let s = 250; s < LONG_67 - 60; s += 9) for (let n = 0; n < 5; n++) { const o = -(18 + n * 27 + roll(s, n + 70) * 24), p = by67(s + roll(s, n + 80) * 9, o), dense = park(p.x, p.z) ? 0.28 : works(p.x) ? 0.16 : 0.4; if (roll(s, n + 90) > dense || yard(p.x, p.z, 6) || (shops(p.x) && o > -62) || (p.x < -26940) || (park(p.x, p.z) && o < -52 && o > -112 && p.x > -25930 && p.x < -25830) || HOMES_67.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 8.5) || TREES_67.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 5.5)) continue; TREES_67.push({ x: p.x, z: p.z, size: 0.8 + roll(s, n + 100) * 0.5, kind: roll(s, n + 110) < 0.16 ? 'pine' : 'elm', tint: roll(s, n + 120) }); } }
+
+// Where trucks may go across the river: everything above, and the landing with the overlook in Bettendorf
+export const ashore = (x, z) => x > -24672 && x < -24474 && z > -5752 && z < -5641 || ashore67(x, z);
+// The plain buildings downtown, one to a block. Which block: west to east (BX), then River Dr north (BZ). w, height, d, color
+const TOWERS = [[5, 0, 30, 13, 24, 0xb06a4a], [6, 0, 26, 15, 22, 0xc79a6b],
+    [2, 1, 24, 25, 26, 0xe0d8c6], [4, 1, 24, 21, 24, 0xb5896a], [6, 1, 28, 27, 20, 0x9c4a38],
+    [3, 2, 22, 17, 22, 0xd6c3a1], [5, 2, 26, 18, 26, 0xa85a45], [6, 2, 26, 16, 26, 0x9c4a38],
+    [0, 3, 28, 11, 26, 0xc9b9a4], [2, 3, 24, 14, 26, 0xa85a45], [3, 3, 30, 10, 24, 0xd6c3a1], [4, 3, 24, 17, 24, 0xcfd3cc], [6, 3, 26, 12, 24, 0xb06a4a], [7, 3, 24, 9, 26, 0xc79a6b]];
+
+// Everything the game reads about Davenport and the way there. What each line means is in notes/build.md. River Dr up to downtown (RIVER_67) is an old road, and has its own place in roads.js
+export const DAVENPORT = {
+  name: 'Davenport',
+  labels: [['BETTENDORF', -24500, -6050], ['DAVENPORT', -27000, -5960]],
+  places: { 'the overlook in Bettendorf': [-24562, -5713], 'River Dr to Davenport': [-26487, -5859], 'downtown Davenport': [-27297, -5582] },
+  streets: [['River Dr', DOWN_67, 'highway', { iowa: true }], ...STREETS_D.map(([name, pts]) => [name, pts, 'street', { iowa: true, r: 20 }])],
+  rails: [TRACK_67],
+  pads: level(PADS_67, LOW),
+  inside: iowa, drive: ashore, under: under67,
+  depots: [
+    { id: 'saw', name: 'Sawmill Bend Lumber', ...SAWMILL, color: 0xb07a35, loads: ['Pine lumber', 'Plywood', 'Roof trusses', 'Furniture'] }, // just east of downtown, across from the tracks
+    { id: 'cornet', name: 'Cornet Cold Storage', ...CORNET, color: 0x4a86a8, loads: ['Frozen fish', 'Ice cream', 'Frozen pizza'] },
+  ],
+  stops: [{ id: 'heron', name: 'Blue Heron Fuel', ...HERON, color: 0x3a6f8a, snack: 'Blue Moon Pie', meal: 'Riverboat Catfish Basket' }],
+  rows: [[VILLAGE, 0, 6], ...ROWS_D],
+  streetHomes: false, homes: HOMES_67, trees: TREES_67, // no homes along the streets by themselves: it has its own, up the bluff
+  towers: TOWERS.map(([i, j, ...q]) => [BX[i], BZ[j], ...q]),
+  paving: BX.flatMap(x => BZ.slice(1).map(z => [x, z, x === BX[1] ? 108 : 46, 46])), // under the blocks, so downtown does not sit on grass
+  signs: [ // off: to the land side below zero, to the river above. way: 1 for trucks going west
+    ...[[['Welcome to', 'DAVENPORT', 'On the Mississippi'], 800, -16, 1, 9, 5, 1.4, '#2c5a8a'], [['Welcome to', 'BETTENDORF'], 740, 16, -1, 8, 4, 1.4, '#2c5a8a'], [['I-74 EAST', 'Bridge to Illinois'], 120, 13.5, -1, 9, 3.2, 1.8], [['THE VILLAGE', 'Cattail Marina'], 1290, -13, 1, 8, 3, 1.8, '#6b4a2f'], [['SAWMILL BEND', 'Lumber   1/4 mile'], 2020, -13, 1, 9, 3.2, 1.8], [['ROAD ENDS', 'Downtown coming soon'], LONG_67 - 24, -13, 1, 8, 3, 1.8, '#8a5a1f']].map(([rows, s, off, way, w, tall, up, c]) => { const p = by67(s, off); return sign(rows, p, p.h + (way > 0 ? Math.PI : 0), w, tall, up, c); }), sign(['ROAD ENDS', 'I-74 West coming later'], { x: -24689, z: -5833 }, 0, 9, 3, 2.2, '#8a5a1f'), sign(['ROAD ENDS'], { x: -24638, z: -5793.5 }, -Math.PI / 2, 6, 1.7, 2.2, '#8a5a1f'),
+  ],
+};

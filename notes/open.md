@@ -63,3 +63,4 @@
 - Version 55, River Dr to Davenport: he drove it on his iPhone 16 and said it looks great (January 1, 2027). Not seen yet on the other phones.
 - Version 58, the raised Exit 2 ramps (live January 1, 2027): not seen on a real iPhone yet. Look at how smooth they run, the merge onto I-74, and the turns at 6th Ave with a trailer.
 - Version 57, downtown Davenport (live January 1, 2027): he said it looks great so far on his iPhone 16. Not seen yet on the other phones. Look at how smooth it runs from 2nd to 5th St, how the turns feel with a trailer (the edge of where a truck may go is 13 m from the middle of a street), and the ballpark and Cornet.
+- Found January 1, 2027 while making the city kit, not changed: Davenport has no `area`, so traffic on River Dr downtown drives as fast as on an open highway (21 m/s, in the other towns 12.5). One line in `davenport.js` would slow it down. Needs his yes, because it changes how the game plays.

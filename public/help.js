@@ -152,6 +152,7 @@ export const lessonOf = id => LESSONS.find(l => l.id === id);
 
 /* ---------- the features page ---------- */
 // pic: a picture in public/pics. lesson: where it is taught, or null when nothing has to be learned. covers: the buttons, screens and lists this line speaks for. tests/help.mjs fails when something in the game is not covered.
+const COUNT = ['', ...'One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen Twenty'.split(' '), ...['Twenty', 'Thirty', 'Forty'].flatMap(t => [...(t === 'Twenty' ? [] : [t]), ...'one two three four five six seven eight nine'.split(' ').map(n => `${t}-${n}`)])]; // how many depots there are
 export const FEATURES = [
   { name: 'Driving', items: [
     { name: 'A big rig that bends', text: 'Tractor and trailer move like the real thing. Hold Gas, slide to steer, and give yourself room to stop.', pic: 'driving', lesson: 'first', covers: ['#gas', '#brake', '#gear'] },
@@ -163,7 +164,7 @@ export const FEATURES = [
     { name: 'Tow to the road', text: 'Stuck somewhere? Tow to the road, in Settings on the pause screen, puts you back for free.', lesson: null, covers: ['#tow'] },
   ] },
   { name: 'Loads and trailers', items: [
-    { name: 'Dispatch boards', text: 'Eighteen depots, each with a load for every mood: easy, rush, fragile, frozen, extra heavy and plain weird. In Princeton about three of the eight loads are long hauls to the towns out west, and at most one of them goes as far as Geneseo or the Quad Cities. Arrive early for extra pay.', pic: 'board', lesson: 'loads', covers: ['screen:board', '#loadsOpen', 'type:fragile', 'type:frozen', 'type:heavy', 'type:weird'] },
+    { name: 'Dispatch boards', text: `${COUNT[S.SITES.length]} depots, each with a load for every mood: easy, rush, fragile, frozen, extra heavy and plain weird. In Princeton about three of the eight loads are long hauls to the towns out west, and at most one of them goes as far as Geneseo or the Quad Cities. Arrive early for extra pay.`, pic: 'board', lesson: 'loads', covers: ['screen:board', '#loadsOpen', 'type:fragile', 'type:frozen', 'type:heavy', 'type:weird'] },
     { name: 'Docking', text: 'Back into the green bay. Straight and centered earns up to $250 extra.', pic: 'dock', lesson: 'dock', covers: [] },
     { name: 'Hard deliveries', text: 'Between two parked trailers, into a tight painted spot, or blind side. They pay 25% to 40% more.', lesson: 'dock', covers: ['hard:squeeze', 'hard:spot', 'hard:blind'] },
     { name: 'Loads you can see', text: 'More than fifty kinds of cargo, each with its own look: roof trusses on a flatbed, firewood behind slats, ice sculptures behind glass. A closed trailer has a big model on its roof, so you always know what you are hauling. Teammates see it too. A switch in Settings goes back to the plain trailer.', pic: 'loads', lesson: 'hitch', covers: ['#cargo'] },

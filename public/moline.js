@@ -1,7 +1,9 @@
 // Moline as plain facts: downtown, the Mississippi and the ground they lie on. No graphics: towns.js, land.js and roads.js work with it, river.js draws the river and what stands beyond it.
 // Everything north of BROW (west.js) is half size, laid out from that one point, x east and z south in game meters. Streets and shores were read off openstreetmap.org (© OpenStreetMap contributors), good to about 3 m.
-import { PADS_67, SHORE_D, ashore67 } from './davenport.js';
-export const CITY_Y = -21, WATER_Y = -25; // how high downtown and the river lie. The brow of the bluff is at about 12, so it is a real climb
+import { LOW } from './citykit.js';
+import { SHORE_D } from './davenport.js';
+export { ashore } from './davenport.js'; // where trucks may go across the river
+export const CITY_Y = LOW, WATER_Y = -25; // how high downtown and the river lie. The brow of the bluff is at about 12, so it is a real climb
 const m = (px, py) => [-24645.4 + (px - 760) * 0.5594, -4734.2 + (py - 418) * 0.5594]; // a point of the map picture the streets were read from (zoom 17, 41.507199, -90.512002 in the middle) in game meters
 export const CROSS7 = m(1045, 440); // where I-74 goes over 7th Ave in life. The highway ends just before it for now, and later goes on over downtown to the bridge
 export const TILT = 25.8 * Math.PI / 180; // downtown follows the river, so its avenues run this far north of east
@@ -27,7 +29,7 @@ export const streetOf = k => street(k), corner = (k, i) => X[k][i]; // i: 0 Rive
 
 // Level ground. turn: lies on the slant. at: this high
 const pad = (u0, u1, v0, v1, fade) => { const [x, z] = at5((u0 + u1) / 2, (v0 + v1) / 2); return { x, z, w: (u1 - u0) / 2, d: (v1 - v0) / 2, fade, turn: TILT, at: CITY_Y, city: true }; };
-export const CITY_PADS = [pad(-350, 440, -215, 172, 75), { x: -25165, z: -4740, w: 135, d: 112, fade: 75, at: CITY_Y, city: true }, pad(330, 690, -215, -20, 80), { x: -24600, z: -5685, w: 155, d: 92, fade: 55, at: CITY_Y, city: true }, ...PADS_67.map(q => ({ ...q, at: CITY_Y }))]; // downtown, the tractor works in the west, the river freight in the east, the landing in Bettendorf, and River Dr to Davenport (davenport.js)
+export const CITY_PADS = [pad(-350, 440, -215, 172, 75), { x: -25165, z: -4740, w: 135, d: 112, fade: 75, at: CITY_Y, city: true }, pad(330, 690, -215, -20, 80), { x: -24600, z: -5685, w: 155, d: 92, fade: 55, at: CITY_Y, city: true }]; // downtown, the tractor works in the west, the river freight in the east, the landing in Bettendorf
 
 // The Mississippi and its side channel, Sylvan Slough. SHORE: all around the water. ISLE: Arsenal Island in it. Each shore stands a little further out than in life where a yard needs the room
 export const SHORE = [[-28400, -4990], [-27700, -4990], [-27300, -4960], [-27000, -4880], [-26700, -4800], [-25800, -4820], [-25400, -4846], [-25060, -4846], [-24985, -4838], [-24930, -4850], [-24885, -4900], [-24840, -4962], [-24780, -5010], [-24700, -5048], [-24620, -5075], [-24500, -5092], [-24400, -5112], [-24330, -5150], [-24170, -5195], [-24000, -5222], [-23700, -5250], [-22800, -5290],
@@ -46,7 +48,6 @@ export function afloat(x, z) { if (z > -4700 || z < -6080 || x > -22700) return 
 
 // The landing in Bettendorf (version 54). I-74 ends at a barrier just before US 67, and a short road leads to an overlook by the river. ashore: where trucks may go on that side, next to the highway itself. River Dr to Davenport is in davenport.js
 export const JOIN = [-24680, -5744], OVERLOOK_DR = [JOIN, [-24640, -5742], [-24480, -5733]], OVERLOOK = { x: -24562, z: -5737.6, w: 58, d: 98 };
-export const ashore = (x, z) => x > -24672 && x < -24474 && z > -5752 && z < -5641 || ashore67(x, z);
 
 // Homes stand only up along the bluff and east of downtown. The rest is shops, offices and parks
 export const homely = (x, z) => { const q = uv(x, z); return q.v > 108 || (q.u > 330 && q.v > -45); };
@@ -63,3 +64,14 @@ export const CITY_MARKS = [
 // Shops: in the middle of every block of 5th Ave on both sides, and a few on River Dr. n: how many side by side
 const face = (a, b, i, side, n) => { const p = X[a][i], r = X[b][i], x = (p[0] + r[0]) / 2, z = (p[1] + r[1]) / 2, h = Math.atan2(r[0] - p[0], r[1] - p[1]) - Math.PI / 2, o = 23 * side; return [[x + Math.sin(h) * o, z + Math.cos(h) * o], side > 0 ? h + Math.PI : h, n]; };
 export const CITY_ROWS = [...[[14, 15, 3], [15, 16, 3], [16, 17, 3], [17, 18, 3], [18, 19, 3]].flatMap(([a, b, n]) => [face(a, b, 2, 1, n), face(a, b, 2, -1, a === 18 ? 2 : n)]), face(12, 14, 2, -1, 7), face(12, 14, 2, 1, 7), face(15, 17, 0, 1, 4), face(17, 19, 0, 1, 4)].filter((r, i) => i !== 3);
+
+// What cities.js reads about Moline. Its streets, its two-level highway, the river and its signs are one of a kind and stay where they are (roads.js, land.js, river.js, signs.js): do not copy those for another city, copy davenport.js.
+export const MOLINE_KIT = {
+  name: 'Moline', area: [-25260, -24130, -5140, -4575],
+  labels: [['MOLINE', -25500, -4150]], places: { 'the Moline airport': [-23850, -3010], 'downtown Moline': [-24724, -4728] },
+  pads: CITY_PADS, marks: CITY_MARKS, rows: CITY_ROWS,
+  depots: [ // both on River Dr with the river behind them: the tractor works west of downtown, across from the tracks, and the river freight east of I-74
+    { id: 'plow', name: 'Plow City Tractor Works', x: -25112, z: -4706, h: Math.PI, color: 0x3f7f45, loads: ['Tractor parts', 'Truck tires', 'Hardware', 'Appliances'] },
+    { id: 'muddy', name: 'Big Muddy River Freight', x: -24259, z: -5036, h: Math.PI, color: 0x8a6a3f, loads: ['Soybeans', 'Paper rolls', 'Canned goods', 'Boat parts'] },
+  ],
+};

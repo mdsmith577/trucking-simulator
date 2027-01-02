@@ -4,7 +4,7 @@ import { OVER10, OVER27, OVER33, OVER5, OVERPASS, TOWN, on80 } from './roads.js'
 import { END, beside } from './land.js';
 import { ANNAWAN, ATKINSON, EXIT10, EXIT19, EXIT2, EXIT27, EXIT33, EXIT45, EXIT5, GENESEO, REST, ROCK, SHEFFIELD, WYANET } from './west.js';
 import { LATHROP } from './towns.js';
-import { LONG_67, by67 } from './davenport.js';
+import { all } from './cities.js';
 import { EAST_FOOT, OVERLOOK_DR, TILT, WEST_FOOT, corner } from './moline.js';
 import * as S from './sim.js';
 const PI = Math.PI, W = (x, z) => ({ x: TOWN.x + x, z: TOWN.z + z }), R = (x, y) => W(1964 + (x - 652) * 0.964, 2461 + (y - 487) * 0.964), WELCOME = ['Welcome to', 'PRINCETON', 'City of Elms'], [farm, plant, mud] = S.THRU, SF = (x, z) => ({ x: SHEFFIELD.x + x, z: SHEFFIELD.z + z }), AN = (x, z) => ({ x: ANNAWAN.x + x, z: ANNAWAN.z + z }), WY = (x, z) => ({ x: WYANET.x + x, z: WYANET.z + z }), AT = (x, z) => ({ x: ATKINSON.x + x, z: ATKINSON.z + z }), GE = (e, n) => ({ x: GENESEO.x + e, z: GENESEO.z - n });
@@ -39,8 +39,7 @@ export const SIGNS = [
   // The raised ramps of Exit 2, version 58: tall ones on the bank for trucks coming south, where the ramp leaves, and at 6th Ave
   by(['EXIT 2   6th Ave', 'Downtown Moline'], EXIT2.x - 342, 1, 11, 4, 10.6, 32), by(['EXIT 2'], EXIT2.x - 211, 1, 3.2, 1.5, 9.6, 24.8),
   ...[[['I-74 WEST', 'Bridge to Iowa'], -36, -13, 13.5, -PI / 2, 8, 3], [['I-74 WEST', 'Bridge to Iowa'], -36, 15, -13.5, PI / 2, 8, 3], [['DOWNTOWN  right', '23RD ST  left'], 36, 0, 15, PI, 8, 3]].map(([rows, o, u, v, turn, w, tall]) => { const { x, z } = beside(EXIT2.x - (o > 0 ? 42.4 : 65.2), o); return at(rows, { x: x + u * Math.cos(TILT) + v * Math.sin(TILT), z: z - u * Math.sin(TILT) + v * Math.cos(TILT) }, TILT + turn, w, tall, 1.8); }),
-  // River Dr to Davenport. off: to the land side below zero, to the river above. way: 1 for trucks going west
-  ...[[['Welcome to', 'DAVENPORT', 'On the Mississippi'], 800, -16, 1, 9, 5, 1.4, '#2c5a8a'], [['Welcome to', 'BETTENDORF'], 740, 16, -1, 8, 4, 1.4, '#2c5a8a'], [['I-74 EAST', 'Bridge to Illinois'], 120, 13.5, -1, 9, 3.2, 1.8], [['THE VILLAGE', 'Cattail Marina'], 1290, -13, 1, 8, 3, 1.8, '#6b4a2f'], [['SAWMILL BEND', 'Lumber   1/4 mile'], 2020, -13, 1, 9, 3.2, 1.8], [['ROAD ENDS', 'Downtown coming soon'], LONG_67 - 24, -13, 1, 8, 3, 1.8, '#8a5a1f']].map(([rows, s, off, way, w, tall, up, c]) => { const p = by67(s, off); return at(rows, p, p.h + (way > 0 ? PI : 0), w, tall, up, c); }), at(['ROAD ENDS', 'I-74 West coming later'], { x: -24689, z: -5833 }, 0, 9, 3, 2.2, '#8a5a1f'), at(['ROAD ENDS'], { x: -24638, z: -5793.5 }, -PI / 2, 6, 1.7, 2.2, '#8a5a1f'),
+  ...all('signs'), ...all('highwaySigns').map(q => by(...q)), // of the cities with a facts file, see cities.js
   at(['ROAD ENDS', 'River Dr'], { x: -25240, z: -4694 }, PI / 2, 7, 3, 1.8, '#8a5a1f'),
   at(['I-80', 'EAST     WEST'], { x: EXIT33.x + 15, z: OVER33.z + 225 }, 0, 8, 3.4, 2.4), at(['I-80', 'WEST     EAST'], { x: EXIT33.x - 15, z: OVER33.z - 225 }, PI, 8, 3.4, 2.4),
   // the small towns, see towns.js
