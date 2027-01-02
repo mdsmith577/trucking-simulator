@@ -338,3 +338,4 @@ His eight pictures of the real town (Apple and Google street views) and three fr
 4. The water tower just west of Main on Jackson, one column with OHIO down the side. 5. The post office across from Van Buren. 6. The school on Memorial with its two doorways.
 7. The cemetery and the ball field made smaller, inside their blocks. All roads stay.
 8. The gap in IL 26 by Kasbeer closed.
+Live January 2, 2027 (commit c7474b9). Next: he picks a new city, step 5a in the project doc `claude/build-plan.md`.
