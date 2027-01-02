@@ -64,3 +64,4 @@ Easy to break, moved word for word out of CLAUDE.md on December 31, 2026. Search
 - Its camera keeps clear of trees, houses, yards and the signs in `signs.js`. While a small moment shows or a hand is on the wheel it goes behind the truck, because moments are placed to be seen from there.
 - `body.touring` hides everything in `#hud` but the wheel, the pedals and End. `body.calm` fades those. The faded End has no `pointer-events`, so a first tap there never ends the drive.
 - Its engine is never under Normal, whatever the Volume setting (the owner, December 30, 2026).
+- Features page pictures (`tools/pics.mjs`): `at0` counts from the middle of Princeton (`TOWN`). The Ohio picture of version 61 used world positions and showed an empty field (found and retaken in version 62). Look at every new picture before pushing.

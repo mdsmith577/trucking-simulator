@@ -15,7 +15,7 @@ const SHOTS = {
   mississippi: { at0: [-21665, -5069, 1.9], time: 62.2, cam: 'free', eye: [-17, 15, -14], at: [26, -5, 14] },
   bridge: { at0: [-21994.7, -5357.7, 3.338], time: 18.2, cam: 'free', eye: [24, 9, -42], at: [-7, 8, 44], up: 1 },
   north: { at0: [-13, -5165, Math.PI], time: 17.8, cam: 'free', eye: [9, 7, -27], at: [-9, 8, 60] },
-  ohio: { at0: [-2613, -5985, Math.PI], time: 10, cam: 'free', eye: [3, 7, -24], at: [1, 7, 30] },
+  ohio: { at0: [-14, -5995, Math.PI], time: 10, cam: 'free', eye: [0, 5, 24], at: [3, 7, 70] }, // at0 counts from the middle of Princeton (TOWN), not from the middle of the world
   ramps: { at0: [-21881.9, -4910.7, -2.959], time: 17.6, cam: 'free', eye: [44, 20, -62], at: [-4, 2, 40], up: 1 },
   overlook: { at0: [-21943.5, -5693.5, -1.515], time: 17.4, cam: 'free', eye: [-20, 8, -20], at: [30, 3, 10] },
   downtown: { at0: [-27135, -5459, -1.5708], time: 17.2, cam: 'free', eye: [9, 12, -34], at: [0, 8, 60] },
