@@ -4,7 +4,6 @@ import { fresh, setup } from './helpers.mjs';
 const S = await import('../public/sim.js'), G = await import('../public/guide.js');
 let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); };
 /* the rules */
-const HALF = Number(process.env.HALF || 0); // the trips are split by the place they start from: this file takes one half, guide2.mjs the other
 { const dt = 1 / 60;
   // Drives from a to b. miss: which turn to drive straight past, or -1
   const trip = (a, b, miss = -1) => { const t = S.newTruck(a.id), F = new G.Follow(); let news = 0, k = 0, n = -1, last = '', skip = 0, agree = 0, seen = 0, same = true, wrong = '';
@@ -16,9 +15,11 @@ const HALF = Number(process.env.HALF || 0); // the trips are split by the place 
       const err = S.wrap(Math.atan2(q.x - t.x, q.z - t.z) - t.h), v = inY ? 4 : Math.min(20, r.turn && !skip ? 3.6 + Math.max(0, r.turn.in - 14) * 0.28 : 20) * (Math.abs(err) > 0.5 ? 0.4 : 1);
       S.step(t, { steer: S.clamp(-err * 1.8, -1, 1), gas: t.v < v ? 1 : 0, brake: t.v > v + 1 ? 1 : 0 }, dt, true); }
     return { news, k, seen, agree, same, wrong }; };
-  let trips = 0, loud = [], differ = '', whole = true; for (const [i, a] of S.ALL.entries()) if (i % 2 === HALF) for (const b of S.ALL) if (a !== b) { const q = trip(a, b); trips++; if (q.news) loud.push(`${a.id} > ${b.id} ${q.news}`); if (q.agree !== q.seen) differ ||= `${a.id} > ${b.id} ${q.wrong}`; whole &&= q.same; }
+  if (process.env.RULES) { // all trips, as trips.mjs drove and saved them. On GitHub the job with the rules checks them, so the one with the phones does not have to
+  const { saved } = await import('./drive.mjs');
+  let trips = 0, loud = [], differ = '', whole = true; for (const q of saved()) { trips++; if (q.news) loud.push(`${q.a} > ${q.b} ${q.news}`); if (q.agree !== q.seen) differ ||= `${q.a} > ${q.b} ${q.wrong}`; whole &&= q.same; }
   ok(`${trips} trips on the right road never say New route`, !loud.length, loud.join(', ')); ok('the sign names the same turn as the directions', !differ, differ); ok('the line on the map goes all the way', whole);
-  if (HALF) { console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0); } // the rest is checked once, by the first half
+  }
   const M = S.siteOf ? null : id => S.ALL.find(s => s.id === id), miss = [['home', 'market', 0], ['market', 'timber', 0], ['timber', 'market', 0], ['farm', 'plant', 0], ['market', 'farm', 0], ['mill', 'market', 0]].map(([a, b, n]) => [a, b, trip(M(a), M(b), n)]);
   ok('driving past a turn says it once', miss.filter(q => q[2].missed).length >= 4 && miss.every(q => !q[2].missed || q[2].news === 1), miss.map(q => `${q[0]} > ${q[1]} ${q[2].missed ? q[2].news : 'no turn'}`).join(', '));
   ok('feet when close, miles when far', G.far(55) === '700 ft' && G.far(3) === '50 ft' && G.far(420) === '1.0 mi' && G.far(75) === '0.2 mi', [55, 3, 75, 420].map(G.far).join(' '));

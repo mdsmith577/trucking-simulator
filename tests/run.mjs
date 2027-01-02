@@ -7,17 +7,17 @@
 import fs from 'fs'; import os from 'os'; import path from 'path'; import { spawn, execFileSync } from 'child_process'; import { fileURLToPath } from 'url';
 
 // Rules: no phone and no server. PLAIN ones have nothing but rules, the others need RULES=1.
-const PLAIN = ['tint', 'pieces', 'west', 'bridge', 'ramps', 'river', 'downtown', 'signs', 'routes', 'routes2', 'streets', 'hitch', 'hard'];
-const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 'hq', 'toss', 'garage', 'shift', 'street', 'voice', 'cargo', 'guide', 'guide2', 'speech', 'speech2', 'facts', 'light', 'rain', 'fade', 'arrival', 'moments', 'tour', 'cars', 'parcels', 'towns', 'fuel'];
-// These measure how fast the game is, so nothing else may run beside them. They go first. The long ones start next, so that none is left over at the end.
-const ALONE = ['pieces', 'street', 'cargo'], LONG = ['tour', 'speech', 'speech2', 'guide', 'guide2', 'routes', 'routes2', 'towns'];
+const PLAIN = ['trips', 'tint', 'pieces', 'west', 'bridge', 'ramps', 'river', 'downtown', 'signs', 'routes', 'streets', 'hitch', 'hard'];
+const RULES = ['money', 'naps', 'goals', 'weird', 'traffic', 'weather', 'help', 'hq', 'toss', 'garage', 'shift', 'street', 'voice', 'cargo', 'guide', 'speech', 'facts', 'light', 'rain', 'fade', 'arrival', 'moments', 'tour', 'cars', 'parcels', 'towns', 'fuel'];
+// These measure how fast the game is, so nothing else may run beside them. They go first. trips.mjs is here because it uses every processor itself, and NEEDS lists the tests that read what it saved. The long ones start next, so that none is left over at the end.
+const ALONE = ['pieces', 'street', 'cargo', 'trips'], LONG = ['tour', 'towns'], NEEDS = ['routes', 'speech', 'guide'];
 // Phones: QUIET ones have the one-time questions answered first (quiet.mjs), ASKED ones look at the questions themselves. The longest go first.
 const ASKED = ['help', 'clips', 'voice', 'traffic', 'weather', 'street', 'speech'];
 const QUIET = ['towns', 'geneseo', 'towns2', 'geneseo2', 'wyanet', 'cities', 'moline', 'toss', 'garage', 'two-phones', 'controls', 'cruise', 'sounds', 'views', 'games', 'trailers', 'free', 'nearest', 'guide', 'cargo', 'clock', 'jobs', 'corn', 'cars', 'money', 'naps', 'goals', 'weird', 'hq', 'shift', 'facts', 'light', 'rain', 'fade', 'menus', 'arrival', 'moments', 'tour', 'parcels', 'edge', 'fuel'];
 // GitHub has 20 machines for about 46 phone tests, so the longest start first, or everybody waits for them at the end.
 const EARLY = ['tour', 'speech', 'help', 'guide', 'towns', 'cities', 'moline', 'towns2', 'geneseo', 'geneseo2', 'fade', 'parcels', 'wyanet', 'toss', 'voice'];
 // Not run here: helpers, and the upgrade tests, which need two versions (steps at the top of each file).
-const OTHER = ['run', 'helpers', 'quiet', 'lastlook', 'screenshots', 'upgrade', 'slot-upgrade', 'save-upgrade'];
+const OTHER = ['run', 'drive', 'helpers', 'quiet', 'lastlook', 'screenshots', 'upgrade', 'slot-upgrade', 'save-upgrade'];
 // Checks that fail on the live version too. They are always reported, never hidden, but do not stop a push. Take a line out once it is fixed.
 const KNOWN = { 'phone clips': ['not two at once'] };
 
@@ -68,12 +68,12 @@ async function test(kind, name) {
 
 const [what, name] = process.argv.slice(2);
 if (what === 'list') { console.log(JSON.stringify([...new Set([...EARLY, ...ASKED, ...QUIET])])); process.exit(0); }
-const jobs = what === 'rules' ? (name ? [name] : [...PLAIN, ...RULES]).map(n => ['rules', n]) : what === 'phones' ? [...ASKED, ...QUIET].map(n => ['phone', n]) : what === 'phone' && [...ASKED, ...QUIET].includes(name) ? [['phone', name]] : null;
+const jobs = what === 'rules' ? (name ? [...(NEEDS.includes(name) ? ['trips'] : []), name] : [...PLAIN, ...RULES]).map(n => ['rules', n]) : what === 'phones' ? [...ASKED, ...QUIET].map(n => ['phone', n]) : what === 'phone' && [...ASKED, ...QUIET].includes(name) ? [['phone', name]] : null;
 if (!jobs) { console.log('Use: rules, phone NAME, phones or list'); process.exit(1); }
 // help.mjs compares the version with the live one, and quietly leaves that out when it cannot see it.
 if (jobs.some(j => j[1] === 'help')) try { execFileSync('git', ['rev-parse', '--verify', 'origin/main'], { cwd: ROOT, stdio: 'ignore' }); } catch { tell('error', 'No live version to compare with', 'Run: git fetch origin main'); process.exit(1); }
 fs.mkdirSync(LOGS, { recursive: true }); const done = [], AT = what === 'rules' ? Math.max(1, Number(process.env.AT) || os.availableParallelism()) : 1;
-const first = jobs.filter(j => AT > 1 && ALONE.includes(j[1])), rank = j => { const i = LONG.indexOf(j[1]); return i < 0 ? LONG.length : i; }, rest = jobs.filter(j => !first.includes(j)); if (AT > 1) rest.sort((a, b) => rank(a) - rank(b));
+const first = jobs.filter(j => what === 'rules' && ALONE.includes(j[1])), rank = j => { const i = LONG.indexOf(j[1]); return i < 0 ? LONG.length : i; }, rest = jobs.filter(j => !first.includes(j)); if (AT > 1) rest.sort((a, b) => rank(a) - rank(b));
 for (const j of first) done.push(await test(...j)); const began = Date.now();
 await Promise.all(Array.from({ length: AT }, async () => { while (rest.length) done.push(await test(...rest.shift())); })); // each takes the next test as soon as it is free
 if (done.length !== jobs.length) { tell('error', 'Some tests did not run', `${done.length} of ${jobs.length}`); process.exit(1); } if (AT > 1) console.log(`${AT} at once, ${Math.round((Date.now() - began) / 1000)} s`); done.sort((a, b) => jobs.findIndex(j => j.join(' ') === a.id) - jobs.findIndex(j => j.join(' ') === b.id));
