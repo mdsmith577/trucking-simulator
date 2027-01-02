@@ -170,7 +170,7 @@ Watch out for:
 
 ## Kasbeer and Ohio, IL (approved by him January 1, 2027)
 
-**Push 1 is done and live** (January 2, 2027, version 60, on his yes). He drove it: looks great so far on his iPhone 16. **Push 2 (version 61) is built** on `test/kasbeer-ohio` and waits for his yes. What it taught is in `notes/map.md`, "The land north of Princeton". The facts live in `public/north.js`. For push 2: `NORTH` is already in `CITIES`, so add only `KASBEER` and `OHIO` after it. IL 26 is painted on level ground by itself where a town's pads are, yards there stand on the hills, and `northOf` makes its bed. IL 92 must stay on the pads of Ohio, or it needs a bed of its own. Put the names of the towns on the signs in `north.js`, and change "The towns come next" on the features page. The scenic drive does not use IL 26 yet: an idea for him.
+**Push 1 is done and live** (January 2, 2027, version 60, on his yes). He drove it: looks great so far on his iPhone 16. **Push 2 (version 61) went live** the same day on his yes. Next: he drives both towns, then picks the next city (step 5a in the project doc `claude/build-plan.md`). What it taught is in `notes/map.md`, "The land north of Princeton". The facts live in `public/north.js`. For push 2: `NORTH` is already in `CITIES`, so add only `KASBEER` and `OHIO` after it. IL 26 is painted on level ground by itself where a town's pads are, yards there stand on the hills, and `northOf` makes its bed. IL 92 must stay on the pads of Ohio, or it needs a bed of its own. Put the names of the towns on the signs in `north.js`, and change "The towns come next" on the features page. The scenic drive does not use IL 26 yet: an idea for him.
 
 North from Exit 56 on IL 26. Everything a building chat needs is here: do not look it up again and do not ask what he already answered. Push 1 is Opus work, push 2 is Sonnet work.
 
@@ -321,8 +321,8 @@ export const OHIO = {
 - No real brands. The names are from Gemini's list: Tallgrass Grain Exchange, Red Barn Freight & Supply, Milepost 26 Fuel. For shops: Hearthstone Country Bakery, Rust & Wrench Implement Repair, Clover Patch General Store, Morning Dew Cafe, Winding Lane Hardware, Prairie Stitch Workwear.
 - The places of the homes and shops come from the town's own streets, so look at them on one sheet before fixing anything by hand.
 
-### Where push 2 stands (January 2, 2027, branch `test/kasbeer-ohio`, tested commit fdbe7ec, not live)
-Built and finished: both towns, depots, Milepost 26 Fuel, landmarks, shop names, help card and picture, versions (61, APP 42, MAP 21). All 53 jobs passed on GitHub on the first try, the preview (seed `barn`) is up to date, and he has the sheet of pictures. **Waiting for his yes.** Then push to `main`, check `/api/ping` for 61, and move this to `HISTORY.md`.
+### Where push 2 stands (January 2, 2027, tested commit fdbe7ec, live on his yes)
+Built and finished: both towns, depots, Milepost 26 Fuel, landmarks, shop names, help card and picture, versions (61, APP 42, MAP 21). All 53 jobs passed on GitHub on the first try, the preview (seed `barn`) is up to date, and he has the sheet of pictures. He said yes the same day. Saved companies were tested from 60 to 61.
 What was wrong, all three fixed without loosening a check:
 1. Church walkway: lawn and walk were two shapes in two map squares. Now one `p.group` in `hamlet.js`.
 2. `nearest`: the second count of gas stations still said 9. Now 10, like the first.
