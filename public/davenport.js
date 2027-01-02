@@ -59,7 +59,7 @@ export function ashore67(x, z) { if (x > -24630) return false; if (down(x, z)) r
 const KEYS = [[-24632, -5805], [-24790, -5796], [-24850, -5775], [-24942, -5727], [-25060, -5724], [-25222, -5763], [-25551, -5830], [-25646, -5867], [-25766, -5949], [-25885, -5987], [-26018, -6009, 62], [-26104, -6004, 62], [-26234, -5940], [-26487, -5859], [-26558, -5838], [-26653, -5777], [-26862, -5600], [-26914, -5560], [-26986, -5508], [-27110, -5464]];
 const lot = (u0, u1, v0, v1, x, z, turn, fade) => { const u = (u0 + u1) / 2, v = (v0 + v1) / 2, c = Math.cos(turn), s = Math.sin(turn); return { x: x + u * c + v * s, z: z - u * s + v * c, w: (u1 - u0) / 2, d: (v1 - v0) / 2, turn, fade }; };
 export const PADS_67 = [...KEYS.slice(1).map(([ax, az, more = 34], i) => { const [bx, bz] = KEYS[i], l = Math.hypot(bx - ax, bz - az); return lot(-18, l + 18, -more, 58, ax, az, Math.atan2(-(bz - az), bx - ax), 60); }),
-  lot(-52, 116, -6, 102, SAWMILL.x, SAWMILL.z, SAWMILL.h, 60), lot(0, 640, -270, 62, -27700, -5460, 0, 90), lot(0, 420, -170, 62, -28080, -5460, 0, 80)]; // downtown, and the yards west of it
+  lot(-52, 116, -6, 102, SAWMILL.x, SAWMILL.z, SAWMILL.h, 60), lot(0, 675, -270, 62, -27700, -5460, 0, 90), lot(0, 420, -170, 62, -28080, -5460, 0, 80)]; // downtown, and the yards west of it
 
 // The Government Bridge: over the road on its way from downtown to Arsenal Island. In life it has trains above and cars below, and its span over the lock turns aside for the barges. Nobody drives on it here
 export const GOV = { from: [-27019, -5557], to: [-26810, -5177], at: [-26990.6, -5506], low: 6.6, deck: 7.6, half: 4.2 };
